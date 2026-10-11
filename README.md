@@ -1,1 +1,1 @@
-Culio - Agentic Omnichannel Customer Communication Platform for SMEs
+Culio (By Bhyte) - Agentic Omnichannel Customer Communication Platform for SMEs
