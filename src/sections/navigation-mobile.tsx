@@ -38,10 +38,7 @@ const NavigationMobile = () => {
                             </div>
                         </Link>
 
-                        <div className=" inline-flex items-center gap-3">
-                            <CalTrigger>
-                                <Button>Request Demo</Button>
-                            </CalTrigger>
+                        <div className=" inline-flex items-center">
                             <motion.button
                                 initial="hide"
                                 animate={open ? "show" : "hide"}
@@ -143,12 +140,27 @@ const NavigationMobile = () => {
                                         transition={{ duration: 0.3, ease: "easeOut" }}
                                     >
                                         <Link
-                                            href="mailto:contact@culio.co"
+                                            href="/contact"
                                             className="block py-1 text-foreground text-base font-sans font-medium tracking-tight transition-colors duration-200"
                                             onClick={() => setOpen(false)}
                                         >
                                             Contact
                                         </Link>
+                                    </motion.div>
+
+                                    <motion.div
+                                        variants={{
+                                            hidden: { opacity: 0, y: 20 },
+                                            visible: { opacity: 1, y: 0 },
+                                        }}
+                                        transition={{ duration: 0.3, ease: "easeOut" }}
+                                        className="pt-2"
+                                    >
+                                        <CalTrigger>
+                                            <Button className="w-full" onClick={() => setOpen(false)}>
+                                                Request Demo
+                                            </Button>
+                                        </CalTrigger>
                                     </motion.div>
 
                                     <motion.div

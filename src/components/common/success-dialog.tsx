@@ -1,6 +1,5 @@
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogClose } from "@/components/ui/dialog"
-import { IconSun } from "@tabler/icons-react"
 import Link from "next/link"
 import { Badge } from "../ui/badge"
 import Image from "next/image"
@@ -8,24 +7,24 @@ import Image from "next/image"
 interface SuccessDialogProps {
     isOpen: boolean
     setIsOpen: (open: boolean) => void
-    submittedEmail: string
 }
 
-export const SuccessDialog = ({ isOpen, setIsOpen, submittedEmail }: SuccessDialogProps) => {
+export const SuccessDialog = ({ isOpen, setIsOpen }: SuccessDialogProps) => {
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
-            <DialogContent showCloseButton={false} className="sm:max-w-sm p-0 overflow-hidden rounded-none border-0 outline-0 bg-white">
-                <div className="flex flex-col items-center px-4 pb-4">
+            <DialogContent showCloseButton={false} className="sm:max-w-sm gap-0 p-0 overflow-hidden rounded-none border-0 outline-0 bg-white">
+                <div className="flex flex-col items-center px-6 pb-6 text-center">
                     <div className="relative size-16 md:size-18 mb-4 mt-6">
                         <Image fill src="/assets/culio-logo-icon.svg" alt="Culio logo icon" className=" object-contain object-center animate-[spin_8s_linear_infinite]" />
                     </div>
 
-                    <Badge><aside className=" size-2 md:size-2.5 aspect-square bg-primary mr-1" />You're on the list</Badge>
+                    <Badge><aside className=" size-2 md:size-2.5 aspect-square bg-primary mr-1" />You&apos;re on the list!</Badge>
 
-                    <p className="mt-4 text-center text-sm md:text-base text-muted-foreground text-balance tracking-tight">
-                        We're hand-picking our founding restaurants to ensure every launch is flawless. We'll reach out to{" "}
-                        <strong className="text-foreground font-medium">{submittedEmail}</strong>{" "}
-                        as soon as a spot opens up.
+                    <p className="mt-4 text-base tracking-tight text-foreground text-balance">
+                        We&apos;re currently onboarding a small number of businesses.
+                    </p>
+                    <p className="mt-2 text-sm md:text-base text-muted-foreground tracking-tight text-balance">
+                        We&apos;ll be in touch shortly to see if Culio is a good fit for your business.
                     </p>
                 </div>
 

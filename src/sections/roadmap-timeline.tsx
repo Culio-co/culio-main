@@ -18,10 +18,10 @@ export function RoadmapTimeline() {
                         Culio Dashboard — UX & UI Design Complete
                     </h3>
                     <h4 className=" mt-2 mb-4 text-sm font-normal text-muted-foreground">
-                        We&apos;ve wrapped up the full UX and UI design for the Culio Dashboard — your new command center for managing diners, orders, reservations, campaigns, and more, all from one clean, intuitive interface.
+                        We&apos;ve wrapped up the full UX and UI design for the Culio Dashboard — your command center for conversations, leads, appointments, and follow-ups, all from one clean interface.
                     </h4>
                     <h4 className="text-sm font-normal text-muted-foreground pb-4">
-                        From real-time revenue charts and top-diner leaderboards to integrated feedback and team management, every pixel has been crafted to give restaurant owners instant clarity and total control. Engineering kicks off next.
+                        From live chats and lead lists to bookings and team management, the screen is built so you can see every customer in one place. Engineering kicks off next.
                     </h4>
                     <Link href="/">
                         <Button>Join Waitlist</Button>
@@ -39,31 +39,10 @@ export function RoadmapTimeline() {
                         Official WhatsApp Broadcast Engine Live
                     </h3>
                     <h4 className=" mt-2 mb-4 text-sm font-normal text-muted-foreground">
-                        We’ve officially moved beyond the limitations of standard SMS. Our native WhatsApp Business API integration is now live, allowing you to reach your regulars with high-engagement media where they actually hang out.
+                        Our native WhatsApp Business API integration is now live, so Culio can reach your customers where they already talk.
                     </h4>
                     <h4 className="text-sm font-normal text-muted-foreground pb-4">
-                        Start sending high-resolution images of your weekend specials, video promos for new menu items, and personalized birthday rewards with guaranteed delivery and industry-leading open rates.
-                    </h4>
-                    <Link href="/">
-                        <Button>Join Waitlist</Button>
-                    </Link>
-                </div>
-            ),
-        },
-        {
-            content: (
-                <div key="roadmap-2">
-                    <div className=" w-full h-66 md:h-72 lg:h-90 bg-white relative border border-edge">
-                        <Image fill src="/assets/roadmap-2.png" className=" object-contain" quality={100} alt="Changelog 1" />
-                    </div>
-                    <h3 className="text-xl tracking-tight text-left mt-4 font-medium font-sans">
-                        Engineering the "Chat-to-Cart" Checkout
-                    </h3>
-                    <h4 className=" mt-2 mb-4 text-sm font-normal text-muted-foreground">
-                        We’re currently in the lab building Culio’s most anticipated feature: Native WhatsApp Ordering. We’re removing every bit of friction by allowing diners to browse, select, and pay without ever leaving the chat interface.
-                    </h4>
-                    <h4 className="text-sm font-normal text-muted-foreground  pb-4">
-                        We are currently stress-testing our Paystack & Flutterwave bridge to ensure instant MoMo and Card payments are as secure as they are seamless. No apps, no external links—just pure, automated growth.
+                        Send updates, answer questions, and follow up automatically. Broadcast offers and run marketing campaigns with messages and media your customers actually open.
                     </h4>
                     <Link href="/">
                         <Button>Join Waitlist</Button>

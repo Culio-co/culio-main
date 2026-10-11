@@ -26,16 +26,16 @@ const Roadmap = () => {
                                 className="from-transparent via-primary to-transparent"
                             />
                             <aside className=" size-2 md:size-2.5 aspect-square bg-primary mr-1" />
-                            Our 2026 Roadmap
+                            Here is our 2026/2027 Roadmap
                         </Badge>
                     </motion.div>
 
                     <TextAnimate className="mt-4 text-[40px] leading-10 md:leading-12 lg:text-6xl xl:text-7xl tracking-tighter xl:leading-16 max-w-2xl text-balance text-center" animation="blurIn" as="h1">
-                        Your restaurant growth, automated
+                        Your customer conversations, automated
                     </TextAnimate>
 
                     <TextAnimate className="mt-4 max-w-prose tracking-tight text-balance text-muted-foreground text-sm lg:text-base text-center font-sans" animation="blurInUp" as="h1">
-                        Building in the open. Track our progress as we engineer the automated systems that turn every first-time guest into a high-value regular.
+                        Building in the open. Track our progress as we engineer the systems that answer questions, qualify leads, book appointments, and follow up automatically.
                     </TextAnimate>
                 </div>
 

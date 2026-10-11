@@ -6,4 +6,20 @@ export default defineSchema({
         email: v.string(),
         joinedAt: v.number(),
     }).index("by_email", ["email"]),
+
+    leads: defineTable({
+        firstName: v.string(),
+        lastName: v.string(),
+        company: v.string(),
+        category: v.string(),
+        email: v.string(),
+        // E.164 format, e.g. +233241234567
+        phone: v.string(),
+        consent: v.boolean(),
+        consentAt: v.number(),
+        source: v.string(),
+        createdAt: v.number(),
+    })
+        .index("by_email", ["email"])
+        .index("by_phone", ["phone"]),
 });

@@ -20,9 +20,9 @@ export default function CalTrigger({ children }: { children: ReactNode }) {
     return (
         <div
             data-cal-namespace="demo"
-            data-cal-link="culio/demo"
-            data-cal-origin="https://cal.eu"
-            data-cal-config='{"layout":"month_view","useSlotsViewOnSmallScreen":"true","theme":"light"}'
+            data-cal-link="bhyte-lwy0r0/30min"
+            data-cal-origin="https://cal.com"
+            data-cal-config='{"layout":"month_view","useSlotsViewOnSmallScreen":"true","theme":"light","overlayCalendar":true}'
         >
             {children}
         </div>

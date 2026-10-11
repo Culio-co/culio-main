@@ -11,6 +11,6 @@ export const navItems: NavItem[] = [
     },
     {
         title: "Contact Us",
-        href: "mailto:contact@culio.co",
+        href: "/contact",
     },
 ]
