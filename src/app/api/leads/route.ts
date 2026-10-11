@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import { parsePhoneNumberFromString } from "libphonenumber-js"
 import { sendLeadAlert } from "@/lib/lead-alert"
 
 const BUSINESS_CATEGORIES = new Set([
@@ -17,7 +18,6 @@ const BUSINESS_CATEGORIES = new Set([
 ])
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const E164_REGEX = /^\+[1-9]\d{6,14}$/
 
 type LeadBody = {
     firstName?: unknown
@@ -42,7 +42,9 @@ export async function POST(request: Request) {
     const company = typeof body.company === "string" ? body.company.trim() : ""
     const category = typeof body.category === "string" ? body.category.trim() : ""
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : ""
-    const phone = typeof body.phone === "string" ? body.phone.replace(/\s+/g, "") : ""
+    const rawPhone = typeof body.phone === "string" ? body.phone.replace(/\s+/g, "") : ""
+    const parsedPhone = parsePhoneNumberFromString(rawPhone)
+    const phone = parsedPhone?.isValid() ? parsedPhone.number : ""
 
     if (
         !firstName ||
@@ -54,7 +56,7 @@ export async function POST(request: Request) {
         (category && !BUSINESS_CATEGORIES.has(category)) ||
         !EMAIL_REGEX.test(email) ||
         email.length > 254 ||
-        !E164_REGEX.test(phone) ||
+        !phone ||
         body.consent !== true
     ) {
         return NextResponse.json({ error: "Please check the form and try again." }, { status: 400 })

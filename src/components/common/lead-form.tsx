@@ -308,9 +308,9 @@ export const LeadForm = ({ onSuccess, className }: LeadFormProps) => {
                 <PhoneInput
                     id={FIELD_IDS.phone}
                     name="phone"
-                    international
                     defaultCountry="GH"
-                    countryCallingCodeEditable={false}
+                    addInternationalOption={false}
+                    limitMaxLength
                     autoComplete="tel"
                     placeholder="Phone number"
                     value={form.phone}
