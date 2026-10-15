@@ -14,6 +14,9 @@ const BUSINESS_CATEGORIES = new Set([
     "Electrician",
     "AC Technician",
     "Cafes & Restaurants",
+    "Media or Entertainment Business",
+    "Pharmacy",
+    "School/Education Institution",
     "Other",
 ])
 
