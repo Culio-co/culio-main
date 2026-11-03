@@ -140,6 +140,13 @@ const NavigationMobile = () => {
                                         transition={{ duration: 0.3, ease: "easeOut" }}
                                     >
                                         <Link
+                                            href="/blog"
+                                            className="block py-1 text-foreground text-base font-sans font-medium tracking-tight transition-colors duration-200"
+                                            onClick={() => setOpen(false)}
+                                        >
+                                            Blog
+                                        </Link>
+                                        <Link
                                             href="/contact"
                                             className="block py-1 text-foreground text-base font-sans font-medium tracking-tight transition-colors duration-200"
                                             onClick={() => setOpen(false)}
@@ -158,7 +165,7 @@ const NavigationMobile = () => {
                                     >
                                         <CalTrigger>
                                             <Button className="w-full" onClick={() => setOpen(false)}>
-                                                Request Demo
+                                                Book a demo
                                             </Button>
                                         </CalTrigger>
                                     </motion.div>

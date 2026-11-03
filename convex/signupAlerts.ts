@@ -1,0 +1,41 @@
+import { internalAction, internalMutation, internalQuery } from "./_generated/server";
+import { internal } from "./_generated/api";
+import { v } from "convex/values";
+const args = { alertId: v.id("signupAlerts") };
+export const get = internalQuery({ args, handler: (ctx, { alertId }) => ctx.db.get(alertId) });
+export const finish = internalMutation({
+    args: { ...args, sent: v.boolean(), deliveredChats: v.array(v.string()) },
+    handler: async (ctx, { alertId, sent, deliveredChats }) => {
+        const alert = await ctx.db.get(alertId);
+        if (!alert || alert.status === "sent") return;
+        const attempts = alert.attempts + 1;
+        await ctx.db.patch(alertId, { attempts, deliveredChats, status: sent ? "sent" : attempts >= 5 ? "failed" : "pending" });
+        if (!sent && attempts < 5) await ctx.scheduler.runAfter(30_000 * 2 ** (attempts - 1), internal.signupAlerts.send, { alertId });
+    },
+});
+export const send = internalAction({
+    args,
+    handler: async (ctx, { alertId }) => {
+        const alert = await ctx.runQuery(internal.signupAlerts.get, { alertId });
+        if (!alert || alert.status === "sent") return;
+        const token = process.env.TELEGRAM_BOT_TOKEN;
+        const chatIds = [...new Set((process.env.TELEGRAM_CHAT_ID ?? "").split(",").map(id => id.trim()).filter(Boolean))];
+        const deliveredChats = [...(alert.deliveredChats ?? [])];
+        if (token && chatIds.length) {
+            for (const chatId of chatIds) {
+                if (deliveredChats.includes(chatId)) continue;
+                try {
+                    const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
+                        method: "POST", headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ chat_id: chatId, text: `1 new user ("${alert.email}") created an account on Culio, this is user number ${alert.number}` }),
+                        signal: AbortSignal.timeout(10000),
+                    });
+                    const result = await response.json();
+                    if (response.ok && result.ok === true) deliveredChats.push(chatId);
+                } catch { console.error("Telegram signup notification could not be delivered."); }
+            }
+        } else console.error("Telegram signup credentials are not configured.");
+        const sent = chatIds.length > 0 && chatIds.every(id => deliveredChats.includes(id));
+        await ctx.runMutation(internal.signupAlerts.finish, { alertId, sent, deliveredChats });
+    },
+});

@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
     qualities: [25, 35, 50, 75, 100],
   },
   async rewrites() {
+    if (!process.env.NEXT_PUBLIC_C15T_URL) return [];
     return [
       {
         source: "/api/c15t/:path*",

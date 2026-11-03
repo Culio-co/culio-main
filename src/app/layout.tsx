@@ -1,6 +1,3 @@
-import Footer from "@/sections/footer";
-import Navigation from "@/sections/navigation";
-import NavigationMobile from "@/sections/navigation-mobile";
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
@@ -69,14 +66,11 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased font-sans select-none overflow-x-hidden`}
       >
         <Analytics />
-        <Navigation />
-        <NavigationMobile />
-        <main className="min-h-[calc(100vh-96px)] md:min-h-[calc(100vh-112px)]">
+
           <ConvexClientProvider>
             {children}
           </ConvexClientProvider>
-        </main>
-        <Footer />
+
       </body>
     </html>
   );

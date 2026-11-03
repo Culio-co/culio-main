@@ -1,108 +1,36 @@
 "use client"
 
-import { LeadForm } from "@/components/common/lead-form"
-import { SuccessDialog } from "@/components/common/success-dialog"
-import { Badge } from "@/components/ui/badge"
-import { BorderBeam } from "@/components/ui/border-beam"
-import { Button } from "@/components/ui/button"
-import { useLenis } from "lenis/react"
+import CalTrigger from "@/components/common/cal-trigger"
+import { Button, buttonVariants } from "@/components/ui/button"
+import Link from "next/link"
 import { motion } from "motion/react"
-import { useState } from "react"
 
 const Hero = () => {
-    const [isSuccessOpen, setIsSuccessOpen] = useState(false)
-    const lenis = useLenis()
-
-    const handleSuccess = () => {
-        setIsSuccessOpen(true)
-    }
-
-    const scrollToHowItWorks = () => {
-        const target = document.getElementById("how-it-works-heading")
-        if (!target) return
-        if (lenis) {
-            lenis.scrollTo(target, { offset: -96 })
-        } else {
-            target.scrollIntoView({ behavior: "smooth", block: "start" })
-        }
-    }
-
     return (
-        <section className="flex flex-col min-h-[calc(100vh-96px)] md:min-h-[calc(100vh-112px)] px-2 ">
-            <div
-                className="screen-line-before screen-line-after relative flex-1 flex-col md:max-w-3xl lg:max-w-5xl xl:max-w-6xl 2xl:max-w-7xl mx-auto flex w-full justify-between border-x border-edge after:z-1 after:transition-[background-color]"
-            >
-                <div className="grid w-full grid-cols-1 items-center gap-10 px-4 pt-12 pb-10 md:px-8 lg:grid-cols-2 lg:gap-12 lg:pt-20 lg:pb-16">
-                    <div className="flex flex-col items-start">
-                        <motion.div
-                            initial={{ opacity: 0, y: 20, filter: "blur(10px)" }}
-                            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                            viewport={{ once: true }}
-                            transition={{ duration: 0.4 }}
-                        >
-                            <Badge className="relative overflow-hidden">
-                                <BorderBeam
-                                    size={40}
-                                    initialOffset={20}
-                                    className="from-transparent via-primary to-transparent"
-                                    transition={{
-                                        type: "spring",
-                                        stiffness: 60,
-                                        damping: 20,
-                                    }}
-                                />
-                                <aside className=" size-2 md:size-2.5 aspect-square bg-primary mr-1" />
-                                Join the early access
-                            </Badge>
-                        </motion.div>
-
-                        <h1 className="mt-4 max-w-xl text-balance text-left text-[40px] leading-[1.1] tracking-tighter lg:text-5xl xl:text-6xl">
-                            Your customers are already talking. Let AI handle the conversation.
-                        </h1>
-
-                        <p className="mt-4 max-w-prose text-balance text-left font-sans text-sm tracking-tight text-muted-foreground lg:text-base">
-                            Culio talks to your customers across WhatsApp, Instagram, your website, and other channels. Answering questions, qualifying leads, booking appointments, and following up automatically.
-                        </p>
-
-                        <motion.div
-                            initial={{ opacity: 0, y: 20, filter: "blur(10px)" }}
-                            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                            viewport={{ once: true }}
-                            transition={{ duration: 0.4, delay: 0.4 }}
-                            className="mt-8 flex flex-col items-start gap-3"
-                        >
-                            <Button type="button" className="h-10 md:h-12 px-6" onClick={scrollToHowItWorks}>
-                                See how it works
-                            </Button>
-                            <span className="uppercase font-mono text-xs text-muted-foreground">
-                                Early access spots are limited.
-                            </span>
-                        </motion.div>
+        <section id="early-access" className="flex min-h-[calc(100vh-96px)] flex-col px-2 md:min-h-[calc(100vh-112px)]">
+            <div className="screen-line-before screen-line-after relative mx-auto flex w-full flex-1 items-center justify-center border-x border-edge px-6 py-20 md:max-w-3xl md:px-8 lg:max-w-5xl lg:py-28 xl:max-w-6xl 2xl:max-w-7xl">
+                <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.5 }}
+                    className="flex w-full flex-col items-center text-center"
+                >
+                    <h1 className="max-w-4xl text-balance text-3xl leading-[1.1] tracking-tighter md:text-4xl lg:text-5xl xl:text-6xl">
+                        Your customers are already talking. Let AI handle the conversation.
+                    </h1>
+                    <p className="mt-6 max-w-2xl text-balance text-sm leading-relaxed tracking-tight text-muted-foreground md:text-lg">
+                        Answer questions, qualify leads, book appointments, and follow up automatically. Culio brings your customer conversations together across WhatsApp, Instagram, your website, and more.
+                    </p>
+                    <div className="mt-9 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row">
+                        <Link href="/auth/signup" className={buttonVariants({ className: "h-12 px-7" })}>
+                            Get started for free
+                        </Link>
+                        <CalTrigger>
+                            <Button type="button" variant="outline" className="h-12 w-full px-7">Book a demo</Button>
+                        </CalTrigger>
                     </div>
-
-                    <motion.div
-                        id="early-access"
-                        initial={{ opacity: 0, y: 20, filter: "blur(10px)" }}
-                        whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                        viewport={{ once: true }}
-                        transition={{ duration: 0.4, delay: 0.3 }}
-                        className="w-full max-w-lg justify-self-center border border-edge bg-white p-5 shadow-sm md:p-8 lg:justify-self-end"
-                    >
-                        <h2 className="text-3xl font-medium tracking-tighter md:text-4xl">
-                            Get early access
-                        </h2>
-                        <p className="mt-1 mb-6 text-sm text-muted-foreground tracking-tight">
-                            Tell us about your business and we&apos;ll be in touch as soon as a spot opens up.
-                        </p>
-                        <LeadForm onSuccess={handleSuccess} />
-                    </motion.div>
-                </div>
+                </motion.div>
             </div>
-
-            <SuccessDialog
-                isOpen={isSuccessOpen}
-                setIsOpen={setIsSuccessOpen}
-            />
         </section>
     )
 }

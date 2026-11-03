@@ -268,3 +268,29 @@
 }
 
 /* End Scrollbar */
+/* Culio's reusable orange bevel: a fine rim and a bright inset top edge. */
+.button-bevel {
+  transition: transform 120ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+  border-radius: 14px;
+  border: 1px solid #ed641f;
+  border-bottom-color: #ef8b58;
+  color: #fff;
+  background: linear-gradient(180deg, #ff7935 0%, #ff742e 100%);
+  box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 85%),
+    inset 1px 0 0 rgb(255 255 255 / 18%),
+    inset -1px 0 0 rgb(255 255 255 / 18%),
+    inset 0 -1px 0 rgb(255 255 255 / 12%);
+}
+.button-bevel:hover:not(:disabled) {
+  background: linear-gradient(180deg, #ff8444 0%, #ff7935 100%);
+}
+.button-bevel:active:not(:disabled) {
+  transform: translateY(2px) scale(0.985);
+  background: linear-gradient(180deg, #ff7935 0%, #ff742e 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button-bevel { transition: none; }
+  .button-bevel:active:not(:disabled) { transform: none; }
+}

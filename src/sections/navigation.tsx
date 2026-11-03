@@ -54,7 +54,7 @@ const Navigation = () => {
 
                     <div className="flex flex-1 items-center justify-end">
                         <CalTrigger>
-                            <Button>Request Demo</Button>
+                            <Button>Book a demo</Button>
                         </CalTrigger>
                     </div>
                 </div>

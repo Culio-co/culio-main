@@ -10,6 +10,10 @@ export const navItems: NavItem[] = [
         href: "/roadmap",
     },
     {
+        title: "Blog",
+        href: "/blog",
+    },
+    {
         title: "Contact Us",
         href: "/contact",
     },
