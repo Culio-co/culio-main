@@ -20,15 +20,25 @@ const benefits = [
 
 export default function SignupPage() {
     const router = useRouter()
+    const [googlePending, setGooglePending] = useState(false)
     const [submitting, setSubmitting] = useState(false)
     const [emailMode, setEmailMode] = useState(false)
     const [showPassword, setShowPassword] = useState(false)
     const [notice, setNotice] = useState("")
-    const unavailable = () => setNotice("Account signup is not connected yet. Please check back soon.")
+    const googleSignin = async () => {
+        if (googlePending || submitting) return
+        setNotice("")
+        setGooglePending(true)
+        try {
+            const { error } = await authClient.signIn.social({ provider: "google", callbackURL: "/auth/success", errorCallbackURL: "/auth/signup?error=google" })
+            if (error) { setNotice(error.message || "Unable to start Google sign-in."); setGooglePending(false) }
+        } catch { setNotice("Unable to connect to Google sign-in. Please try again."); setGooglePending(false) }
+    }
+    const unavailable = () => setNotice("This sign-in provider is not connected yet. Please use email or Google.")
 
     const signup = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault()
-        if (submitting) return
+        if (submitting || googlePending) return
         const form = new FormData(event.currentTarget)
         const email = String(form.get("email") ?? "").trim()
         const password = String(form.get("password") ?? "")
@@ -64,7 +74,7 @@ export default function SignupPage() {
                         <h2 className="text-center text-xl font-medium tracking-tight">Welcome to Culio</h2>
                         <p className="mt-1 text-center text-sm leading-5 text-[#888]">Your restaurant is a sign-up away.<br />Let&apos;s get you started below.</p>
                         <div className="mt-6 space-y-2">
-                            <button type="button" onClick={unavailable} className="flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#e8e8e8] bg-[#f6f6f6] text-xs transition-colors hover:bg-[#ededed] focus-visible:outline-2 focus-visible:outline-primary"><FcGoogle className="size-5" />Continue with Google</button>
+                            <button type="button" onClick={googleSignin} disabled={googlePending || submitting} aria-busy={googlePending} className="disabled:cursor-wait disabled:opacity-60 flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#e8e8e8] text-xs transition-colors hover:bg-[#f6f6f6] focus-visible:outline-2 focus-visible:outline-primary"><FcGoogle className="size-5" />Continue with Google</button>
                             <button type="button" onClick={unavailable} className="flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#e8e8e8] text-xs transition-colors hover:bg-[#f6f6f6] focus-visible:outline-2 focus-visible:outline-primary"><FaFacebook className="size-5 text-[#1877f2]" />Continue with Facebook</button>
                             <button type="button" onClick={unavailable} className="flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-[#e8e8e8] text-xs transition-colors hover:bg-[#f6f6f6] focus-visible:outline-2 focus-visible:outline-primary"><span aria-hidden="true" className="grid size-4 grid-cols-2 gap-0.5"><span className="bg-[#f25022]" /><span className="bg-[#7fba00]" /><span className="bg-[#00a4ef]" /><span className="bg-[#ffb900]" /></span>Continue with Microsoft</button>
                         </div>

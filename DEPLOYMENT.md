@@ -5,11 +5,13 @@ Repository: Culio-co/culio-waitlist, branch master.
 Development backend: maker-foundry/culio-waitlist/tremendous-corgi-22.
 Production backend: maker-foundry/culio-waitlist/useful-elk-304.
 
-Email/password signup, auth sessions, protected /auth/success and Telegram signup alerts have been deployed and tested/configured in development. Social login, login form submission, password reset, OTP verification and stored terms acceptance remain unfinished.
+Email/password signup and login, Google signup and login, auth sessions, protected /auth/success and Telegram signup alerts are connected in development. Google login was confirmed working by the user. Facebook, Microsoft, password reset, OTP verification and stored terms acceptance remain unfinished.
+
+Production BETTER_AUTH_SECRET was configured with a separately generated value on November 4, 2026. GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, SITE_URL and Telegram environment variable names also exist in production; their values and the complete production auth flow still need verification.
 
 Before production authentication works:
 - Deploy this repository's Convex backend to the confirmed production deployment.
-- Configure BETTER_AUTH_SECRET and SITE_URL for the actual live site on Convex production.
+- Verify SITE_URL matches the actual live site and Google authorizes its exact /api/auth/callback/google URL. The production BETTER_AUTH_SECRET is already configured.
 - Configure TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID on Convex production (never commit secrets).
 - Configure NEXT_PUBLIC_CONVEX_URL and NEXT_PUBLIC_CONVEX_SITE_URL in Vercel Production with the production deployment's actual URLs from Convex Settings; cloud and HTTP action URLs are different.
 - Configure NEXT_PUBLIC_SITE_URL to the live site origin.

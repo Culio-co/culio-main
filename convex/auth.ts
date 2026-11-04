@@ -25,6 +25,9 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => betterAuth({
     secret: process.env.BETTER_AUTH_SECRET!,
     database: authComponent.adapter(ctx),
     emailAndPassword: { enabled: true, requireEmailVerification: false, minPasswordLength: 8, maxPasswordLength: 128 },
+    socialProviders: process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET ? {
+        google: { clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET, prompt: "select_account" },
+    } : {},
     plugins: [convex({ authConfig })],
 });
 export const getCurrentUser = query({ args: {}, handler: async (ctx) => authComponent.getAuthUser(ctx) });
