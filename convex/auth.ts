@@ -22,6 +22,9 @@ export const authComponent = createClient<DataModel>(components.betterAuth, {
 export const { onCreate, onUpdate, onDelete } = authComponent.triggersApi();
 export const createAuth = (ctx: GenericCtx<DataModel>) => betterAuth({
     baseURL: process.env.SITE_URL!,
+    trustedOrigins: ["https://culio.co", "https://www.culio.co"].includes(new URL(process.env.SITE_URL!).origin)
+        ? ["https://culio.co", "https://www.culio.co"]
+        : [new URL(process.env.SITE_URL!).origin],
     secret: process.env.BETTER_AUTH_SECRET!,
     database: authComponent.adapter(ctx),
     emailAndPassword: { enabled: true, requireEmailVerification: false, minPasswordLength: 8, maxPasswordLength: 128 },
