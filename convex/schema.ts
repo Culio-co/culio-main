@@ -8,9 +8,4 @@ export default defineSchema({
         status: v.union(v.literal("pending"), v.literal("sent"), v.literal("failed")),
         attempts: v.number(), createdAt: v.number(), deliveredChats: v.optional(v.array(v.string())),
     }).index("by_user", ["userId"]),
-    waitlist: defineTable({
-        email: v.string(),
-        joinedAt: v.number(),
-    }).index("by_email", ["email"]),
-
 });

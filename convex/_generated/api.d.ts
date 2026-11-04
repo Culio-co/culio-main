@@ -12,7 +12,6 @@ import type * as auth from "../auth.js";
 import type * as http from "../http.js";
 import type * as lib_signupAlertsEnabled from "../lib/signupAlertsEnabled.js";
 import type * as signupAlerts from "../signupAlerts.js";
-import type * as waitlist from "../waitlist.js";
 
 import type {
   ApiFromModules,
@@ -25,7 +24,6 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   "lib/signupAlertsEnabled": typeof lib_signupAlertsEnabled;
   signupAlerts: typeof signupAlerts;
-  waitlist: typeof waitlist;
 }>;
 
 /**
