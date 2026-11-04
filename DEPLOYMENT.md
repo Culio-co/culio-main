@@ -9,14 +9,14 @@ Email/password signup and login, Google signup and login, auth sessions, protect
 
 Production BETTER_AUTH_SECRET was configured with a separately generated value on November 4, 2026. GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, SITE_URL and Telegram environment variable names also exist in production; their values and the complete production auth flow still need verification.
 
-Before production authentication works:
-- Deploy this repository's Convex backend to the confirmed production deployment.
-- Verify SITE_URL matches the actual live site and Google authorizes its exact /api/auth/callback/google URL. The production BETTER_AUTH_SECRET is already configured.
-- Configure TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID on Convex production (never commit secrets).
-- Configure NEXT_PUBLIC_CONVEX_URL and NEXT_PUBLIC_CONVEX_SITE_URL in Vercel Production with the production deployment's actual URLs from Convex Settings; cloud and HTTP action URLs are different.
-- Configure NEXT_PUBLIC_SITE_URL to the live site origin.
-- Retain the existing consent manager and lead integration settings.
+## Automatic production deployment
 
-Pushing website code to GitHub does not currently deploy the Convex backend automatically. Production must not use the development backend. Coordinated deployment automation is still pending Vercel access/configuration. No vercel.json automation was added to this repository.
+Vercel project culio/culio-waitlist tracks Culio-co/culio-waitlist master. Its build command is node scripts/vercel-build.mjs, also declared in vercel.json.
+
+Production builds use a production-only CONVEX_DEPLOY_KEY scoped to useful-elk-304. Convex supplies NEXT_PUBLIC_CONVEX_URL to the Next.js build and publishes backend functions/schema as part of the same Vercel build. Failed commands fail the release. Backend and frontend publication is not atomic; keep backend changes compatible with the previous frontend during rollout.
+
+The production backend was deployed November 4, 2026. Vercel Production URLs are configured for useful-elk-304 and https://culio.co. Convex SITE_URL is https://culio.co. Confirm Google's OAuth client allows https://culio.co/api/auth/callback/google before public Google login testing.
+
+Preview and local builds run the frontend build only; the production deploy key is not available to them. Configure separate non-production public backend URLs for previews as needed. No development users/data are copied to production.
 
 Telegram messages contain user email addresses. They are sent server-side to the configured destinations, with a monotonically increasing signup number. Failed deliveries retry up to five attempts. As with external message APIs, ambiguous network failures can cause duplicate delivery.
