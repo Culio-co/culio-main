@@ -20,3 +20,5 @@ The production backend was deployed November 4, 2026. Vercel Production URLs are
 Preview and local builds run the frontend build only; the production deploy key is not available to them. Configure separate non-production public backend URLs for previews as needed. No development users/data are copied to production.
 
 Telegram messages contain user email addresses. They are sent server-side to the configured destinations, with a monotonically increasing signup number. Failed deliveries retry up to five attempts. As with external message APIs, ambiguous network failures can cause duplicate delivery.
+
+Signup counters and Telegram alerts are enabled only when SIGNUP_ALERTS_ENABLED=true and CONVEX_CLOUD_URL identifies useful-elk-304. Development signups do not increment the counter or schedule/send notifications; pending development retries are also blocked. Existing production counts are preserved.

@@ -5,10 +5,12 @@ import { components, internal } from "./_generated/api";
 import type { DataModel } from "./_generated/dataModel";
 import { query } from "./_generated/server";
 import authConfig from "./auth.config";
+import { signupAlertsEnabled } from "./lib/signupAlertsEnabled";
 const authFunctions: AuthFunctions = internal.auth;
 export const authComponent = createClient<DataModel>(components.betterAuth, {
     authFunctions,
     triggers: { user: { onCreate: async (ctx, user) => {
+        if (!signupAlertsEnabled()) return;
         const existing = await ctx.db.query("signupAlerts").withIndex("by_user", q => q.eq("userId", user._id)).unique();
         if (existing) return;
         const counter = await ctx.db.query("signupCounter").first();

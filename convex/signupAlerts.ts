@@ -1,11 +1,13 @@
 import { internalAction, internalMutation, internalQuery } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
+import { signupAlertsEnabled } from "./lib/signupAlertsEnabled";
 const args = { alertId: v.id("signupAlerts") };
 export const get = internalQuery({ args, handler: (ctx, { alertId }) => ctx.db.get(alertId) });
 export const finish = internalMutation({
     args: { ...args, sent: v.boolean(), deliveredChats: v.array(v.string()) },
     handler: async (ctx, { alertId, sent, deliveredChats }) => {
+        if (!signupAlertsEnabled()) return;
         const alert = await ctx.db.get(alertId);
         if (!alert || alert.status === "sent") return;
         const attempts = alert.attempts + 1;
@@ -16,6 +18,7 @@ export const finish = internalMutation({
 export const send = internalAction({
     args,
     handler: async (ctx, { alertId }) => {
+        if (!signupAlertsEnabled()) return;
         const alert = await ctx.runQuery(internal.signupAlerts.get, { alertId });
         if (!alert || alert.status === "sent") return;
         const token = process.env.TELEGRAM_BOT_TOKEN;
