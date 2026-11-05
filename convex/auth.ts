@@ -1,6 +1,8 @@
 import { createClient, type AuthFunctions, type GenericCtx } from "@convex-dev/better-auth";
+import { requireActionCtx } from "@convex-dev/better-auth/utils";
 import { convex } from "@convex-dev/better-auth/plugins";
 import { betterAuth } from "better-auth/minimal";
+import { emailOTP, lastLoginMethod } from "better-auth/plugins";
 import { components, internal } from "./_generated/api";
 import type { DataModel } from "./_generated/dataModel";
 import { query } from "./_generated/server";
@@ -9,7 +11,24 @@ import { signupAlertsEnabled } from "./lib/signupAlertsEnabled";
 const authFunctions: AuthFunctions = internal.auth;
 export const authComponent = createClient<DataModel>(components.betterAuth, {
     authFunctions,
-    triggers: { user: { onCreate: async (ctx, user) => {
+    triggers: {
+        verification: { onCreate: async (ctx, record) => {
+            if (!record.identifier.startsWith("email-verification-otp-")) return;
+            // Convex indexes are not unique. Keep only the latest OTP for an email.
+            let cursor: string | null = null;
+            for (;;) {
+                const result: { isDone: boolean; continueCursor: string } = await ctx.runMutation(components.betterAuth.adapter.deleteMany, {
+                    input: { model: "verification", where: [
+                        { field: "identifier", value: record.identifier },
+                        { field: "_id", operator: "not_in", value: [record._id] },
+                    ] },
+                    paginationOpts: { cursor, numItems: 100 },
+                });
+                if (result.isDone) break;
+                cursor = result.continueCursor;
+            }
+        } },
+        user: { onCreate: async (ctx, user) => {
         if (!signupAlertsEnabled()) return;
         const existing = await ctx.db.query("signupAlerts").withIndex("by_user", q => q.eq("userId", user._id)).unique();
         if (existing) return;
@@ -29,10 +48,46 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => betterAuth({
         : [new URL(process.env.SITE_URL!).origin],
     secret: process.env.BETTER_AUTH_SECRET!,
     database: authComponent.adapter(ctx),
-    emailAndPassword: { enabled: true, requireEmailVerification: false, minPasswordLength: 8, maxPasswordLength: 128 },
-    socialProviders: process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET ? {
-        google: { clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET, prompt: "select_account" },
-    } : {},
-    plugins: [convex({ authConfig })],
+    emailAndPassword: {
+        enabled: true, requireEmailVerification: true, minPasswordLength: 8, maxPasswordLength: 128,
+        resetPasswordTokenExpiresIn: 1800,
+        revokeSessionsOnPasswordReset: true,
+        sendResetPassword: async ({ user, url }) => {
+            await requireActionCtx(ctx).scheduler.runAfter(0, internal.authEmails.sendPasswordReset, { email: user.email, url });
+        },
+    },
+    emailVerification: { autoSignInAfterVerification: true, sendOnSignIn: true },
+    rateLimit: { enabled: true, storage: "database", customRules: {
+        "/email-otp/send-verification-otp": { window: 60, max: 3 },
+        "/email-otp/verify-email": { window: 60, max: 5 },
+    } },
+    socialProviders: {
+        ...(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET ? {
+            google: { clientId: process.env.GOOGLE_CLIENT_ID, clientSecret: process.env.GOOGLE_CLIENT_SECRET, prompt: "select_account" as const },
+        } : {}),
+        ...(process.env.MICROSOFT_CLIENT_ID && process.env.MICROSOFT_CLIENT_SECRET ? {
+            microsoft: {
+                clientId: process.env.MICROSOFT_CLIENT_ID,
+                clientSecret: process.env.MICROSOFT_CLIENT_SECRET,
+                tenantId: "common",
+                prompt: "select_account" as const,
+                disableProfilePhoto: true,
+            },
+        } : {}),
+    },
+    plugins: [convex({ authConfig }), lastLoginMethod({ customResolveMethod: ctx => ctx.path === "/email-otp/verify-email" ? "email" : null }), emailOTP({
+        otpLength: 6,
+        expiresIn: 600,
+        allowedAttempts: 5,
+        storeOTP: "hashed",
+        overrideDefaultEmailVerification: true,
+        disableSignUp: true,
+        rateLimit: { window: 60, max: 5 },
+        sendVerificationOTP: async ({ email, otp, type }) => {
+            // This product uses OTP only for email ownership verification.
+            if (type !== "email-verification") throw new Error("This OTP flow is not enabled.");
+            await requireActionCtx(ctx).scheduler.runAfter(0, internal.authEmails.sendVerificationCode, { email, otp });
+        },
+    })],
 });
 export const getCurrentUser = query({ args: {}, handler: async (ctx) => authComponent.getAuthUser(ctx) });

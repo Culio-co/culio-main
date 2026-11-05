@@ -5,7 +5,7 @@ Repository: Culio-co/culio-waitlist, branch master.
 Development backend: maker-foundry/culio-waitlist/tremendous-corgi-22.
 Production backend: maker-foundry/culio-waitlist/useful-elk-304.
 
-Email/password signup and login, Google signup and login, auth sessions, protected /auth/success and Telegram signup alerts are connected in development. Google login was confirmed working by the user. Facebook, Microsoft, password reset, OTP verification and stored terms acceptance remain unfinished.
+Email/password signup and login, Google signup and login, auth sessions, protected /auth/success and Telegram signup alerts are connected in development. Google login was confirmed working by the user. Google is the only social provider shown. Six-digit email verification and password recovery use Resend. Stored terms acceptance remains unfinished. Auth changes were tested with 37 passing backend checks and browser checks on November 5, 2026.
 
 Production BETTER_AUTH_SECRET was configured with a separately generated value on November 4, 2026. GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, SITE_URL and Telegram environment variable names also exist in production; their values and the complete production auth flow still need verification.
 
@@ -22,3 +22,7 @@ Preview and local builds run the frontend build only; the production deploy key 
 Telegram messages contain user email addresses. They are sent server-side to the configured destinations, with a monotonically increasing signup number. Failed deliveries retry up to five attempts. As with external message APIs, ambiguous network failures can cause duplicate delivery.
 
 Signup counters and Telegram alerts are enabled only when SIGNUP_ALERTS_ENABLED=true and CONVEX_CLOUD_URL identifies useful-elk-304. Development signups do not increment the counter or schedule/send notifications; pending development retries are also blocked. Existing production counts are preserved.
+
+Password recovery uses RESEND_API_KEY and RESEND_FROM in Convex, not browser or Vercel public variables. Development and production email credentials are configured. Links expire in 30 minutes, may be used once, and revoke sessions after reset. Resend sending-domain verification is required; no mailbox hosting or MX changes are needed just to send mail.
+
+Email signup verification: new password accounts receive a six-digit OTP through Resend, with hashed storage, ten-minute expiry, five attempts, and server-side resend limits. Only the latest code is retained. Verification signs the user in; the temporary dashboard at /auth/success additionally checks the database emailVerified field and provides logout. Google-verified emails skip this additional email-code step. Existing unverified email/password users must verify on their next login. Cookie-based last-login badges remember successful authentication and appear only on sign-in. These additions are included in the November 5, 2026 production release.
