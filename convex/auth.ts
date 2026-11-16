@@ -8,6 +8,7 @@ import type { DataModel } from "./_generated/dataModel";
 import { query } from "./_generated/server";
 import authConfig from "./auth.config";
 import { signupAlertsEnabled } from "./lib/signupAlertsEnabled";
+import { syncSignupCounter } from "./signupAlerts";
 const authFunctions: AuthFunctions = internal.auth;
 export const authComponent = createClient<DataModel>(components.betterAuth, {
     authFunctions,
@@ -28,17 +29,21 @@ export const authComponent = createClient<DataModel>(components.betterAuth, {
                 cursor = result.continueCursor;
             }
         } },
-        user: { onCreate: async (ctx, user) => {
-        if (!signupAlertsEnabled()) return;
-        const existing = await ctx.db.query("signupAlerts").withIndex("by_user", q => q.eq("userId", user._id)).unique();
-        if (existing) return;
-        const counter = await ctx.db.query("signupCounter").first();
-        const number = (counter?.count ?? 0) + 1;
-        if (counter) await ctx.db.patch(counter._id, { count: number });
-        else await ctx.db.insert("signupCounter", { count: number });
-        const alertId = await ctx.db.insert("signupAlerts", { userId: user._id, email: user.email, number, status: "pending", attempts: 0, createdAt: Date.now() });
-        await ctx.scheduler.runAfter(0, internal.signupAlerts.send, { alertId });
-    } } },
+        user: {
+            onCreate: async (ctx, user) => {
+                if (!signupAlertsEnabled()) return;
+                const existing = await ctx.db.query("signupAlerts").withIndex("by_user", q => q.eq("userId", user._id)).unique();
+                if (existing) return;
+                const number = await syncSignupCounter(ctx);
+                const alertId = await ctx.db.insert("signupAlerts", { userId: user._id, email: user.email, number, status: "pending", attempts: 0, createdAt: Date.now() });
+                await ctx.scheduler.runAfter(0, internal.signupAlerts.send, { alertId });
+            },
+            onDelete: async ctx => {
+                if (!signupAlertsEnabled()) return;
+                await ctx.scheduler.runAfter(0, internal.signupAlerts.reconcileCounter, {});
+            },
+        },
+    },
 });
 export const { onCreate, onUpdate, onDelete } = authComponent.triggersApi();
 export const createAuth = (ctx: GenericCtx<DataModel>) => betterAuth({

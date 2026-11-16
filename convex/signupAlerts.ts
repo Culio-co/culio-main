@@ -1,8 +1,30 @@
-import { internalAction, internalMutation, internalQuery } from "./_generated/server";
-import { internal } from "./_generated/api";
+import { internalAction, internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
+import { components, internal } from "./_generated/api";
 import { v } from "convex/values";
 import { signupAlertsEnabled } from "./lib/signupAlertsEnabled";
 const args = { alertId: v.id("signupAlerts") };
+
+export async function syncSignupCounter(ctx: MutationCtx): Promise<number> {
+    let count = 0;
+    let cursor: string | null = null;
+    for (;;) {
+        const page: { page: unknown[]; isDone: boolean; continueCursor: string } = await ctx.runQuery(
+            components.betterAuth.adapter.findMany,
+            { model: "user", select: ["_id"], paginationOpts: { cursor, numItems: 256 } },
+        );
+        count += page.page.length;
+        if (page.isDone) break;
+        cursor = page.continueCursor;
+    }
+
+    const counter = await ctx.db.query("signupCounter").first();
+    if (!counter) await ctx.db.insert("signupCounter", { count });
+    else if (counter.count !== count) await ctx.db.patch(counter._id, { count });
+    return count;
+}
+
+export const reconcileCounter = internalMutation({ args: {}, handler: syncSignupCounter });
+
 export const get = internalQuery({ args, handler: (ctx, { alertId }) => ctx.db.get(alertId) });
 export const finish = internalMutation({
     args: { ...args, sent: v.boolean(), deliveredChats: v.array(v.string()) },
