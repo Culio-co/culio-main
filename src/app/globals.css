@@ -268,6 +268,30 @@
 }
 
 /* End Scrollbar */
+/* A moving highlight for the onboarding dashboard preview. */
+.onboarding-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.onboarding-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 15%, rgb(255 255 255 / 85%) 50%, transparent 85%);
+  transform: translateX(-100%);
+  animation: onboarding-shimmer-sweep 2.6s ease-in-out infinite;
+}
+
+@keyframes onboarding-shimmer-sweep {
+  0% { transform: translateX(-100%); }
+  75%, 100% { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onboarding-shimmer::after { animation: none; display: none; }
+}
+
 /* Culio's reusable orange bevel: a fine rim and a bright inset top edge. */
 .button-bevel {
   transition: transform 120ms ease-out;

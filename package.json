@@ -9,6 +9,7 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@bachs/sdk": "^2.0.0",
     "@base-ui/react": "^1.2.0",
     "@c15t/nextjs": "^1.8.3",
     "@calcom/embed-react": "^1.5.3",
@@ -24,6 +25,7 @@
     "embla-carousel-react": "^8.6.0",
     "input-otp": "^1.4.2",
     "lenis": "^1.3.18",
+    "libphonenumber-js": "1.13.14",
     "motion": "^12.35.2",
     "next": "16.1.6",
     "next-themes": "^0.4.6",

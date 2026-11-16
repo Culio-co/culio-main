@@ -2,6 +2,62 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
 export default defineSchema({
+    billing: defineTable({
+        userId: v.string(),
+        plan: v.union(v.literal("free"), v.literal("culio"), v.literal("enterprise")),
+        devAccessOverride: v.optional(v.boolean()),
+        status: v.string(),
+        customerId: v.optional(v.string()),
+        subscriptionId: v.optional(v.string()),
+        frequency: v.optional(v.union(v.literal("monthly"), v.literal("annual"))),
+        currentPeriodEnd: v.optional(v.number()),
+        prepaidUntil: v.optional(v.number()),
+        cancelAtPeriodEnd: v.boolean(),
+        subscriptionCreatedAt: v.optional(v.number()),
+        eventCreatedAt: v.number(),
+        updatedAt: v.number(),
+    }).index("by_user", ["userId"]).index("by_subscription", ["subscriptionId"]),
+    billingCheckouts: defineTable({
+        userId: v.string(), frequency: v.union(v.literal("monthly"), v.literal("annual")),
+        currency: v.optional(v.union(v.literal("USD"), v.literal("GHS"))),
+        amount: v.optional(v.number()),
+        state: v.union(v.literal("creating"), v.literal("ready"), v.literal("failed"), v.literal("unknown"), v.literal("completed")),
+        checkoutId: v.optional(v.string()), checkoutUrl: v.optional(v.string()),
+        successUrl: v.optional(v.string()),
+        expiresAt: v.number(), createdAt: v.number(),
+    }).index("by_user", ["userId"]).index("by_plan", ["userId", "frequency", "currency"])
+        .index("by_user_checkout", ["userId", "checkoutId"]),
+    billingFreeTests: defineTable({
+        userId: v.string(),
+        email: v.string(),
+        currency: v.union(v.literal("USD"), v.literal("GHS")),
+        state: v.union(v.literal("creating"), v.literal("ready"), v.literal("failed"), v.literal("unknown"), v.literal("completed")),
+        successUrl: v.optional(v.string()),
+        checkoutId: v.optional(v.string()),
+        checkoutUrl: v.optional(v.string()),
+        expiresAt: v.number(),
+        accessUntil: v.optional(v.number()),
+    }).index("by_user", ["userId"]).index("by_user_state", ["userId", "state"]),
+    billingPayments: defineTable({
+        userId: v.string(), paymentId: v.string(), checkoutId: v.string(),
+        frequency: v.union(v.literal("monthly"), v.literal("annual")),
+        amount: v.number(), currency: v.literal("GHS"), paidAt: v.number(), accessUntil: v.number(),
+    }).index("by_payment", ["paymentId"]).index("by_checkout", ["checkoutId"]).index("by_user", ["userId"]),
+    billingEvents: defineTable({
+        eventId: v.string(), type: v.string(), createdAt: v.number(), processedAt: v.number(),
+    }).index("by_event", ["eventId"]),
+    onboarding: defineTable({
+        userId: v.string(),
+        businessName: v.string(),
+        branches: v.number(),
+        country: v.string(),
+        city: v.string(),
+        phone: v.optional(v.string()),
+        phoneCountry: v.optional(v.string()),
+        currentStep: v.number(),
+        completedAt: v.optional(v.number()),
+        updatedAt: v.number(),
+    }).index("by_user", ["userId"]),
     signupCounter: defineTable({ count: v.number() }),
     signupAlerts: defineTable({
         userId: v.string(), email: v.string(), number: v.number(),

@@ -11,7 +11,7 @@ import { IconEye, IconEyeOff } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 
 function LastLoginBadge() {
-    return <span className="pointer-events-none absolute -top-2.5 left-3 z-10 rounded-md border border-orange-200 bg-orange-50 px-2 py-0.5 text-[10px] font-medium leading-none text-orange-700">Last logged in with</span>
+    return <span className="pointer-events-none absolute -top-2.5 right-3 z-10 rounded-md border border-orange-200 bg-orange-50 px-2 py-0.5 text-[10px] font-medium leading-none text-orange-700">Last logged in with</span>
 }
 
 export default function AuthCard({ signup, lastLoginMethod }: { signup: boolean; lastLoginMethod?: "google" | "email" | null }) {

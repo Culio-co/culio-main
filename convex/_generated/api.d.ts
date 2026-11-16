@@ -10,9 +10,20 @@
 
 import type * as auth from "../auth.js";
 import type * as authEmails from "../authEmails.js";
+import type * as bachs from "../bachs.js";
+import type * as billing from "../billing.js";
+import type * as freeCheckout from "../freeCheckout.js";
 import type * as http from "../http.js";
+import type * as lib_billing from "../lib/billing.js";
+import type * as lib_checkoutReturn from "../lib/checkoutReturn.js";
+import type * as lib_countries from "../lib/countries.js";
+import type * as lib_developmentBilling from "../lib/developmentBilling.js";
+import type * as lib_freeCheckout from "../lib/freeCheckout.js";
+import type * as lib_prepaidBilling from "../lib/prepaidBilling.js";
+import type * as lib_regionalPricing from "../lib/regionalPricing.js";
 import type * as lib_signupAlertsEnabled from "../lib/signupAlertsEnabled.js";
 import type * as lib_verificationEmail from "../lib/verificationEmail.js";
+import type * as onboarding from "../onboarding.js";
 import type * as signupAlerts from "../signupAlerts.js";
 
 import type {
@@ -24,9 +35,20 @@ import type {
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
   authEmails: typeof authEmails;
+  bachs: typeof bachs;
+  billing: typeof billing;
+  freeCheckout: typeof freeCheckout;
   http: typeof http;
+  "lib/billing": typeof lib_billing;
+  "lib/checkoutReturn": typeof lib_checkoutReturn;
+  "lib/countries": typeof lib_countries;
+  "lib/developmentBilling": typeof lib_developmentBilling;
+  "lib/freeCheckout": typeof lib_freeCheckout;
+  "lib/prepaidBilling": typeof lib_prepaidBilling;
+  "lib/regionalPricing": typeof lib_regionalPricing;
   "lib/signupAlertsEnabled": typeof lib_signupAlertsEnabled;
   "lib/verificationEmail": typeof lib_verificationEmail;
+  onboarding: typeof onboarding;
   signupAlerts: typeof signupAlerts;
 }>;
 
