@@ -1,10 +1,10 @@
 "use client"
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { CULIO_BOOKING_URL } from "@/constants";
 import Image from "next/image";
 import Link from "next/link";
 
-import CalTrigger from "@/components/common/cal-trigger";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { FaXTwitter } from "react-icons/fa6";
@@ -163,11 +163,9 @@ const NavigationMobile = () => {
                                         transition={{ duration: 0.3, ease: "easeOut" }}
                                         className="pt-2"
                                     >
-                                        <CalTrigger>
-                                            <Button className="w-full" onClick={() => setOpen(false)}>
-                                                Book a demo
-                                            </Button>
-                                        </CalTrigger>
+                                        <a href={CULIO_BOOKING_URL} className={buttonVariants({ className: "w-full" })} onClick={() => setOpen(false)}>
+                                            Book a demo
+                                        </a>
                                     </motion.div>
 
                                     <motion.div

@@ -1,9 +1,8 @@
 "use client"
 
-import CalTrigger from "@/components/common/cal-trigger"
 import { NavItem } from "@/components/common/nav-item"
-import { Button } from "@/components/ui/button"
-import { navItems } from "@/constants"
+import { buttonVariants } from "@/components/ui/button"
+import { CULIO_BOOKING_URL, navItems } from "@/constants"
 import { cn } from "@/lib/utils"
 import Image from "next/image"
 import Link from "next/link"
@@ -53,9 +52,9 @@ const Navigation = () => {
                     </nav>
 
                     <div className="flex flex-1 items-center justify-end">
-                        <CalTrigger>
-                            <Button>Book a demo</Button>
-                        </CalTrigger>
+                        <a href={CULIO_BOOKING_URL} className={buttonVariants()}>
+                            Book a demo
+                        </a>
                     </div>
                 </div>
             </header>

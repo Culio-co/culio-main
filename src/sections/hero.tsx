@@ -1,7 +1,7 @@
 "use client"
 
-import CalTrigger from "@/components/common/cal-trigger"
-import { Button, buttonVariants } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button"
+import { CULIO_BOOKING_URL } from "@/constants"
 import Link from "next/link"
 import { motion } from "motion/react"
 
@@ -25,9 +25,9 @@ const Hero = () => {
                         <Link href="/auth/signup" className={buttonVariants({ className: "h-12 px-7" })}>
                             Get started for free
                         </Link>
-                        <CalTrigger>
-                            <Button type="button" variant="outline" className="h-12 w-full px-7">Book a demo</Button>
-                        </CalTrigger>
+                        <a href={CULIO_BOOKING_URL} className={buttonVariants({ variant: "outline", className: "h-12 px-7" })}>
+                            Book a demo
+                        </a>
                     </div>
                 </motion.div>
             </div>
