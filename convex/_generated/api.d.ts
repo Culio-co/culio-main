@@ -12,6 +12,7 @@ import type * as auth from "../auth.js";
 import type * as authEmails from "../authEmails.js";
 import type * as bachs from "../bachs.js";
 import type * as billing from "../billing.js";
+import type * as crons from "../crons.js";
 import type * as freeCheckout from "../freeCheckout.js";
 import type * as http from "../http.js";
 import type * as lib_billing from "../lib/billing.js";
@@ -37,6 +38,7 @@ declare const fullApi: ApiFromModules<{
   authEmails: typeof authEmails;
   bachs: typeof bachs;
   billing: typeof billing;
+  crons: typeof crons;
   freeCheckout: typeof freeCheckout;
   http: typeof http;
   "lib/billing": typeof lib_billing;

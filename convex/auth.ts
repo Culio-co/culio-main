@@ -7,7 +7,7 @@ import { components, internal } from "./_generated/api";
 import type { DataModel } from "./_generated/dataModel";
 import { query } from "./_generated/server";
 import authConfig from "./auth.config";
-import { signupAlertsEnabled } from "./lib/signupAlertsEnabled";
+import { isCulioProductionDeployment, signupAlertsEnabled } from "./lib/signupAlertsEnabled";
 import { syncSignupCounter } from "./signupAlerts";
 const authFunctions: AuthFunctions = internal.auth;
 export const authComponent = createClient<DataModel>(components.betterAuth, {
@@ -31,15 +31,16 @@ export const authComponent = createClient<DataModel>(components.betterAuth, {
         } },
         user: {
             onCreate: async (ctx, user) => {
+                if (!isCulioProductionDeployment()) return;
+                const number = await syncSignupCounter(ctx);
                 if (!signupAlertsEnabled()) return;
                 const existing = await ctx.db.query("signupAlerts").withIndex("by_user", q => q.eq("userId", user._id)).unique();
                 if (existing) return;
-                const number = await syncSignupCounter(ctx);
                 const alertId = await ctx.db.insert("signupAlerts", { userId: user._id, email: user.email, number, status: "pending", attempts: 0, createdAt: Date.now() });
                 await ctx.scheduler.runAfter(0, internal.signupAlerts.send, { alertId });
             },
             onDelete: async ctx => {
-                if (!signupAlertsEnabled()) return;
+                if (!isCulioProductionDeployment()) return;
                 await ctx.scheduler.runAfter(0, internal.signupAlerts.reconcileCounter, {});
             },
         },

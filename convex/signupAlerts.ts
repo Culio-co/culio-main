@@ -1,7 +1,7 @@
 import { internalAction, internalMutation, internalQuery, type MutationCtx } from "./_generated/server";
 import { components, internal } from "./_generated/api";
 import { v } from "convex/values";
-import { signupAlertsEnabled } from "./lib/signupAlertsEnabled";
+import { isCulioProductionDeployment, signupAlertsEnabled } from "./lib/signupAlertsEnabled";
 const args = { alertId: v.id("signupAlerts") };
 
 export async function syncSignupCounter(ctx: MutationCtx): Promise<number> {
@@ -23,7 +23,13 @@ export async function syncSignupCounter(ctx: MutationCtx): Promise<number> {
     return count;
 }
 
-export const reconcileCounter = internalMutation({ args: {}, handler: syncSignupCounter });
+export const reconcileCounter = internalMutation({
+    args: {},
+    handler: async ctx => {
+        if (isCulioProductionDeployment()) return syncSignupCounter(ctx);
+        return null;
+    },
+});
 
 export const get = internalQuery({ args, handler: (ctx, { alertId }) => ctx.db.get(alertId) });
 export const finish = internalMutation({
