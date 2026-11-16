@@ -34,7 +34,7 @@ Register `https://<deployment>.convex.site/bachs/webhook` in that Bachs environm
 
 On the production Convex deployment, set `BACHS_ENVIRONMENT=production`, `BACHS_API_KEY` to the live key, `BACHS_WEBHOOK_SECRET` to the live endpoint’s signing secret, and `BACHS_FREE_TEST_EMAILS` to the comma-separated list of approved addresses. `SITE_URL` must be the public Culio origin. Add `checkout.completed` to the live endpoint’s events. The free test uses a one-time Bachs checkout at zero in the selected region’s currency and works without catalog product IDs. The regular USD card subscription still needs both `BACHS_CULIO_*` product IDs.
 
-Only signed-in users with verified allowlisted addresses can see or start the test. Completion requires a signed Bachs event, a confirmed zero-total checkout, and a match with the Culio reservation and account. Each account can complete one test and receive 24 hours of Pro access. Removing the email from the allowlist disables both new free checkouts and existing test access. The test does not create a recurring subscription or a paid transaction.
+Only signed-in users with verified allowlisted addresses can see or start the test. Completion requires a signed Bachs event, a confirmed zero-total checkout, and a match with the Culio reservation and account. Approved accounts can repeat the test immediately. The most recent successful completion grants Pro access for 24 hours from its completion time. Removing the email from the allowlist disables both new free checkouts and existing test access. The test does not create a recurring subscription or a paid transaction.
 
 ## Flow
 

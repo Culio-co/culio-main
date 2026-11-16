@@ -6,7 +6,7 @@ import { developmentBillingEnabled } from "./lib/developmentBilling";
 import { regionalPricing } from "./lib/regionalPricing";
 import { prepaidExpiry, prepaidPrice } from "./lib/prepaidBilling";
 import { parseCheckoutReference } from "./lib/checkoutReturn";
-import { completedFreeCheckout } from "./freeCheckout";
+import { latestFreeCheckoutAccess } from "./freeCheckout";
 import { freeCheckoutAllowed } from "./lib/freeCheckout";
 
 export const getPricing = query({
@@ -31,9 +31,9 @@ export const getMine = query({
         const paidAccess = effectivePaidAccess(row, devControls, now);
         const prepaid = (row?.prepaidUntil ?? 0) > now;
         const freeTest = override === undefined && !paidAccess && freeCheckoutAllowed(user.email)
-            ? await completedFreeCheckout(ctx, user._id)
+            ? await latestFreeCheckoutAccess(ctx, user._id, user.email.toLowerCase())
             : null;
-        const testUntil = freeTest?.email === user.email.toLowerCase() ? freeTest.accessUntil : undefined;
+        const testUntil = freeTest?.accessUntil;
         const testAccess = (testUntil ?? 0) > now;
         const hasAccess = paidAccess || testAccess;
         const paidPeriodEnd = prepaid

@@ -5,18 +5,17 @@ import { components } from "./_generated/api";
 import { freeCheckoutAllowed, freeTestAccessMs } from "./lib/freeCheckout";
 import { parseCheckoutReference } from "./lib/checkoutReturn";
 
-export function completedFreeCheckout(ctx: QueryCtx, userId: string) {
+export function latestFreeCheckoutAccess(ctx: QueryCtx, userId: string, email: string) {
     return ctx.db.query("billingFreeTests")
-        .withIndex("by_user_state", q => q.eq("userId", userId).eq("state", "completed"))
-        .unique();
+        .withIndex("by_user_state", q => q.eq("userId", userId).eq("state", "completed").eq("email", email))
+        .order("desc").first();
 }
 
 export const canStart = query({
     args: {},
     handler: async ctx => {
         const user = await authComponent.safeGetAuthUser(ctx);
-        if (!user?.emailVerified || !freeCheckoutAllowed(user.email)) return false;
-        return !(await completedFreeCheckout(ctx, user._id));
+        return Boolean(user?.emailVerified && freeCheckoutAllowed(user.email));
     },
 });
 
@@ -24,11 +23,11 @@ export const reserve = internalMutation({
     args: { userId: v.string(), email: v.string(), currency: v.union(v.literal("USD"), v.literal("GHS")), successUrl: v.string() },
     handler: async (ctx, { userId, email, currency, successUrl }) => {
         if (!freeCheckoutAllowed(email)) throw new ConvexError("Free checkout is unavailable for this account.");
-        if (await completedFreeCheckout(ctx, userId)) throw new ConvexError("This account has already completed its free checkout.");
         const now = Date.now();
         const previous = await ctx.db.query("billingFreeTests")
-            .withIndex("by_user", q => q.eq("userId", userId)).order("desc").first();
-        if (previous && previous.expiresAt > now && previous.state !== "failed") {
+            .withIndex("by_user_currency", q => q.eq("userId", userId).eq("currency", currency))
+            .order("desc").first();
+        if (previous && previous.expiresAt > now && previous.state !== "failed" && previous.state !== "completed") {
             if (previous.state === "creating" && now - previous._creationTime < 30_000) {
                 throw new ConvexError("Checkout is being prepared. Please try again in a moment.");
             }
@@ -77,11 +76,11 @@ export const complete = internalMutation({
         if (row.userId !== args.userId || row.currency !== args.currency || row.checkoutId !== args.checkoutId) {
             throw new Error("Free checkout does not match its reservation");
         }
+        if (row.state === "completed") return;
         const user = await ctx.runQuery(components.betterAuth.adapter.findOne, {
             model: "user", where: [{ field: "_id", value: row.userId }],
         });
         if (!user?.emailVerified || typeof user.email !== "string" || user.email.toLowerCase() !== row.email) return;
-        if (await completedFreeCheckout(ctx, row.userId)) return;
         await ctx.db.patch(row._id, { state: "completed", accessUntil: args.completedAt + freeTestAccessMs });
     },
 });

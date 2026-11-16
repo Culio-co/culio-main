@@ -37,7 +37,9 @@ export default defineSchema({
         checkoutUrl: v.optional(v.string()),
         expiresAt: v.number(),
         accessUntil: v.optional(v.number()),
-    }).index("by_user", ["userId"]).index("by_user_state", ["userId", "state"]),
+    }).index("by_user", ["userId"])
+        .index("by_user_state", ["userId", "state", "email", "accessUntil"])
+        .index("by_user_currency", ["userId", "currency"]),
     billingPayments: defineTable({
         userId: v.string(), paymentId: v.string(), checkoutId: v.string(),
         frequency: v.union(v.literal("monthly"), v.literal("annual")),
