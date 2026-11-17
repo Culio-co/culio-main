@@ -31,6 +31,9 @@ export const authComponent = createClient<DataModel>(components.betterAuth, {
         } },
         user: {
             onCreate: async (ctx, user) => {
+                await ctx.runMutation(components.betterAuth.userPlans.update, {
+                    users: [{ userId: user._id, plan: "No Plan" }],
+                });
                 if (!isCulioProductionDeployment()) return;
                 const number = await syncSignupCounter(ctx);
                 if (!signupAlertsEnabled()) return;

@@ -2,16 +2,30 @@ import { internalAction, internalMutation, internalQuery, type MutationCtx } fro
 import { components, internal } from "./_generated/api";
 import { v } from "convex/values";
 import { isCulioProductionDeployment, signupAlertsEnabled } from "./lib/signupAlertsEnabled";
+import { hasPaidAccess } from "./lib/billing";
 const args = { alertId: v.id("signupAlerts") };
 
-export async function syncSignupCounter(ctx: MutationCtx): Promise<number> {
+export async function syncSignupCounter(ctx: MutationCtx, updatePlans = false): Promise<number> {
+    const now = Date.now();
+    const paidUserIds = updatePlans
+        ? new Set((await ctx.db.query("billing").collect())
+            .filter(row => hasPaidAccess(row, now) || (row.paidTestUntil ?? 0) > now)
+            .map(row => row.userId))
+        : null;
     let count = 0;
     let cursor: string | null = null;
     for (;;) {
-        const page: { page: unknown[]; isDone: boolean; continueCursor: string } = await ctx.runQuery(
+        const page: { page: { _id: string; Plan?: "No Plan" | "Paid" }[]; isDone: boolean; continueCursor: string } = await ctx.runQuery(
             components.betterAuth.adapter.findMany,
-            { model: "user", select: ["_id"], paginationOpts: { cursor, numItems: 256 } },
+            { model: "user", select: updatePlans ? ["_id", "Plan"] : ["_id"], paginationOpts: { cursor, numItems: 256 } },
         );
+        if (paidUserIds) {
+            const users = page.page.flatMap(user => {
+                const plan = paidUserIds.has(user._id) ? "Paid" : "No Plan";
+                return user.Plan === plan ? [] : [{ userId: user._id, plan } as const];
+            });
+            if (users.length) await ctx.runMutation(components.betterAuth.userPlans.update, { users });
+        }
         count += page.page.length;
         if (page.isDone) break;
         cursor = page.continueCursor;
@@ -26,7 +40,7 @@ export async function syncSignupCounter(ctx: MutationCtx): Promise<number> {
 export const reconcileCounter = internalMutation({
     args: {},
     handler: async ctx => {
-        if (isCulioProductionDeployment()) return syncSignupCounter(ctx);
+        if (isCulioProductionDeployment()) return syncSignupCounter(ctx, true);
         return null;
     },
 });
