@@ -10,9 +10,7 @@ export const update = mutation({
             const id = ctx.db.normalizeId("user", userId);
             if (!id) continue;
             const user = await ctx.db.get(id);
-            if (user && (user.plan !== plan || user.Plan !== undefined)) {
-                await ctx.db.patch(id, { plan, Plan: undefined });
-            }
+            if (user && user.plan !== plan) await ctx.db.patch(id, { plan });
         }
         return null;
     },
