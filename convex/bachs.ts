@@ -8,6 +8,7 @@ import { record, subscriptionSnapshot, timestamp } from "./lib/billing";
 import { prepaidPrice, verifyPrepaidPayment } from "./lib/prepaidBilling";
 import { isLoopbackSite } from "./lib/checkoutReturn";
 import { freeCheckoutAllowed, isCompletedFreeCheckout } from "./lib/freeCheckout";
+import { paidCheckoutTestAmount, verifyPaidCheckoutTest } from "./lib/paidCheckoutTest";
 
 function bachsClient() {
     const apiKey = process.env.BACHS_API_KEY;
@@ -33,23 +34,27 @@ function checkoutDestinations(environment: "sandbox" | "production") {
 }
 
 export const createCheckout = action({
-    args: { frequency: v.union(v.literal("monthly"), v.literal("annual")) },
-    handler: async (ctx, { frequency }): Promise<{ url: string; kind: "checkout" | "portal" }> => {
+    args: { frequency: v.union(v.literal("monthly"), v.literal("annual")), paidTest: v.optional(v.boolean()) },
+    handler: async (ctx, args): Promise<{ url: string; kind: "checkout" | "portal" }> => {
         const user = await ctx.runQuery(api.auth.getCurrentUser, {});
         if (!user.emailVerified) throw new ConvexError("Verify your email before subscribing.");
         if (!process.env.BACHS_WEBHOOK_SECRET) throw new ConvexError("Payments are being configured. Please try again shortly.");
         const client = bachsClient();
+        const pricing = await ctx.runQuery(api.billing.getPricing, {});
+        const paidTest = pricing.paidTest;
+        if (paidTest !== Boolean(args.paidTest)) throw new ConvexError("Checkout pricing has changed. Refresh this page and try again.");
+        const frequency = paidTest ? "monthly" : args.frequency;
         const account = await ctx.runQuery(internal.billing.getAccount, { userId: user._id });
-        if (account?.customerId && account.subscriptionId && ["active", "past_due", "unpaid", "trialing"].includes(account.status)) {
+        if (!paidTest && account?.customerId && account.subscriptionId && ["active", "past_due", "unpaid", "trialing"].includes(account.status)) {
             const portal = await client.customerPortal.createSession(account.customerId);
             return { url: portal.url, kind: "portal" };
         }
-        const pricing = await ctx.runQuery(api.billing.getPricing, {});
         if (pricing.issue) throw new ConvexError(pricing.issue);
         const prepaid = pricing.currency === "GHS";
-        const productId = prepaid ? undefined : subscriptionProducts()[frequency];
+        const productId = prepaid || paidTest ? undefined : subscriptionProducts()[frequency];
+        const paymentMethod = prepaid ? "MOMO_GHS" : "USD_CARD";
         const { successUrl, cancelUrl } = checkoutDestinations(client.environment);
-        const reservation = await ctx.runMutation(internal.billing.reserveCheckout, { userId: user._id, frequency, currency: pricing.currency, successUrl });
+        const reservation = await ctx.runMutation(internal.billing.reserveCheckout, { userId: user._id, frequency, currency: pricing.currency, successUrl, paidTest: paidTest ? true : undefined });
         if (reservation.portal) {
             if (!reservation.customerId) throw new ConvexError("Please contact support to manage this subscription.");
             const portal = await client.customerPortal.createSession(reservation.customerId);
@@ -61,16 +66,15 @@ export const createCheckout = action({
         const checkoutSuccessUrl = attempt.successUrl ?? (cancelUrl ? successUrl : undefined);
         try {
             const checkout = await client.checkoutSessions.create({
-                ...(prepaid ? {
-                    pricing: { currency: "GHS", price_type: "fixed" as const, amount: prepaidPrice(frequency).toFixed(2) },
-                    billing_currency: "GHS", payment_method_types: ["MOMO_GHS" as const],
+                ...(prepaid || paidTest ? {
+                    pricing: { currency: pricing.currency, price_type: "fixed" as const, amount: (paidTest ? paidCheckoutTestAmount : prepaidPrice(frequency)).toFixed(2) },
                 } : {
                     product_cart: [{ product_id: productId!, quantity: 1 }],
-                    billing_currency: "USD", payment_method_types: ["USD_CARD" as const],
                 }),
+                billing_currency: pricing.currency, payment_method_types: [paymentMethod],
                 customer: reservation.customerId ? { customer_id: reservation.customerId } : { email: user.email, name: user.name || user.email },
                 expires_in_minutes: 60,
-                metadata: { user_id: user._id, checkout_attempt_id: attempt._id, culio_kind: prepaid ? "ghana_prepaid" : "subscription" },
+                metadata: { user_id: user._id, checkout_attempt_id: attempt._id, culio_kind: paidTest ? "paid_test" : prepaid ? "ghana_prepaid" : "subscription" },
                 ...(checkoutSuccessUrl ? { success_url: checkoutSuccessUrl } : {}),
                 ...(cancelUrl ? { cancel_url: cancelUrl } : {}),
             }, { idempotencyKey: `culio-checkout-${attempt._id}` });
@@ -169,13 +173,15 @@ export const processWebhook = internalAction({
             if (typeof data.checkout_id !== "string" || typeof data.charge_id !== "string") return { status: 200 };
             const checkout = await client.checkoutSessions.get(data.checkout_id);
             const metadata = record(checkout.metadata);
-            // USD subscription collections and other checkouts cannot grant a Ghana pass.
-            if (metadata.culio_kind !== "ghana_prepaid") return { status: 200 };
+            const paidTest = metadata.culio_kind === "paid_test";
+            if (!paidTest && metadata.culio_kind !== "ghana_prepaid") return { status: 200 };
             if (typeof metadata.checkout_attempt_id !== "string") throw new Error("Missing payment reservation");
             const attempt = await ctx.runQuery(internal.billing.getPrepaidAttempt, { attemptId: metadata.checkout_attempt_id });
-            if (!attempt || attempt.currency !== "GHS" || attempt.userId !== metadata.user_id || (attempt.checkoutId && attempt.checkoutId !== data.checkout_id)) throw new Error("Payment ownership mismatch");
+            if (!attempt?.currency || Boolean(attempt.paidTest) !== paidTest || attempt.userId !== metadata.user_id
+                || (attempt.checkoutId && attempt.checkoutId !== data.checkout_id)) throw new Error("Payment ownership mismatch");
             const payment = await client.payments.get(data.charge_id);
-            verifyPrepaidPayment(payment, data.checkout_id, attempt.frequency);
+            if (paidTest) verifyPaidCheckoutTest(payment, data.checkout_id, attempt.currency);
+            else verifyPrepaidPayment(payment, data.checkout_id, attempt.frequency);
             await ctx.runMutation(internal.billing.applyPrepaidPayment, {
                 eventId: event.id, eventCreatedAt: timestamp(event.created_at), attemptId: attempt._id,
                 checkoutId: data.checkout_id, paymentId: payment.payment_id,

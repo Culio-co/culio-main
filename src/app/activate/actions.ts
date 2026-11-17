@@ -4,11 +4,11 @@ import { ConvexError } from "convex/values"
 import { api } from "../../../convex/_generated/api"
 import { fetchAuthAction, fetchAuthMutation, fetchAuthQuery, isAuthenticated } from "@/lib/auth-server"
 
-export async function startCheckout(frequency: "monthly" | "annual") {
+export async function startCheckout(frequency: "monthly" | "annual", paidTest = false) {
     try {
         if (!(await isAuthenticated())) return { error: "Please sign in again to subscribe." }
         if (frequency !== "monthly" && frequency !== "annual") return { error: "Choose monthly or annual billing." }
-        return await fetchAuthAction(api.bachs.createCheckout, { frequency })
+        return await fetchAuthAction(api.bachs.createCheckout, { frequency, paidTest })
     } catch (error) {
         return { error: error instanceof ConvexError && typeof error.data === "string" ? error.data : "We couldn’t open checkout. Please try again." }
     }

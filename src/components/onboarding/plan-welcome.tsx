@@ -6,7 +6,7 @@ import { IconCheck } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 
-export default function PlanWelcome({ freeTest }: { freeTest: boolean }) {
+export default function PlanWelcome({ freeTest, paidTest }: { freeTest: boolean; paidTest: boolean }) {
     const router = useRouter()
     const [open, setOpen] = useState(true)
 
@@ -23,7 +23,9 @@ export default function PlanWelcome({ freeTest }: { freeTest: boolean }) {
                 </span>
                 <DialogTitle className="text-xl font-semibold tracking-tight text-[#202020]">Welcome to the Pro plan</DialogTitle>
                 <DialogDescription className="mt-2 text-xs leading-relaxed text-[#777]">
-                    {freeTest ? "Your free checkout is complete. You have 24 hours of Pro access to test your workspace." : "Your payment is confirmed. You can now set up your agent from the dashboard."}
+                    {paidTest
+                        ? "Your test payment is confirmed. You have 24 hours of Pro access."
+                        : freeTest ? "Your free checkout is complete. You have 24 hours of Pro access to test your workspace." : "Your payment is confirmed. You can now set up your agent from the dashboard."}
                 </DialogDescription>
                 <DialogClose render={<Button type="button" variant="bevel" className="mt-6 h-10 w-full rounded-xl! text-xs" />}>Continue</DialogClose>
             </DialogContent>

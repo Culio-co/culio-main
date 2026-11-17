@@ -20,6 +20,7 @@ import type * as lib_checkoutReturn from "../lib/checkoutReturn.js";
 import type * as lib_countries from "../lib/countries.js";
 import type * as lib_developmentBilling from "../lib/developmentBilling.js";
 import type * as lib_freeCheckout from "../lib/freeCheckout.js";
+import type * as lib_paidCheckoutTest from "../lib/paidCheckoutTest.js";
 import type * as lib_prepaidBilling from "../lib/prepaidBilling.js";
 import type * as lib_regionalPricing from "../lib/regionalPricing.js";
 import type * as lib_signupAlertsEnabled from "../lib/signupAlertsEnabled.js";
@@ -46,6 +47,7 @@ declare const fullApi: ApiFromModules<{
   "lib/countries": typeof lib_countries;
   "lib/developmentBilling": typeof lib_developmentBilling;
   "lib/freeCheckout": typeof lib_freeCheckout;
+  "lib/paidCheckoutTest": typeof lib_paidCheckoutTest;
   "lib/prepaidBilling": typeof lib_prepaidBilling;
   "lib/regionalPricing": typeof lib_regionalPricing;
   "lib/signupAlertsEnabled": typeof lib_signupAlertsEnabled;

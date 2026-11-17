@@ -16,7 +16,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ w
     return (
         <>
             <DashboardPage userId={user._id} initialBilling={billing} showBillingSwitch={process.env.NODE_ENV === "development"} />
-            {reference && confirmed && billing.hasAccess && <PlanWelcome key={reference} freeTest={confirmed === "free_test"} />}
+            {reference && confirmed && billing.hasAccess && <PlanWelcome key={reference} freeTest={confirmed === "free_test"} paidTest={confirmed === "paid_test"} />}
         </>
     )
 }

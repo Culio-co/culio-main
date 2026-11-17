@@ -12,6 +12,7 @@ export default defineSchema({
         frequency: v.optional(v.union(v.literal("monthly"), v.literal("annual"))),
         currentPeriodEnd: v.optional(v.number()),
         prepaidUntil: v.optional(v.number()),
+        paidTestUntil: v.optional(v.number()),
         cancelAtPeriodEnd: v.boolean(),
         subscriptionCreatedAt: v.optional(v.number()),
         eventCreatedAt: v.number(),
@@ -21,11 +22,12 @@ export default defineSchema({
         userId: v.string(), frequency: v.union(v.literal("monthly"), v.literal("annual")),
         currency: v.optional(v.union(v.literal("USD"), v.literal("GHS"))),
         amount: v.optional(v.number()),
+        paidTest: v.optional(v.boolean()),
         state: v.union(v.literal("creating"), v.literal("ready"), v.literal("failed"), v.literal("unknown"), v.literal("completed")),
         checkoutId: v.optional(v.string()), checkoutUrl: v.optional(v.string()),
         successUrl: v.optional(v.string()),
         expiresAt: v.number(), createdAt: v.number(),
-    }).index("by_user", ["userId"]).index("by_plan", ["userId", "frequency", "currency"])
+    }).index("by_user", ["userId"]).index("by_plan", ["userId", "frequency", "currency", "paidTest"])
         .index("by_user_checkout", ["userId", "checkoutId"]),
     billingFreeTests: defineTable({
         userId: v.string(),
@@ -43,7 +45,8 @@ export default defineSchema({
     billingPayments: defineTable({
         userId: v.string(), paymentId: v.string(), checkoutId: v.string(),
         frequency: v.union(v.literal("monthly"), v.literal("annual")),
-        amount: v.number(), currency: v.literal("GHS"), paidAt: v.number(), accessUntil: v.number(),
+        amount: v.number(), currency: v.union(v.literal("USD"), v.literal("GHS")), paidAt: v.number(), accessUntil: v.number(),
+        paidTest: v.optional(v.boolean()),
     }).index("by_payment", ["paymentId"]).index("by_checkout", ["checkoutId"]).index("by_user", ["userId"]),
     billingEvents: defineTable({
         eventId: v.string(), type: v.string(), createdAt: v.number(), processedAt: v.number(),

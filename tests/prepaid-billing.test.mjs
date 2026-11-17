@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { prepaidExpiry, prepaidPrice, verifyPrepaidPayment } from "../convex/lib/prepaidBilling.ts";
 import { hasPaidAccess } from "../convex/lib/billing.ts";
+import { paidCheckoutTestAllowed, verifyPaidCheckoutTest } from "../convex/lib/paidCheckoutTest.ts";
 
 test("Ghana catalog uses one-time monthly and annual amounts", () => {
     assert.equal(prepaidPrice("monthly"), 299);
@@ -35,5 +36,34 @@ test("prepaid access expires exactly on its deadline regardless of subscription 
     for (const status of ["inactive", "canceled", "past_due"]) {
         assert.equal(hasPaidAccess({ status, prepaidUntil: 2000 }, 1999), true);
         assert.equal(hasPaidAccess({ status, prepaidUntil: 2000 }, 2000), false);
+    }
+});
+
+test("live payment test pricing is restricted to the configured exact emails", t => {
+    const keys = ["BACHS_ENVIRONMENT", "BACHS_PAID_TEST_EMAILS"];
+    const saved = keys.map(key => process.env[key]);
+    t.after(() => keys.forEach((key, index) => {
+        if (saved[index] === undefined) delete process.env[key];
+        else process.env[key] = saved[index];
+    }));
+    process.env.BACHS_ENVIRONMENT = "production";
+    process.env.BACHS_PAID_TEST_EMAILS = " Tester@example.com ";
+    assert.equal(paidCheckoutTestAllowed("tester@example.com"), true);
+    assert.equal(paidCheckoutTestAllowed("tester+alias@example.com"), false);
+    assert.equal(paidCheckoutTestAllowed("other@example.com"), false);
+    delete process.env.BACHS_PAID_TEST_EMAILS;
+    assert.equal(paidCheckoutTestAllowed("tester@example.com"), false);
+    process.env.BACHS_PAID_TEST_EMAILS = "tester@example.com";
+    process.env.BACHS_ENVIRONMENT = "sandbox";
+    assert.equal(paidCheckoutTestAllowed("tester@example.com"), false);
+});
+
+test("live payment tests require a successful one-unit charge on the reserved payment method", () => {
+    for (const [currency, payment_method] of [["USD", "USD_CARD"], ["GHS", "MOMO_GHS"]]) {
+        const payment = { status: "succeeded", amount: "1.00", currency, payment_method, checkout_id: "chk_test" };
+        assert.doesNotThrow(() => verifyPaidCheckoutTest(payment, "chk_test", currency));
+        for (const change of [{ status: "requires_action" }, { amount: "0" }, { amount: "49" }, { currency: "NGN" }, { payment_method: "CRYPTO" }, { checkout_id: "chk_other" }]) {
+            assert.throws(() => verifyPaidCheckoutTest({ ...payment, ...change }, "chk_test", currency));
+        }
     }
 });
