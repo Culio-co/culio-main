@@ -15,14 +15,14 @@ export async function syncSignupCounter(ctx: MutationCtx, updatePlans = false): 
     let count = 0;
     let cursor: string | null = null;
     for (;;) {
-        const page: { page: { _id: string; Plan?: "No Plan" | "Paid" }[]; isDone: boolean; continueCursor: string } = await ctx.runQuery(
+        const page: { page: { _id: string; plan?: "No Plan" | "Paid"; Plan?: "No Plan" | "Paid" }[]; isDone: boolean; continueCursor: string } = await ctx.runQuery(
             components.betterAuth.adapter.findMany,
-            { model: "user", select: updatePlans ? ["_id", "Plan"] : ["_id"], paginationOpts: { cursor, numItems: 256 } },
+            { model: "user", select: updatePlans ? ["_id", "plan", "Plan"] : ["_id"], paginationOpts: { cursor, numItems: 256 } },
         );
         if (paidUserIds) {
             const users = page.page.flatMap(user => {
                 const plan = paidUserIds.has(user._id) ? "Paid" : "No Plan";
-                return user.Plan === plan ? [] : [{ userId: user._id, plan } as const];
+                return user.plan === plan && user.Plan === undefined ? [] : [{ userId: user._id, plan } as const];
             });
             if (users.length) await ctx.runMutation(components.betterAuth.userPlans.update, { users });
         }

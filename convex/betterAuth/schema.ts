@@ -10,6 +10,7 @@ export const tables = {
     email: v.string(),
     emailVerified: v.boolean(),
     Plan: v.optional(userPlan),
+    plan: v.optional(userPlan),
     image: v.optional(v.union(v.null(), v.string())),
     createdAt: v.number(),
     updatedAt: v.number(),
