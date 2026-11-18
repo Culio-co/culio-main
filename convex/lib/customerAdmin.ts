@@ -1,5 +1,6 @@
 export type CustomerRecord = {
   id: string;
+  number: number;
   name: string;
   email: string;
   emailVerified: boolean;
@@ -15,7 +16,7 @@ export type CustomerRecord = {
   deletionBlocked: string | null;
 };
 
-export type CustomerPage = { page: CustomerRecord[]; continueCursor: string; isDone: boolean };
+export type CustomerPage = { page: CustomerRecord[]; continueCursor: string; isDone: boolean; total: number };
 
 export function deletionBlock(
   target: { id: string; email: string },

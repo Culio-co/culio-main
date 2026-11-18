@@ -11,6 +11,7 @@ const label = (value: string) => value.replaceAll("_", " ");
 
 export function Customers() {
   const [customers, setCustomers] = useState<CustomerRecord[]>([]);
+  const [total, setTotal] = useState<number | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [revision, setRevision] = useState(0);
@@ -38,6 +39,7 @@ export function Customers() {
           throw new Error(data.error || "Couldn't load customers.");
         }
         const result = data as CustomerPage;
+        setTotal(result.total);
         setCustomers(previous => cursor ? [...new Map([...previous, ...result.page].map(customer => [customer.id, customer])).values()] : result.page);
         setNextCursor(result.isDone ? null : result.continueCursor);
         setForbidden(false);
@@ -92,17 +94,20 @@ export function Customers() {
 
   return (
     <div className={styles.customers}>
+      <div className={styles.directoryHeader}>
+      <div className={styles.totalRow}><p><strong>{total === null ? "—" : total.toLocaleString()}</strong> {total === 1 ? "customer" : "customers"}</p><span>Newest first</span></div>
       <div className={styles.toolbar}>
         <label className={styles.search}><IconSearch size={18} aria-hidden="true" /><input aria-label="Search loaded customers" placeholder="Search loaded customers…" value={search} onChange={event => setSearch(event.target.value)} /></label>
         <select className={styles.planFilter} aria-label="Filter by plan" value={plan} onChange={event => setPlan(event.target.value)}><option value="all">All plans</option><option value="free">Free</option><option value="culio">Culio</option><option value="enterprise">Enterprise</option></select>
         <button className={styles.quietButton} onClick={refresh} disabled={loading} aria-label="Refresh customers"><IconRefresh size={17} aria-hidden="true" />Refresh</button>
+      </div>
       </div>
       {notice && <p role="status" className={styles.notice}>{notice}</p>}
       {error && <div role="alert" className={styles.error}><p>{error}</p>{forbidden && <Link href="/admin/login">Admin sign-in</Link>}<button className={styles.quietButton} onClick={refresh} disabled={loading}>Try again</button></div>}
       {customers.length > 0 && <div className={styles.tableWrap}><table className={styles.table}>
         <thead><tr><th>Customer</th><th>Business</th><th>Plan</th><th>Status</th><th>Joined</th><th><span className={styles.srOnly}>Actions</span></th></tr></thead>
         <tbody>{visible.map(customer => <Fragment key={customer.id}>
-          <tr><td><span className={styles.name}>{customer.name || "Unnamed customer"}</span><span className={styles.secondary}>{customer.email}</span></td>
+          <tr><td><span className={styles.name}><span className={styles.customerNumber} aria-label={`Customer number ${customer.number}`}>#{customer.number}</span>{customer.name || "Unnamed customer"}</span><span className={styles.secondary}>{customer.email}</span></td>
             <td><span className={styles.business}>{customer.business?.name || "Not added yet"}</span><span className={styles.secondary}>{[customer.business?.city, customer.business?.country].filter(Boolean).join(", ") || "Onboarding not started"}</span></td>
             <td><span className={`${styles.pill} ${customer.plan !== "free" ? styles.paid : ""}`}>{customer.plan}</span></td>
             <td><span className={`${styles.status} ${customer.hasAccess ? styles.active : ""}`}>{label(customer.status)}</span></td>

@@ -3,7 +3,7 @@ import { paginationOptsValidator } from "convex/server";
 import { query, mutation, type QueryCtx, type MutationCtx } from "./_generated/server";
 import { components, internal } from "./_generated/api";
 import { authComponent } from "./auth";
-import { isApprovedAdmin } from "../src/lib/admin-access";
+import { isAdminEmail, isApprovedAdmin } from "../src/lib/admin-access";
 import { effectivePaidAccess } from "./lib/billing";
 import { developmentBillingEnabled } from "./lib/developmentBilling";
 import { freeCheckoutAllowed } from "./lib/freeCheckout";
@@ -20,7 +20,7 @@ async function requireAdmin(ctx: QueryCtx | MutationCtx) {
 
 type CustomerIdentity = { _id: string; name: string; email: string; emailVerified: boolean; createdAt: number };
 
-async function customerRecord(ctx: QueryCtx, user: CustomerIdentity, actorId: string): Promise<CustomerRecord> {
+async function customerRecord(ctx: QueryCtx, user: CustomerIdentity, actorId: string, number: number): Promise<CustomerRecord> {
   const [profile, billing, checkouts, freeTests] = await Promise.all([
     ctx.db.query("onboarding").withIndex("by_user", q => q.eq("userId", user._id)).unique(),
     ctx.db.query("billing").withIndex("by_user", q => q.eq("userId", user._id)).unique(),
@@ -38,7 +38,7 @@ async function customerRecord(ctx: QueryCtx, user: CustomerIdentity, actorId: st
   const prepaid = (billing?.prepaidUntil ?? 0) > now;
   const openCheckout = [...checkouts, ...freeTests].some(row => ["creating", "ready", "unknown"].includes(row.state) && row.expiresAt > now);
   return {
-    id: user._id, name: user.name, email: user.email, emailVerified: user.emailVerified, joinedAt: user.createdAt,
+    id: user._id, number, name: user.name, email: user.email, emailVerified: user.emailVerified, joinedAt: user.createdAt,
     business: profile ? { name: profile.businessName, country: profile.country, city: profile.city, branches: profile.branches,
       phone: profile.phone ?? null, completedAt: profile.completedAt ?? null, currentStep: profile.currentStep } : null,
     plan: customerPlan(hasAccess, billing?.plan),
@@ -61,9 +61,20 @@ export const list = query({
       sortBy: { field: "createdAt", direction: "desc" },
       paginationOpts: { cursor: paginationOpts.cursor, numItems: Math.min(50, Math.max(1, paginationOpts.numItems)) },
     });
+    let total = 0;
+    const numbers = new Map<string, number>();
+    let countCursor: string | null = null;
+    for (;;) {
+      const batch: { page: { _id: string; email: string }[]; continueCursor: string; isDone: boolean } = await ctx.runQuery(components.betterAuth.adapter.findMany, {
+        model: "user", select: ["_id", "email"], sortBy: { field: "createdAt", direction: "asc" }, paginationOpts: { cursor: countCursor, numItems: 256 },
+      });
+      for (const user of batch.page) if (!isAdminEmail(user.email, process.env.CULIO_ADMIN_EMAILS)) numbers.set(user._id, ++total);
+      if (batch.isDone) break;
+      countCursor = batch.continueCursor;
+    }
     return {
-      page: await Promise.all((result.page as CustomerIdentity[]).map(user => customerRecord(ctx, user, admin._id))),
-      continueCursor: result.continueCursor, isDone: result.isDone,
+      page: await Promise.all((result.page as CustomerIdentity[]).filter(user => !isAdminEmail(user.email, process.env.CULIO_ADMIN_EMAILS)).map(user => customerRecord(ctx, user, admin._id, numbers.get(user._id)!))),
+      continueCursor: result.continueCursor, isDone: result.isDone, total,
     };
   },
 });

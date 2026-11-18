@@ -50,7 +50,8 @@ test("list joins business and effective billing and never returns auth secrets",
   const record = result.page.find(row => row.id === customer.id);
   expect(record).toMatchObject({ business: { name: "Test Business", branches: 2 }, plan: "culio", hasAccess: true, status: "active" });
   expect(JSON.stringify(result)).not.toContain("secret-");
-  expect(result.page.find(row => row.id === admin.id)?.deletionBlocked).toContain("Administrator");
+  expect(result.page.find(row => row.id === admin.id)).toBeUndefined();
+  expect(result.total).toBe(2);
 });
 
 test("paid test access and expired subscriptions match current product billing", async () => {
@@ -64,13 +65,16 @@ test("paid test access and expired subscriptions match current product billing",
   expect(result.page.find(row => row.id === other.id)).toMatchObject({ plan: "free", hasAccess: false, status: "expired" });
 });
 
-test("pagination returns each account exactly once", async () => {
+test("pagination returns each customer once and excludes administrators from the total", async () => {
   const { admin } = await setup();
   const first = await admin.as.query(api.adminCustomers.list, { paginationOpts: { cursor: null, numItems: 2 } });
   expect(first.page).toHaveLength(2);
   expect(first.isDone).toBe(false);
   const second = await admin.as.query(api.adminCustomers.list, { paginationOpts: { cursor: first.continueCursor, numItems: 2 } });
-  expect(new Set([...first.page, ...second.page].map(row => row.id)).size).toBe(3);
+  expect(new Set([...first.page, ...second.page].map(row => row.id)).size).toBe(2);
+  expect(first.total).toBe(2);
+  expect(second.total).toBe(2);
+  expect(new Set([...first.page, ...second.page].map(row => row.number))).toEqual(new Set([1, 2]));
   expect(second.isDone).toBe(true);
 });
 

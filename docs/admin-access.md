@@ -18,6 +18,8 @@ Local drafts in the browser are not attached to customer accounts. Google sign-i
 
 Administrator identities remain in Better Auth for authentication, but configured admin email addresses are excluded from the signup counter and Telegram signup alerts. Reconciliation corrects existing counts; already queued admin alerts are suppressed before delivery or retry. Removing an address from the allowlist makes it count as an ordinary account again.
 
+The customer directory also excludes admin identities. Its total is calculated from the current customer accounts, independently of pagination or filters. Row numbers reflect the current customer signup order (oldest is #1), rather than permanent account identifiers. The workspace scrolls vertically with a pinned command bar and a blurred fade above it.
+
 ## Checks
 
 - `node --experimental-strip-types --test tests/admin-access.test.mjs tests/customer-admin.test.mjs`
