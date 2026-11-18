@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { confirmationMatches, customerPlan, deletionBlock } from "../convex/lib/customerAdmin.ts";
+import { confirmationMatches, deletionBlock } from "../convex/lib/customerAdmin.ts";
 
 const customer = { id: "customer", email: "customer@example.com" };
 test("self-deletion and deletion of other approved administrators are blocked", () => {
@@ -24,11 +24,4 @@ test("deletion requires an exact normalized email, not a partial match", () => {
     assert.equal(confirmationMatches(customer.email, confirmation), false);
   }
   assert.equal(confirmationMatches("", ""), false);
-});
-test("displayed plans reflect effective access instead of stale stored plans", () => {
-  assert.equal(customerPlan(false, "enterprise"), "free");
-  assert.equal(customerPlan(false, "culio"), "free");
-  assert.equal(customerPlan(true, "enterprise"), "enterprise");
-  assert.equal(customerPlan(true, "culio"), "culio");
-  assert.equal(customerPlan(true, undefined), "culio");
 });

@@ -46,23 +46,31 @@ test("list joins business and effective billing and never returns auth secrets",
     await ctx.db.insert("onboarding", { userId: customer.id, businessName: "Test Business", country: "Ghana", city: "Accra", branches: 2, phone: "+233241234567", currentStep: 2, updatedAt: Date.now() });
     await ctx.db.insert("billing", { userId: customer.id, plan: "culio", status: "active", currentPeriodEnd: Date.now() + 60000, cancelAtPeriodEnd: false, eventCreatedAt: 0, updatedAt: Date.now() });
   });
+  await t.mutation(components.betterAuth.userPlans.update, { users: [{ userId: customer.id, plan: "Paid" }] });
   const result = await admin.as.query(api.adminCustomers.list, { paginationOpts: { cursor: null, numItems: 50 } });
   const record = result.page.find(row => row.id === customer.id);
-  expect(record).toMatchObject({ business: { name: "Test Business", branches: 2 }, plan: "culio", hasAccess: true, status: "active" });
+  expect(record).toMatchObject({ business: { name: "Test Business", branches: 2 }, plan: "Paid", hasAccess: true, status: "active" });
   expect(JSON.stringify(result)).not.toContain("secret-");
   expect(result.page.find(row => row.id === admin.id)).toBeUndefined();
   expect(result.total).toBe(2);
 });
 
-test("paid test access and expired subscriptions match current product billing", async () => {
+test("plans come from the stored user field independently of effective billing access", async () => {
   const { t, admin, customer, other } = await setup();
   await t.run(async ctx => {
     await ctx.db.insert("billing", { userId: customer.id, plan: "free", status: "inactive", paidTestUntil: Date.now() + 60000, cancelAtPeriodEnd: false, eventCreatedAt: 0, updatedAt: Date.now() });
     await ctx.db.insert("billing", { userId: other.id, plan: "culio", status: "active", currentPeriodEnd: Date.now() - 60000, cancelAtPeriodEnd: false, eventCreatedAt: 0, updatedAt: Date.now() });
   });
+  await t.mutation(components.betterAuth.userPlans.update, { users: [{ userId: customer.id, plan: "No Plan" }, { userId: other.id, plan: "Paid" }] });
   const result = await admin.as.query(api.adminCustomers.list, { paginationOpts: { cursor: null, numItems: 50 } });
-  expect(result.page.find(row => row.id === customer.id)).toMatchObject({ plan: "culio", hasAccess: true });
-  expect(result.page.find(row => row.id === other.id)).toMatchObject({ plan: "free", hasAccess: false, status: "expired" });
+  expect(result.page.find(row => row.id === customer.id)).toMatchObject({ plan: "No Plan", hasAccess: true });
+  expect(result.page.find(row => row.id === other.id)).toMatchObject({ plan: "Paid", hasAccess: false, status: "expired" });
+});
+
+test("a missing database plan stays unset instead of being invented from billing", async () => {
+  const { admin, customer } = await setup();
+  const result = await admin.as.query(api.adminCustomers.list, { paginationOpts: { cursor: null, numItems: 50 } });
+  expect(result.page.find(row => row.id === customer.id)?.plan).toBeNull();
 });
 
 test("pagination returns each customer once and excludes administrators from the total", async () => {

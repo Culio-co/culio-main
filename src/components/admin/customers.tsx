@@ -89,7 +89,7 @@ export function Customers() {
   }
 
   const needle = search.trim().toLowerCase();
-  const visible = customers.filter(customer => (plan === "all" || customer.plan === plan) &&
+  const visible = customers.filter(customer => (plan === "all" || (plan === "unset" ? customer.plan === null : customer.plan === plan)) &&
     [customer.name, customer.email, customer.business?.name, customer.business?.city, customer.business?.country].some(value => value?.toLowerCase().includes(needle)));
   const pagination = <>
     <div className={styles.pagination}>
@@ -105,7 +105,7 @@ export function Customers() {
       <div className={styles.totalRow}><p><strong>{total === null ? "—" : total.toLocaleString()}</strong> {total === 1 ? "customer" : "customers"}</p><span>Newest first</span></div>
       <div className={styles.toolbar}>
         <label className={styles.search}><IconSearch size={18} aria-hidden="true" /><input aria-label="Search loaded customers" placeholder="Search loaded customers…" value={search} onChange={event => setSearch(event.target.value)} /></label>
-        <select className={styles.planFilter} aria-label="Filter by plan" value={plan} onChange={event => setPlan(event.target.value)}><option value="all">All plans</option><option value="free">Free</option><option value="culio">Culio</option><option value="enterprise">Enterprise</option></select>
+        <select className={styles.planFilter} aria-label="Filter by plan" value={plan} onChange={event => setPlan(event.target.value)}><option value="all">All plans</option><option value="No Plan">No Plan</option><option value="Paid">Paid</option><option value="unset">Not set</option></select>
         <button className={styles.quietButton} onClick={refresh} disabled={loading} aria-label="Refresh customers"><IconRefresh size={17} aria-hidden="true" />Refresh</button>
       </div>
       </div>
@@ -116,7 +116,7 @@ export function Customers() {
         <tbody>{visible.map(customer => <Fragment key={customer.id}>
           <tr><td className={styles.numberColumn} aria-label={`Customer number ${customer.number}`}>{customer.number}</td><td><span className={styles.name}>{customer.name || "Unnamed customer"}</span><span className={styles.secondary}>{customer.email}</span></td>
             <td><span className={styles.business}>{customer.business?.name || "Not added yet"}</span><span className={styles.secondary}>{[customer.business?.city, customer.business?.country].filter(Boolean).join(", ") || "Onboarding not started"}</span></td>
-            <td><span className={`${styles.pill} ${customer.plan !== "free" ? styles.paid : ""}`}>{customer.plan}</span></td>
+            <td><span className={`${styles.pill} ${customer.plan === "Paid" ? styles.paid : ""}`}>{customer.plan ?? "Not set"}</span></td>
             <td className={styles.joined}>{date(customer.joinedAt)}</td>
             <td><div className={styles.actions}><button className={styles.quietButton} aria-expanded={expanded === customer.id} onClick={() => setExpanded(expanded === customer.id ? null : customer.id)}>Details</button><button className={styles.deleteButton} onClick={() => confirmDelete(customer)} aria-label={`Delete data for ${customer.email}`}><IconTrash size={16} aria-hidden="true" />Delete data</button></div></td>
           </tr>
@@ -130,9 +130,9 @@ export function Customers() {
             <div><dt>Access until</dt><dd>{date(customer.accessUntil)}</dd></div>
             <div><dt>Cancellation scheduled</dt><dd>{customer.cancelAtPeriodEnd ? "Yes" : "No"}</dd></div>
           </dl>{customer.deletionBlocked && <p className={styles.blocked}>{customer.deletionBlocked}</p>}</td></tr>}
-        </Fragment>)}</tbody>
+        </Fragment>)}{!loading && visible.length === 0 && <tr><td colSpan={6} className={styles.empty}><h2>No matching customers</h2><p>Try another search or plan filter.</p></td></tr>}</tbody>
       </table>{pagination}</div>}
-      {!loading && !error && visible.length === 0 && <div className={styles.empty}><h2>{customers.length === 0 ? "No customers yet" : "No matching customers"}</h2><p>{customers.length === 0 ? "Registered Culio accounts will appear here." : "Try another search or plan filter."}</p></div>}
+      {!loading && !error && customers.length === 0 && <div className={styles.empty}><h2>No customers yet</h2><p>Registered Culio accounts will appear here.</p></div>}
       {customers.length === 0 && pagination}
 
       <dialog ref={dialog} className={styles.dialog} onCancel={event => { if (busy) event.preventDefault(); }} onClose={() => { if (!busy) setDeleting(null); }}>

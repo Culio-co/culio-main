@@ -6,7 +6,7 @@ export type CustomerRecord = {
   emailVerified: boolean;
   joinedAt: number;
   business: { name: string; country: string; city: string; branches: number; phone: string | null; completedAt: number | null; currentStep: number } | null;
-  plan: "free" | "culio" | "enterprise";
+  plan: "No Plan" | "Paid" | null;
   status: string;
   hasAccess: boolean;
   billingStatus: string;
@@ -29,10 +29,6 @@ export function deletionBlock(
   if (billing?.subscriptionId && billing.status !== "canceled") return "Cancel the recurring subscription before deleting this customer's data.";
   if (openCheckout) return "This customer has an open checkout. Wait for it to finish or expire before deleting their data.";
   return null;
-}
-
-export function customerPlan(hasAccess: boolean, storedPlan: string | undefined): CustomerRecord["plan"] {
-  return hasAccess ? storedPlan === "enterprise" ? "enterprise" : "culio" : "free";
 }
 
 export function confirmationMatches(actualEmail: string, confirmation: string) {

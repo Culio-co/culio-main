@@ -8,7 +8,7 @@ import { effectivePaidAccess } from "./lib/billing";
 import { developmentBillingEnabled } from "./lib/developmentBilling";
 import { freeCheckoutAllowed } from "./lib/freeCheckout";
 import { latestFreeCheckoutAccess } from "./freeCheckout";
-import { confirmationMatches, customerPlan, deletionBlock, type CustomerPage, type CustomerRecord } from "./lib/customerAdmin";
+import { confirmationMatches, deletionBlock, type CustomerPage, type CustomerRecord } from "./lib/customerAdmin";
 
 async function requireAdmin(ctx: QueryCtx | MutationCtx) {
   const user = await authComponent.safeGetAuthUser(ctx);
@@ -18,7 +18,7 @@ async function requireAdmin(ctx: QueryCtx | MutationCtx) {
   return user!;
 }
 
-type CustomerIdentity = { _id: string; name: string; email: string; emailVerified: boolean; createdAt: number };
+type CustomerIdentity = { _id: string; name: string; email: string; emailVerified: boolean; createdAt: number; plan?: "No Plan" | "Paid" };
 
 async function customerRecord(ctx: QueryCtx, user: CustomerIdentity, actorId: string, number: number): Promise<CustomerRecord> {
   const [profile, billing, checkouts, freeTests] = await Promise.all([
@@ -41,7 +41,7 @@ async function customerRecord(ctx: QueryCtx, user: CustomerIdentity, actorId: st
     id: user._id, number, name: user.name, email: user.email, emailVerified: user.emailVerified, joinedAt: user.createdAt,
     business: profile ? { name: profile.businessName, country: profile.country, city: profile.city, branches: profile.branches,
       phone: profile.phone ?? null, completedAt: profile.completedAt ?? null, currentStep: profile.currentStep } : null,
-    plan: customerPlan(hasAccess, billing?.plan),
+    plan: user.plan ?? null,
     status: override !== undefined ? override ? "active" : "inactive" : hasAccess ? "active" : billing?.status === "active" ? "expired" : billing?.status ?? "inactive",
     hasAccess, billingStatus: billing?.status ?? "inactive", frequency: billing?.frequency ?? null,
     accessUntil: override !== undefined ? null : hasTestAccess ? testUntil
@@ -57,7 +57,7 @@ export const list = query({
   handler: async (ctx, { paginationOpts }): Promise<CustomerPage> => {
     const admin = await requireAdmin(ctx);
     const result = await ctx.runQuery(components.betterAuth.adapter.findMany, {
-      model: "user", select: ["_id", "name", "email", "emailVerified", "createdAt"],
+      model: "user", select: ["_id", "name", "email", "emailVerified", "createdAt", "plan"],
       sortBy: { field: "createdAt", direction: "desc" },
       paginationOpts: { cursor: paginationOpts.cursor, numItems: Math.min(50, Math.max(1, paginationOpts.numItems)) },
     });
