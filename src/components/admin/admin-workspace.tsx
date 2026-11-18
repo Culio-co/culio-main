@@ -120,7 +120,7 @@ export function AdminWorkspace({ initialModule = null }: { initialModule?: Modul
 
         {module && <section className={styles.panel} aria-label={module === "blog" ? "Blog CMS" : "Customers"}>
           <div className={styles.panelHeader}>
-            <div><h1>{module === "blog" ? "Blog CMS" : "Customers"}</h1><p>{module === "blog" ? "A place for your next idea." : "The people building with Culio."}</p></div>
+            <div><h1>{module === "blog" ? "Blog CMS" : "Customers"}</h1>{module === "blog" && <p>A place for your next idea.</p>}</div>
             {module === "blog" && <button className={styles.primaryButton} onClick={() => openDraft()}><IconPlus size={17} aria-hidden="true" />New draft</button>}
           </div>
           {module === "customers" ? <Customers /> : drafts.length > 0 ? <>
