@@ -24,8 +24,6 @@
 .secondary { display: block; font-size: .8125rem; color: #72776b; margin-top: 5px; max-width: 250px; overflow-wrap: anywhere; }
 .pill { display: inline-block; padding: 5px 10px; border-radius: 999px; font-size: .8125rem; text-transform: capitalize; background: #eeefea; color: #626958; }
 .paid { background: #fff0e4; color: #9b4a20; }
-.status { font-size: .875rem; color: #72776b; text-transform: capitalize; white-space: nowrap; }
-.active { color: #347047; }
 .joined { font-size: .8125rem; color: #72776b; white-space: nowrap; }
 .actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .detailCell { background: #f4f5f1; padding: 22px !important; }
