@@ -105,15 +105,15 @@ export function Customers() {
       {notice && <p role="status" className={styles.notice}>{notice}</p>}
       {error && <div role="alert" className={styles.error}><p>{error}</p>{forbidden && <Link href="/admin/login">Admin sign-in</Link>}<button className={styles.quietButton} onClick={refresh} disabled={loading}>Try again</button></div>}
       {customers.length > 0 && <div className={styles.tableWrap}><table className={styles.table}>
-        <thead><tr><th>Customer</th><th>Business</th><th>Plan</th><th>Joined</th><th><span className={styles.srOnly}>Actions</span></th></tr></thead>
+        <thead><tr><th className={styles.numberColumn}><span className={styles.srOnly}>Customer number</span></th><th>Customer</th><th>Business</th><th>Plan</th><th>Joined</th><th><span className={styles.srOnly}>Actions</span></th></tr></thead>
         <tbody>{visible.map(customer => <Fragment key={customer.id}>
-          <tr><td><span className={styles.name}><span className={styles.customerNumber} aria-label={`Customer number ${customer.number}`}>#{customer.number}</span>{customer.name || "Unnamed customer"}</span><span className={styles.secondary}>{customer.email}</span></td>
+          <tr><td className={styles.numberColumn} aria-label={`Customer number ${customer.number}`}>{customer.number}</td><td><span className={styles.name}>{customer.name || "Unnamed customer"}</span><span className={styles.secondary}>{customer.email}</span></td>
             <td><span className={styles.business}>{customer.business?.name || "Not added yet"}</span><span className={styles.secondary}>{[customer.business?.city, customer.business?.country].filter(Boolean).join(", ") || "Onboarding not started"}</span></td>
             <td><span className={`${styles.pill} ${customer.plan !== "free" ? styles.paid : ""}`}>{customer.plan}</span></td>
             <td className={styles.joined}>{date(customer.joinedAt)}</td>
             <td><div className={styles.actions}><button className={styles.quietButton} aria-expanded={expanded === customer.id} onClick={() => setExpanded(expanded === customer.id ? null : customer.id)}>Details</button><button className={styles.deleteButton} onClick={() => confirmDelete(customer)} aria-label={`Delete data for ${customer.email}`}><IconTrash size={16} aria-hidden="true" />Delete data</button></div></td>
           </tr>
-          {expanded === customer.id && <tr><td colSpan={5} className={styles.detailCell}><dl className={styles.details}>
+          {expanded === customer.id && <tr><td colSpan={6} className={styles.detailCell}><dl className={styles.details}>
             <div><dt>Email verified</dt><dd>{customer.emailVerified ? "Yes" : "No"}</dd></div>
             <div><dt>Business phone</dt><dd>{customer.business?.phone || "Not provided"}</dd></div>
             <div><dt>Branches</dt><dd>{customer.business?.branches ?? "—"}</dd></div>

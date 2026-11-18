@@ -4,7 +4,6 @@
 .totalRow p { margin: 0; }
 .totalRow strong { font-size: 1.25rem; font-weight: 500; font-variant-numeric: tabular-nums; color: #292b25; margin-right: 5px; }
 .totalRow > span { font-size: .8125rem; }
-.customerNumber { display: inline-block; color: #828776; font-size: .8125rem; font-variant-numeric: tabular-nums; margin-right: 9px; }
 .toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 22px; }
 .search { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 200px; border: 1px solid #e0e2da; background: #fff; border-radius: 999px; padding: 11px 16px; color: #777c6d; }
 .search input { border: 0; outline: none; min-width: 0; width: 100%; background: transparent; color: #292b25; font-size: .875rem; }
@@ -14,12 +13,13 @@
 .quietButton:hover { background: #f1f3ed; }
 .deleteButton { color: #a64730; border-color: #ead9d1; background: transparent; }
 .deleteButton:hover { background: #fff1ea; border-color: #d5a28b; }
-.tableWrap { overflow-x: auto; }
-.table { width: 100%; min-width: 850px; border-collapse: collapse; text-align: left; }
-.table th { font-size: .875rem; font-weight: 400; color: #73796a; padding: 0 12px 14px; border-bottom: 1px solid #dededb; }
-.table td { padding: 19px 12px; border-bottom: 1px solid #e7e8e2; vertical-align: middle; }
-.table th:first-child, .table td:first-child { padding-left: 0; }
-.table th:last-child, .table td:last-child { padding-right: 0; }
+.tableWrap { overflow-x: auto; border: 1px solid #dfe2da; border-radius: 10px; }
+.table { width: 100%; min-width: 850px; border-collapse: separate; border-spacing: 0; text-align: left; }
+.table th { font-size: .875rem; font-weight: 400; color: #73796a; padding: 12px 16px; border-bottom: 1px solid #dfe2da; background: #f3f4f0; }
+.table td { padding: 16px; border-bottom: 1px solid #e3e5de; vertical-align: middle; }
+.table th:not(:last-child), .table td:not(:last-child) { border-right: 1px solid #e3e5de; }
+.table tbody tr:last-child td { border-bottom: 0; }
+.table .numberColumn { width: 40px; min-width: 40px; padding: 12px 8px; text-align: center; font-size: .75rem; font-weight: 400; font-variant-numeric: tabular-nums; color: #858b7e; background: #f6f7f3; }
 .name, .business { display: block; font-size: .9375rem; overflow-wrap: anywhere; max-width: 250px; }
 .secondary { display: block; font-size: .8125rem; color: #72776b; margin-top: 5px; max-width: 250px; overflow-wrap: anywhere; }
 .pill { display: inline-block; padding: 5px 10px; border-radius: 999px; font-size: .8125rem; text-transform: capitalize; background: #eeefea; color: #626958; }
