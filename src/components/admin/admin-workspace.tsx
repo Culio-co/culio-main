@@ -101,7 +101,7 @@ export function AdminWorkspace({ initialModule = null }: { initialModule?: Modul
   const filtered = drafts.filter(draft => draft.title.toLowerCase().includes(query.toLowerCase()));
 
   return (
-    <main className={styles.workspace}>
+    <main className={`${styles.workspace} ${module === "customers" ? styles.customersWorkspace : ""}`}>
       <header className={styles.header}>
         <button className={styles.brand} onClick={() => selectModule(null)} aria-label="Culio Admin home">
           <Image src="/assets/culio-logo-icon.svg" alt="Culio" width={56} height={56} priority />

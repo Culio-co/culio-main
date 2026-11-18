@@ -91,6 +91,13 @@ export function Customers() {
   const needle = search.trim().toLowerCase();
   const visible = customers.filter(customer => (plan === "all" || customer.plan === plan) &&
     [customer.name, customer.email, customer.business?.name, customer.business?.city, customer.business?.country].some(value => value?.toLowerCase().includes(needle)));
+  const pagination = <>
+    <div className={styles.pagination}>
+      <span role="status">{loading ? "Loading customers…" : `${visible.length} shown · ${customers.length} loaded`}{nextCursor && !loading ? " · More available" : ""}</span>
+      {nextCursor && <button className={styles.quietButton} disabled={loading} onClick={() => { setLoading(true); setError(""); setCursor(nextCursor); }}>Load more</button>}
+    </div>
+    {nextCursor && needle && <p className={styles.scopeNote}>Search applies to loaded customers. Load more to include older accounts.</p>}
+  </>;
 
   return (
     <div className={styles.customers}>
@@ -124,13 +131,9 @@ export function Customers() {
             <div><dt>Cancellation scheduled</dt><dd>{customer.cancelAtPeriodEnd ? "Yes" : "No"}</dd></div>
           </dl>{customer.deletionBlocked && <p className={styles.blocked}>{customer.deletionBlocked}</p>}</td></tr>}
         </Fragment>)}</tbody>
-      </table></div>}
+      </table>{pagination}</div>}
       {!loading && !error && visible.length === 0 && <div className={styles.empty}><h2>{customers.length === 0 ? "No customers yet" : "No matching customers"}</h2><p>{customers.length === 0 ? "Registered Culio accounts will appear here." : "Try another search or plan filter."}</p></div>}
-      <div className={styles.pagination}>
-        <span role="status">{loading ? "Loading customers…" : `${visible.length} shown · ${customers.length} loaded`}{nextCursor && !loading ? " · More available" : ""}</span>
-        {nextCursor && <button className={styles.quietButton} disabled={loading} onClick={() => { setLoading(true); setError(""); setCursor(nextCursor); }}>Load more</button>}
-      </div>
-      {nextCursor && needle && <p className={styles.scopeNote}>Search applies to loaded customers. Load more to include older accounts.</p>}
+      {customers.length === 0 && pagination}
 
       <dialog ref={dialog} className={styles.dialog} onCancel={event => { if (busy) event.preventDefault(); }} onClose={() => { if (!busy) setDeleting(null); }}>
         {deleting && <form onSubmit={deleteCustomer}>
