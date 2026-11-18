@@ -17,7 +17,7 @@ import { Tooltip } from "@base-ui/react/tooltip"
 import AgentDesign from "./agent-design"
 import BusinessCategoryPicker from "./business-category-picker"
 import AgentWorkspace, { type AgentConfiguration } from "./agent-workspace"
-import { saveWorkspacePreview } from "./workspace-preview-store"
+import { saveWorkspacePreview, useWorkspacePreview, type Business } from "./workspace-preview-store"
 
 const regionCodes = countryCodes
 const regionNames = new Intl.DisplayNames(["en"], { type: "region" })
@@ -41,7 +41,7 @@ const businessCategories = [
     "Events and creative services", "Professional services", "HVAC", "Roofing", "Real Estate", "Other",
 ]
 
-function DashboardPreview({ userId, businessName, name, agent, business, departing, ready }: { userId: string; businessName: string; name: string; agent: AgentConfiguration | null; departing: boolean; ready: boolean; business: { name: string; category: string; subcategory: string; branches: number; city: string; country: string; phone: string; website: string; socials: Record<string, string> } }) {
+function DashboardPreview({ userId, businessName, name, agent, business, departing, ready }: { userId: string; businessName: string; name: string; agent: AgentConfiguration | null; departing: boolean; ready: boolean; business: Business }) {
     const displayName = businessName.trim() || "Acme Inc."
     const reduceMotion = useReducedMotion()
     return <motion.div layout initial={false} aria-hidden={agent ? undefined : true} aria-label={agent ? "Agent conversation" : undefined} role={agent ? "region" : undefined} animate={{ x: departing ? "110%" : "0%", opacity: departing ? 0 : agent ? 1 : 0.65 }} transition={{ layout: { duration: reduceMotion ? 0 : 1.5, ease: [0.45, 0, 0.2, 1] }, x: { duration: reduceMotion ? 0 : agent ? 1.5 : 0.85, ease: [0.45, 0, 0.2, 1] }, opacity: { duration: reduceMotion ? 0 : agent ? 1.1 : 0.65 } }} className={agent ? "fixed inset-x-3 bottom-3 top-[72px] z-20 mx-auto flex max-w-[1120px] overflow-hidden rounded-[20px] border border-[#e8e8e8] bg-white shadow-[0_12px_60px_rgba(0,0,0,0.04)] sm:inset-x-6 sm:bottom-6 sm:top-[80px]" : "pointer-events-none fixed bottom-[6.5%] left-[49.7%] right-[-6%] top-[13.1%] hidden overflow-hidden rounded-[20px] border border-[#ededed] bg-white sm:flex"}>
@@ -106,10 +106,10 @@ export default function BusinessOnboarding({ userId, initial, name, step: initia
     const [menuOpen, setMenuOpen] = useState(false)
     const [loggingOut, setLoggingOut] = useState(false)
     const [creatingAgent, setCreatingAgent] = useState(false)
-    const [previewAgent, setPreviewAgent] = useState<AgentConfiguration | null>(null)
-    const [transitionStage, setTransitionStage] = useState<"idle" | "preview-out" | "scrolling" | "form-out" | "focused">("idle")
-    const workspaceActive = step === 4 && previewAgent !== null
-    const formAway = step === 4 && (workspaceActive || transitionStage === "form-out" || transitionStage === "focused")
+    const preview = useWorkspacePreview(userId)
+    const [transitionStage, setTransitionStage] = useState<"idle" | "preview-out" | "scrolling" | "form-out">("idle")
+    const workspaceActive = step === 4 && searchParams.get("preview") === "1" && preview !== null
+    const formAway = step === 4 && (workspaceActive || transitionStage === "form-out")
     const reduceMotion = useReducedMotion()
     const valid = Boolean(businessName.trim() && country && city.trim() && Number.isSafeInteger(branches) && branches > 0)
     const businessPhoneCountry = phoneCountries.find(item => item.code === country)
@@ -196,10 +196,14 @@ export default function BusinessOnboarding({ userId, initial, name, step: initia
         setTransitionStage("form-out")
         await wait(reduceMotion ? 0 : 1000)
         const business = { name: businessName.trim() || "Acme Inc.", category, subcategory, branches, city, country: country ? regionNames.of(country) ?? country : "", phone, website, socials }
-        saveWorkspacePreview(userId, { agent, business, messages: [], pendingText: `Hi there, I'm ${agent.name} the AI assistant for ${business.name}, how can I help you today?` })
-        setPreviewAgent(agent)
-        setTransitionStage("focused")
+        saveWorkspacePreview(userId, {
+            agent,
+            business,
+            messages: [{ role: "agent", text: `Hi there, I’m ${agent.name}, the AI assistant for ${business.name}. How can I help you today?` }],
+        })
+        window.history.replaceState(null, "", "/onboarding?step=4&preview=1")
         await wait(reduceMotion ? 0 : 1650)
+        setTransitionStage("idle")
         setCreatingAgent(false)
     }
 
@@ -413,7 +417,7 @@ export default function BusinessOnboarding({ userId, initial, name, step: initia
                 </motion.section>
                 </AnimatePresence>
             </motion.div>
-            <DashboardPreview userId={userId} businessName={businessName} name={name} agent={workspaceActive ? previewAgent : null} departing={step === 4 && !workspaceActive && transitionStage !== "idle"} ready={!creatingAgent} business={{ name: businessName.trim() || "Acme Inc.", category, subcategory, branches, city, country: country ? regionNames.of(country) ?? country : "", phone, website, socials }} />
+            <DashboardPreview userId={userId} businessName={businessName} name={name} agent={workspaceActive ? preview.agent : null} departing={step === 4 && !workspaceActive && transitionStage !== "idle"} ready={!creatingAgent} business={workspaceActive ? preview.business : { name: businessName.trim() || "Acme Inc.", category, subcategory, branches, city, country: country ? regionNames.of(country) ?? country : "", phone, website, socials }} />
         </main>
     )
 }

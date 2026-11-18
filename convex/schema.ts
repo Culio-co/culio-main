@@ -63,6 +63,10 @@ export default defineSchema({
         completedAt: v.optional(v.number()),
         updatedAt: v.number(),
     }).index("by_user", ["userId"]),
+    agentPreviewUsage: defineTable({
+        userId: v.string(),
+        requests: v.array(v.number()),
+    }).index("by_user", ["userId"]),
     signupCounter: defineTable({ count: v.number() }),
     signupAlerts: defineTable({
         userId: v.string(), email: v.string(), number: v.number(),

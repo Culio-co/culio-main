@@ -1,11 +1,11 @@
 "use client"
 
 import { useSyncExternalStore } from "react"
+import type { AgentPreviewMessage } from "@/lib/agent-preview"
 
 export type AgentConfiguration = { name: string; style: string; capabilities: string[] }
 export type Business = { name: string; category: string; subcategory?: string; branches: number; city: string; country: string; phone: string; website: string; socials?: Record<string, string> }
-export type ChatMessage = { role: "user" | "agent"; text: string }
-export type WorkspacePreview = { agent: AgentConfiguration; business: Business; messages: ChatMessage[]; pendingText: string | null }
+export type WorkspacePreview = { agent: AgentConfiguration; business: Business; messages: AgentPreviewMessage[] }
 const cache = new Map<string, WorkspacePreview | null>()
 const key = (userId: string) => `culio:workspace-design:${userId}`
 
@@ -14,7 +14,16 @@ function read(userId: string) {
     if (!cache.has(userId)) {
         try {
             const data = JSON.parse(sessionStorage.getItem(key(userId)) ?? "null")
-            cache.set(userId, data && typeof data.agent?.name === "string" && typeof data.business?.name === "string" && Array.isArray(data.agent.capabilities) && Array.isArray(data.messages) ? data : null)
+            if (data && typeof data.agent?.name === "string" && typeof data.business?.name === "string" && Array.isArray(data.agent.capabilities) && Array.isArray(data.messages)) {
+                const { agent, business, messages } = data
+                cache.set(userId, {
+                    agent,
+                    business,
+                    messages: !messages.length && typeof data.pendingText === "string"
+                        ? [{ role: "agent", text: data.pendingText }]
+                        : messages,
+                })
+            } else cache.set(userId, null)
         } catch { cache.set(userId, null) }
     }
     return cache.get(userId) ?? null
@@ -26,9 +35,11 @@ export function saveWorkspacePreview(userId: string, data: WorkspacePreview) {
     window.dispatchEvent(new Event("culio-workspace-design"))
 }
 
-export function updateConversation(userId: string, message: ChatMessage, pendingText: string | null) {
-    const data = read(userId)
-    if (data) saveWorkspacePreview(userId, { ...data, messages: [...data.messages, message], pendingText })
+export function appendPreviewMessage(userId: string, preview: WorkspacePreview, message: AgentPreviewMessage) {
+    if (read(userId) !== preview) return null
+    const next = { ...preview, messages: [...preview.messages, message] }
+    saveWorkspacePreview(userId, next)
+    return next
 }
 
 function subscribe(callback: () => void) {

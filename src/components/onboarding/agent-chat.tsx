@@ -1,67 +1,165 @@
 "use client"
 
 import { useEffect, useRef, useState, type FormEvent } from "react"
-import { useReducedMotion } from "motion/react"
 import { IconArrowUp } from "@tabler/icons-react"
+import { agentPreviewHistoryLimit, agentPreviewMessageLimit, type AgentPreviewEvent } from "@/lib/agent-preview"
 import ActivateAgentButton from "./activate-agent-button"
-import { useWorkspacePreview, updateConversation, type AgentConfiguration, type Business, type ChatMessage } from "./workspace-preview-store"
+import { appendPreviewMessage, useWorkspacePreview, type AgentConfiguration, type WorkspacePreview } from "./workspace-preview-store"
 
-const emptyMessages: ChatMessage[] = []
+const replyError = "Your agent couldn’t reply. Please try again."
 
-export default function AgentChat({ userId, agent, business, ready = true, hasPaidAccess }: { userId: string; agent: AgentConfiguration; business: Business; ready?: boolean; hasPaidAccess: boolean }) {
-    const data = useWorkspacePreview(userId)
-    const reduceMotion = useReducedMotion()
-    const messages = data?.messages ?? emptyMessages
-    const pendingText = data?.pendingText ?? null
-    const [input, setInput] = useState("")
-    const [draft, setDraft] = useState("")
-    const bottom = useRef<HTMLDivElement>(null)
-    useEffect(() => {
-        if (!pendingText || !ready) return
-        let interval: ReturnType<typeof setInterval> | undefined
-        const timer = window.setTimeout(() => {
-            let length = 0
-            interval = setInterval(() => {
-                length = reduceMotion ? pendingText.length : Math.min(length + 2, pendingText.length)
-                setDraft(pendingText.slice(0, length))
-                if (length === pendingText.length) {
-                    clearInterval(interval)
-                    updateConversation(userId, { role: "agent", text: pendingText }, null)
-                    setDraft("")
+async function readReply(response: Response, onDraft: (text: string) => void) {
+    const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader()
+    if (!reader) throw new Error("Missing preview stream")
+
+    let buffer = ""
+    let reply = ""
+    try {
+        while (true) {
+            const { value, done } = await reader.read()
+            if (done) throw new Error("Incomplete preview stream")
+            buffer += value
+            const lines = buffer.split("\n")
+            buffer = lines.pop() ?? ""
+            for (const line of lines) {
+                const event: AgentPreviewEvent = JSON.parse(line)
+                switch (event.type) {
+                    case "delta":
+                        reply += event.text
+                        onDraft(reply)
+                        break
+                    case "done":
+                        if (!reply.trim()) throw new Error("Empty preview reply")
+                        return { reply: reply.trim() }
+                    case "error":
+                        return { error: event.message }
                 }
-            }, 24)
-        }, 850)
-        return () => { clearTimeout(timer); clearInterval(interval) }
-    }, [pendingText, reduceMotion, ready, userId])
+            }
+        }
+    } finally {
+        await reader.cancel().catch(() => {})
+    }
+}
 
-    useEffect(() => { bottom.current?.scrollIntoView({ block: "nearest", behavior: "instant" }) }, [draft, messages])
+export default function AgentChat({ userId, agent, ready = true, hasPaidAccess }: {
+    userId: string
+    agent: AgentConfiguration
+    ready?: boolean
+    hasPaidAccess: boolean
+}) {
+    const preview = useWorkspacePreview(userId)
+    const messages = preview?.messages
+    const [input, setInput] = useState("")
+    const [sending, setSending] = useState(false)
+    const [draft, setDraft] = useState("")
+    const [error, setError] = useState("")
+    const request = useRef<AbortController | null>(null)
+    const bottom = useRef<HTMLDivElement>(null)
+    const awaitingReply = messages?.at(-1)?.role === "user"
+
+    useEffect(() => () => { request.current?.abort() }, [])
+    useEffect(() => { bottom.current?.scrollIntoView({ block: "nearest", behavior: "instant" }) }, [messages, sending, draft, error])
+
+    async function requestReply(current: WorkspacePreview) {
+        if (request.current) return
+        const controller = new AbortController()
+        request.current = controller
+        setSending(true)
+        setDraft("")
+        setError("")
+
+        try {
+            const response = await fetch("/api/onboarding/agent-preview", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    agent: current.agent,
+                    category: current.business.category || "Other",
+                    subcategory: current.business.subcategory,
+                    website: current.business.website?.slice(0, 500),
+                    messages: current.messages.slice(-agentPreviewHistoryLimit),
+                }),
+                signal: controller.signal,
+            })
+            if (!response.ok) {
+                const data = await response.json()
+                if (!controller.signal.aborted) setError(typeof data.error === "string" ? data.error : replyError)
+                return
+            }
+            const result = await readReply(response, text => {
+                if (!controller.signal.aborted) setDraft(text)
+            })
+            if (controller.signal.aborted) return
+            if (result.reply !== undefined) appendPreviewMessage(userId, current, { role: "agent", text: result.reply })
+            else setError(result.error)
+        } catch {
+            if (!controller.signal.aborted) setError(replyError)
+        } finally {
+            request.current = null
+            if (!controller.signal.aborted) setSending(false)
+        }
+    }
 
     function send(event: FormEvent) {
         event.preventDefault()
         const message = input.trim()
-        if (!message || pendingText) return
+        if (!message || !ready || !preview || request.current) return
+
+        const next = appendPreviewMessage(userId, preview, { role: "user", text: message })
+        if (!next) return
         setInput("")
-        const lower = message.toLowerCase()
-        const reply = /^(hi|hello|hey)\b/.test(lower)
-            ? `Hello! It’s nice to meet you. What would you like to know about ${business.name}?`
-            : /where|location|address/.test(lower) && business.city
-                ? `${business.name} is based in ${business.city}. I don’t have a full street address yet, but the team can help with directions.`
-                : /can you|what do you|help/.test(lower)
-                    ? `I’m here to help with ${agent.capabilities.map(item => item.toLowerCase()).join(", ") || "business questions and customer enquiries"}. What would you like to try?`
-                    : `Thanks for asking! I don’t have those details for ${business.name} yet. Add them to my business knowledge so I can give an accurate answer. For now, I can help you explore how our conversation will feel.`
-        updateConversation(userId, { role: "user", text: message }, reply)
+        void requestReply(next)
     }
 
-    return <div className="flex min-h-0 flex-1 flex-col">
-                <div role="log" aria-label="Conversation with your agent" aria-live="polite" className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-6 sm:px-7">
-                    <p className="mb-7 text-center text-[10px] text-[#aaa]">Only you can see this conversation</p>
-                    {messages.map((message, index) => <div key={index} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}><div className={`max-w-[88%] rounded-2xl px-4 py-3 text-[13px] leading-relaxed ${message.role === "user" ? "rounded-br-sm bg-[#fff0e5]" : "rounded-bl-sm bg-[#f6f6f6]"}`}><p className="mb-1 text-[10px] font-medium text-[#aaa]">{message.role === "agent" ? agent.name : "You"}</p><p className="select-text whitespace-pre-wrap">{message.text}</p></div></div>)}
-                    {pendingText && ready && <div className="mr-8 w-fit max-w-[88%] rounded-2xl rounded-bl-sm bg-[#f6f6f6] px-4 py-3"><p className="mb-1 text-[10px] font-medium text-[#aaa]">{agent.name}</p>{draft ? <p aria-hidden="true" className="text-[13px] leading-relaxed">{draft}<span className="ml-0.5 inline-block h-3 w-px animate-pulse bg-[#999] motion-reduce:animate-none" /></p> : <div role="status" aria-label={`${agent.name} is typing`} className="flex h-5 items-center gap-1">{[0, 1, 2].map(index => <span key={index} className="size-1.5 animate-bounce rounded-full bg-[#b6b6b6] motion-reduce:animate-none" style={{ animationDelay: `${index * 120}ms` }} />)}</div>}</div>}
-                    <div ref={bottom} />
-                </div>
-                <div className="shrink-0 px-5 pb-5 sm:px-7">
-                    <form onSubmit={send} className="flex items-end gap-2 rounded-xl border border-[#e5e5e5] bg-white p-2 shadow-[0_2px_6px_rgba(0,0,0,0.02)] focus-within:border-[#ff9f6d]"><textarea aria-label="Message your agent" rows={1} maxLength={2000} value={input} onChange={event => setInput(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); send(event) } }} placeholder={`Message ${agent.name}…`} className="max-h-24 min-h-8 min-w-0 flex-1 resize-none select-text bg-transparent px-2 py-1.5 text-xs outline-none" /><button type="submit" aria-label="Send message" disabled={!input.trim() || Boolean(pendingText)} className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[#ff7633] text-white disabled:cursor-default disabled:opacity-35"><IconArrowUp size={16} /></button></form>
-                    <ActivateAgentButton agentName={agent.name} hasPaidAccess={hasPaidAccess} className="mt-4 h-10 w-full rounded-[10px]! text-xs" />
-                </div>
-    </div>
+    return (
+        <div className="flex min-h-0 flex-1 flex-col">
+            <div role="log" aria-label="Conversation with your agent" aria-live="polite" className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-6 sm:px-7">
+                {messages?.map((message, index) => (
+                    <div key={index} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}>
+                        <div className={`max-w-[88%] rounded-2xl px-4 py-3 text-[13px] leading-relaxed ${message.role === "user" ? "rounded-br-sm bg-[#fff0e5]" : "rounded-bl-sm bg-[#f6f6f6]"}`}>
+                            <p className="mb-1 text-[10px] font-medium text-[#aaa]">{message.role === "agent" ? agent.name : "You"}</p>
+                            <p className="select-text whitespace-pre-wrap">{message.text}</p>
+                        </div>
+                    </div>
+                ))}
+                {sending && (
+                    <div className="mr-8 w-fit max-w-[88%] rounded-2xl rounded-bl-sm bg-[#f6f6f6] px-4 py-3">
+                        <p className="mb-1 text-[10px] font-medium text-[#aaa]">{agent.name}</p>
+                        {draft ? <p aria-hidden="true" className="select-text whitespace-pre-wrap text-[13px] leading-relaxed">{draft}</p> : (
+                            <div role="status" aria-label={`${agent.name} is typing`} className="flex h-5 items-center gap-1">
+                                {[0, 1, 2].map(index => <span key={index} className="size-1.5 animate-bounce rounded-full bg-[#b6b6b6] motion-reduce:animate-none" style={{ animationDelay: `${index * 120}ms` }} />)}
+                            </div>
+                        )}
+                    </div>
+                )}
+                {awaitingReply && !sending && (
+                    <div className="flex items-center gap-3 text-xs text-[#666]">
+                        <span>{error || "Waiting for an agent reply."}</span>
+                        <button type="button" disabled={!ready} onClick={() => preview && void requestReply(preview)} className="cursor-pointer font-medium text-[#a83e0e] underline underline-offset-2 disabled:cursor-default disabled:opacity-50">Retry</button>
+                    </div>
+                )}
+                <div ref={bottom} />
+            </div>
+            <div className="shrink-0 px-5 pb-5 sm:px-7">
+                <form onSubmit={send} className="flex items-end gap-2 rounded-xl border border-[#e5e5e5] bg-white p-2 shadow-[0_2px_6px_rgba(0,0,0,0.02)] focus-within:border-[#ff9f6d]">
+                    <textarea
+                        aria-label="Message your agent"
+                        rows={1}
+                        maxLength={agentPreviewMessageLimit}
+                        value={input}
+                        onChange={event => setInput(event.target.value)}
+                        onKeyDown={event => {
+                            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) send(event)
+                        }}
+                        placeholder={`Message ${agent.name}…`}
+                        className="max-h-24 min-h-8 min-w-0 resize-none select-text bg-transparent px-2 py-1.5 text-xs outline-none flex-1"
+                    />
+                    <button type="submit" aria-label="Send message" disabled={!ready || !input.trim() || sending} className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[#ff7633] text-white disabled:cursor-default disabled:opacity-35">
+                        <IconArrowUp size={16} />
+                    </button>
+                </form>
+                <ActivateAgentButton agentName={agent.name} hasPaidAccess={hasPaidAccess} className="mt-4 h-10 w-full rounded-[10px]! text-xs" />
+            </div>
+        </div>
+    )
 }

@@ -73,7 +73,7 @@ export default function DashboardPage({ userId, initialBilling, showBillingSwitc
             <section aria-label="Dashboard content" className="flex min-h-0 min-w-0 flex-1 flex-col">
                 <header className="shrink-0 border-b border-[#eee] bg-white px-6 py-5 sm:px-9"><h1 className="text-lg font-medium tracking-tight">{section === "agent" && data ? data.agent.name : title}</h1><p className="mt-1 text-[11px] text-[#999]">{section === "agent" ? "Chat with your agent" : "Your business workspace"}</p></header>
                 {section === "agent" && data ? (
-                    <AgentChat userId={userId} agent={data.agent} business={data.business} hasPaidAccess={billing.hasAccess} />
+                    <AgentChat userId={userId} agent={data.agent} hasPaidAccess={billing.hasAccess} />
                 ) : (
                     <div className="min-h-0 flex-1 overflow-y-auto px-6 py-7 sm:px-9">
                         {section === "overview" ? (

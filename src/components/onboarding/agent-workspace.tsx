@@ -26,7 +26,7 @@ export default function AgentWorkspace({ userId, agent, business, ready }: { use
         </aside>
         <section aria-label="Chat with your agent" className="flex min-h-0 min-w-0 flex-1 flex-col">
             <header className="flex shrink-0 items-center justify-between gap-3 border-b border-[#eee] px-5 py-4 sm:px-7"><div><button type="button" onClick={() => setShowDetails(true)} className="mb-1 text-[10px] text-[#999] md:hidden">Business information</button><p className="text-[10px] text-[#aaa]">Your agent</p><h2 className="mt-1 text-sm font-medium">{agent.name}</h2><p className="mt-1 text-[10px] text-[#aaa]">{agent.style}</p></div></header>
-            <AgentChat userId={userId} agent={agent} business={business} ready={ready} hasPaidAccess={false} />
+            <AgentChat userId={userId} agent={agent} ready={ready} hasPaidAccess={false} />
         </section>
     </div>
 }
