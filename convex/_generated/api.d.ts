@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as adminCustomers from "../adminCustomers.js";
 import type * as auth from "../auth.js";
 import type * as authEmails from "../authEmails.js";
 import type * as bachs from "../bachs.js";
@@ -18,6 +19,7 @@ import type * as http from "../http.js";
 import type * as lib_billing from "../lib/billing.js";
 import type * as lib_checkoutReturn from "../lib/checkoutReturn.js";
 import type * as lib_countries from "../lib/countries.js";
+import type * as lib_customerAdmin from "../lib/customerAdmin.js";
 import type * as lib_developmentBilling from "../lib/developmentBilling.js";
 import type * as lib_freeCheckout from "../lib/freeCheckout.js";
 import type * as lib_paidCheckoutTest from "../lib/paidCheckoutTest.js";
@@ -35,6 +37,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  adminCustomers: typeof adminCustomers;
   auth: typeof auth;
   authEmails: typeof authEmails;
   bachs: typeof bachs;
@@ -45,6 +48,7 @@ declare const fullApi: ApiFromModules<{
   "lib/billing": typeof lib_billing;
   "lib/checkoutReturn": typeof lib_checkoutReturn;
   "lib/countries": typeof lib_countries;
+  "lib/customerAdmin": typeof lib_customerAdmin;
   "lib/developmentBilling": typeof lib_developmentBilling;
   "lib/freeCheckout": typeof lib_freeCheckout;
   "lib/paidCheckoutTest": typeof lib_paidCheckoutTest;
