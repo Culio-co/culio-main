@@ -3,6 +3,7 @@ import { components, internal } from "./_generated/api";
 import { v } from "convex/values";
 import { isCulioProductionDeployment, signupAlertsEnabled } from "./lib/signupAlertsEnabled";
 import { hasPaidAccess } from "./lib/billing";
+import { isAdminEmail } from "../src/lib/admin-access";
 const args = { alertId: v.id("signupAlerts") };
 
 export async function syncSignupCounter(ctx: MutationCtx, updatePlans = false): Promise<number> {
@@ -15,9 +16,9 @@ export async function syncSignupCounter(ctx: MutationCtx, updatePlans = false): 
     let count = 0;
     let cursor: string | null = null;
     for (;;) {
-        const page: { page: { _id: string; plan?: "No Plan" | "Paid" }[]; isDone: boolean; continueCursor: string } = await ctx.runQuery(
+        const page: { page: { _id: string; email: string; plan?: "No Plan" | "Paid" }[]; isDone: boolean; continueCursor: string } = await ctx.runQuery(
             components.betterAuth.adapter.findMany,
-            { model: "user", select: updatePlans ? ["_id", "plan"] : ["_id"], paginationOpts: { cursor, numItems: 256 } },
+            { model: "user", select: updatePlans ? ["_id", "email", "plan"] : ["_id", "email"], paginationOpts: { cursor, numItems: 256 } },
         );
         if (paidUserIds) {
             const users = page.page.flatMap(user => {
@@ -26,7 +27,7 @@ export async function syncSignupCounter(ctx: MutationCtx, updatePlans = false): 
             });
             if (users.length) await ctx.runMutation(components.betterAuth.userPlans.update, { users });
         }
-        count += page.page.length;
+        count += page.page.filter(user => !isAdminEmail(user.email, process.env.CULIO_ADMIN_EMAILS)).length;
         if (page.isDone) break;
         cursor = page.continueCursor;
     }
@@ -51,7 +52,7 @@ export const finish = internalMutation({
     handler: async (ctx, { alertId, sent, deliveredChats }) => {
         if (!signupAlertsEnabled()) return;
         const alert = await ctx.db.get(alertId);
-        if (!alert || alert.status === "sent") return;
+        if (!alert || alert.status === "sent" || isAdminEmail(alert.email, process.env.CULIO_ADMIN_EMAILS)) return;
         const attempts = alert.attempts + 1;
         await ctx.db.patch(alertId, { attempts, deliveredChats, status: sent ? "sent" : attempts >= 5 ? "failed" : "pending" });
         if (!sent && attempts < 5) await ctx.scheduler.runAfter(30_000 * 2 ** (attempts - 1), internal.signupAlerts.send, { alertId });
@@ -62,7 +63,7 @@ export const send = internalAction({
     handler: async (ctx, { alertId }) => {
         if (!signupAlertsEnabled()) return;
         const alert = await ctx.runQuery(internal.signupAlerts.get, { alertId });
-        if (!alert || alert.status === "sent") return;
+        if (!alert || alert.status === "sent" || isAdminEmail(alert.email, process.env.CULIO_ADMIN_EMAILS)) return;
         const token = process.env.TELEGRAM_BOT_TOKEN;
         const chatIds = [...new Set((process.env.TELEGRAM_CHAT_ID ?? "").split(",").map(id => id.trim()).filter(Boolean))];
         const deliveredChats = [...(alert.deliveredChats ?? [])];

@@ -16,6 +16,8 @@ Deletion requires the exact customer email, protects all configured administrato
 
 Local drafts in the browser are not attached to customer accounts. Google sign-in can create a new account after deletion; deletion does not ban future signups.
 
+Administrator identities remain in Better Auth for authentication, but configured admin email addresses are excluded from the signup counter and Telegram signup alerts. Reconciliation corrects existing counts; already queued admin alerts are suppressed before delivery or retry. Removing an address from the allowlist makes it count as an ordinary account again.
+
 ## Checks
 
 - `node --experimental-strip-types --test tests/admin-access.test.mjs tests/customer-admin.test.mjs`

@@ -9,6 +9,7 @@ import { query } from "./_generated/server";
 import authConfig from "./auth.config";
 import { isCulioProductionDeployment, signupAlertsEnabled } from "./lib/signupAlertsEnabled";
 import { syncSignupCounter } from "./signupAlerts";
+import { isAdminEmail } from "../src/lib/admin-access";
 const authFunctions: AuthFunctions = internal.auth;
 export const authComponent = createClient<DataModel>(components.betterAuth, {
     authFunctions,
@@ -35,6 +36,7 @@ export const authComponent = createClient<DataModel>(components.betterAuth, {
                     users: [{ userId: user._id, plan: "No Plan" }],
                 });
                 if (!isCulioProductionDeployment()) return;
+                if (isAdminEmail(user.email, process.env.CULIO_ADMIN_EMAILS)) return;
                 const number = await syncSignupCounter(ctx);
                 if (!signupAlertsEnabled()) return;
                 const existing = await ctx.db.query("signupAlerts").withIndex("by_user", q => q.eq("userId", user._id)).unique();

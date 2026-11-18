@@ -3,14 +3,14 @@ import { convexTest } from "convex-test";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import schema from "../convex/schema";
 import authSchema from "../convex/betterAuth/schema";
-import { api, components } from "../convex/_generated/api";
+import { api, components, internal } from "../convex/_generated/api";
 
 const modules = import.meta.glob(["../convex/**/*.ts", "!../convex/betterAuth/**"]);
 const authModules = import.meta.glob("../convex/betterAuth/**/*.ts");
 const adminEmail = "admin@example.com";
 
 beforeEach(() => vi.stubEnv("CULIO_ADMIN_EMAILS", adminEmail));
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
 async function setup() {
   const t = convexTest(schema, modules);
@@ -122,4 +122,48 @@ test("an oversized cleanup rolls back earlier writes, including component sessio
   await expect(admin.as.mutation(api.adminCustomers.deleteCustomer, { userId: customer.id, confirmationEmail: "customer@example.com" })).rejects.toThrow(/larger data cleanup/);
   expect(await customer.as.query(api.auth.getCurrentUser, {})).toMatchObject({ email: "customer@example.com" });
   expect(await t.run(ctx => ctx.db.query("agentPreviewUsage").collect())).toHaveLength(2000);
+});
+
+test("signup reconciliation excludes approved admins without removing their login identities", async () => {
+  const { t, admin } = await setup();
+  vi.stubEnv("CONVEX_CLOUD_URL", "https://useful-elk-304.convex.cloud");
+  await t.run(ctx => ctx.db.insert("signupCounter", { count: 3 }));
+  expect(await t.mutation(internal.signupAlerts.reconcileCounter, {})).toBe(2);
+  expect(await t.run(ctx => ctx.db.query("signupCounter").first())).toMatchObject({ count: 2 });
+  expect(await admin.as.query(api.auth.getCurrentUser, {})).toMatchObject({ email: adminEmail });
+});
+
+test("new admin identities do not create signup alerts or change the customer count", async () => {
+  const { t, admin } = await setup();
+  vi.stubEnv("CONVEX_CLOUD_URL", "https://useful-elk-304.convex.cloud");
+  vi.stubEnv("SIGNUP_ALERTS_ENABLED", "true");
+  await t.run(ctx => ctx.db.insert("signupCounter", { count: 2 }));
+  const doc = await t.query(components.betterAuth.adapter.findOne, { model: "user", where: [{ field: "_id", value: admin.id }] });
+  await t.mutation(internal.auth.onCreate, { model: "user", doc });
+  expect(await t.run(ctx => ctx.db.query("signupAlerts").collect())).toHaveLength(0);
+  expect(await t.run(ctx => ctx.db.query("signupCounter").first())).toMatchObject({ count: 2 });
+});
+
+test("queued admin alerts never send or schedule retries after an account becomes an admin", async () => {
+  const { t, admin } = await setup();
+  vi.stubEnv("CONVEX_CLOUD_URL", "https://useful-elk-304.convex.cloud");
+  vi.stubEnv("SIGNUP_ALERTS_ENABLED", "true");
+  vi.stubEnv("TELEGRAM_BOT_TOKEN", "test-only");
+  vi.stubEnv("TELEGRAM_CHAT_ID", "test-only");
+  const fetchSpy = vi.fn(() => { throw new Error("Admin alerts must never contact Telegram"); });
+  vi.stubGlobal("fetch", fetchSpy);
+  const alertId = await t.run(ctx => ctx.db.insert("signupAlerts", { userId: admin.id, email: adminEmail, number: 3, status: "pending", attempts: 0, createdAt: Date.now() }));
+  await t.action(internal.signupAlerts.send, { alertId });
+  await t.mutation(internal.signupAlerts.finish, { alertId, sent: false, deliveredChats: [] });
+  expect(fetchSpy).not.toHaveBeenCalled();
+  expect(await t.run(ctx => ctx.db.get(alertId))).toMatchObject({ attempts: 0 });
+});
+
+test("ordinary customer signup still creates its alert using the customer-only count", async () => {
+  const { t, customer } = await setup();
+  vi.stubEnv("CONVEX_CLOUD_URL", "https://useful-elk-304.convex.cloud");
+  vi.stubEnv("SIGNUP_ALERTS_ENABLED", "true");
+  const doc = await t.query(components.betterAuth.adapter.findOne, { model: "user", where: [{ field: "_id", value: customer.id }] });
+  await t.mutation(internal.auth.onCreate, { model: "user", doc });
+  expect(await t.run(ctx => ctx.db.query("signupAlerts").collect())).toMatchObject([{ email: "customer@example.com", number: 2 }]);
 });
