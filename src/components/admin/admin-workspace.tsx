@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import { IconArticle, IconUsers, IconPlus, IconSend2, IconX, IconSearch, IconFileText, IconCommand } from "@tabler/icons-react";
 import styles from "./admin-workspace.module.css";
@@ -10,8 +10,8 @@ type Module = "blog" | "customers" | null;
 type Draft = { id: string; title: string; body: string; updatedAt: string };
 const storageKey = "culio-admin-preview-drafts-v1";
 
-export function AdminWorkspace() {
-  const [module, setModule] = useState<Module>(null);
+export function AdminWorkspace({ initialModule = null }: { initialModule?: Module }) {
+  const [module, setModule] = useState<Module>(initialModule);
   const [command, setCommand] = useState("");
   const [message, setMessage] = useState("");
   const [drafts, setDrafts] = useState<Draft[]>([]);
@@ -20,7 +20,7 @@ export function AdminWorkspace() {
   const loaded = useRef(false);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
-  function loadDrafts() {
+  const loadDrafts = useCallback(() => {
     if (loaded.current) return;
     try {
       const stored: unknown = JSON.parse(localStorage.getItem(storageKey) || "[]");
@@ -29,10 +29,33 @@ export function AdminWorkspace() {
         typeof item.body === "string" && typeof item.updatedAt === "string"));
     } catch { /* Start with an empty preview if local storage is unavailable. */ }
     loaded.current = true;
-  }
+  }, []);
+
+  useEffect(() => {
+    function restorePage() {
+      dialogRef.current?.close();
+      setEditing(null);
+      const path = window.location.pathname;
+      setModule(path === "/admin/customers" ? "customers" : path === "/admin/blog" ? "blog" : null);
+      setQuery("");
+      setMessage("");
+    }
+    window.addEventListener("popstate", restorePage);
+    return () => window.removeEventListener("popstate", restorePage);
+  }, []);
+
+  useEffect(() => {
+    // Read browser-only drafts after hydration when opening the blog directly.
+    if (initialModule !== "blog") return;
+    let cancelled = false;
+    queueMicrotask(() => { if (!cancelled) loadDrafts(); });
+    return () => { cancelled = true; };
+  }, [initialModule, loadDrafts]);
 
   function selectModule(next: Module) {
     loadDrafts();
+    const path = next ? `/admin/${next}` : "/admin";
+    if (window.location.pathname !== path) window.history.pushState(null, "", path);
     setModule(next);
     setQuery("");
     setMessage("");
@@ -40,7 +63,7 @@ export function AdminWorkspace() {
 
   function openDraft(draft?: Draft) {
     loadDrafts();
-    setModule("blog");
+    selectModule("blog");
     setEditing(draft ?? { id: crypto.randomUUID(), title: "", body: "", updatedAt: new Date().toISOString() });
     dialogRef.current?.showModal();
   }
@@ -86,14 +109,14 @@ export function AdminWorkspace() {
       </header>
 
       <div className={`${styles.content} ${module ? styles.contentOpen : ""} ${module === "customers" ? styles.contentWide : ""}`}>
-        <nav className={styles.modules} aria-label="Admin modules">
-          <button className={`${styles.moduleButton} ${module === "blog" ? styles.selected : ""}`} aria-pressed={module === "blog"} onClick={() => selectModule(module === "blog" ? null : "blog")}>
+        {!module && <nav className={styles.modules} aria-label="Admin modules">
+          <button className={styles.moduleButton} onClick={() => selectModule("blog")}>
             <span className={styles.moduleIcon}><IconArticle size={20} stroke={1.5} aria-hidden="true" /></span>Blog CMS
           </button>
-          <button className={`${styles.moduleButton} ${module === "customers" ? styles.selected : ""}`} aria-pressed={module === "customers"} onClick={() => selectModule(module === "customers" ? null : "customers")}>
+          <button className={styles.moduleButton} onClick={() => selectModule("customers")}>
             <span className={styles.moduleIcon}><IconUsers size={20} stroke={1.5} aria-hidden="true" /></span>Customers
           </button>
-        </nav>
+        </nav>}
 
         {module && <section className={styles.panel} aria-label={module === "blog" ? "Blog CMS" : "Customers"}>
           <div className={styles.panelHeader}>

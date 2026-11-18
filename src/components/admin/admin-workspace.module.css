@@ -29,6 +29,8 @@
 .brand { display: grid; place-items: center; width: 56px; height: 56px; border: 0; border-radius: 50%; background: transparent; transition: background 150ms; }
 .content { width: min(800px, calc(100% - 48px)); margin: 0 auto; padding-top: clamp(50px, 17svh, 190px); padding-bottom: 180px; flex: 1 0 auto; }
 .contentWide { width: min(1100px, calc(100% - 48px)); padding-top: 40px; }
+.contentOpen { padding-top: 28px; }
+.contentOpen .panel { margin-top: 0; }
 .modules { display: flex; align-items: center; justify-content: center; gap: 32px; }
 .moduleButton { display: inline-flex; justify-content: flex-start; align-items: center; gap: 13px; min-width: 188px; padding: 11px 26px 11px 12px; border: 1px solid #e5e5e2; border-radius: 999px; background: linear-gradient(180deg, #ffffff, #fdfdfc); color: var(--admin-text); font-size: 1rem; font-weight: 500; box-shadow: 0 2px 3px #20212004, 0 6px 18px #20212006, inset 0 1px 0 #fff; transition: transform 150ms, box-shadow 150ms, border-color 150ms; }
 .moduleButton svg { color: #676962; }
