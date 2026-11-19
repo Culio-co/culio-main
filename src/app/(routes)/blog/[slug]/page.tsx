@@ -38,7 +38,7 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
         <section className={styles.readerCta}>
           <h2>Keep up with customer enquiries</h2>
           <p>See how Culio helps your business answer questions and turn conversations into sales.</p>
-          <Link href="/">Learn more <span aria-hidden="true">→</span></Link>
+          <Link href="/">Learn more</Link>
         </section>
       </aside>
     </div>} />
