@@ -27,8 +27,10 @@
 
 .articlePage { max-width: 1160px; margin-inline: auto; padding: 48px 24px; }
 .articleLayout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
-.articleLayout > .article { width: 100%; min-width: 0; }
-.readerSidebar { margin-top: 24px; }
+.articlePage > .article { max-width: none; }
+.articlePage .cover { max-height: none; aspect-ratio: 16 / 9; }
+.articleLayout > .prose { min-width: 0; }
+.readerSidebar { grid-row: 1; }
 .contents { margin-bottom: 24px; }
 .contents h2 { padding-bottom: 12px; border-bottom: 1px solid var(--edge); font-family: var(--font-mono); font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--primary); }
 .contents ul { max-height: min(30vh, 240px); overflow-y: auto; margin-top: 10px; border-inline-start: 1px solid var(--edge); }
@@ -43,6 +45,6 @@
 @media (min-width: 1024px) {
   .articlePage { padding-inline: 32px; }
   .articleLayout { grid-template-columns: minmax(0, 760px) minmax(220px, 270px); column-gap: 44px; align-items: start; }
-  .readerSidebar { grid-column: 2; grid-row: 1; position: sticky; top: 100px; max-height: calc(100dvh - 116px); overflow-y: auto; margin-top: 40px; }
-  .articleLayout > .article { grid-column: 1; grid-row: 1; }
+  .readerSidebar { grid-column: 2; grid-row: 1; position: sticky; top: 100px; max-height: calc(100dvh - 116px); overflow-y: auto; }
+  .articleLayout > .prose { grid-column: 1; grid-row: 1; }
 }

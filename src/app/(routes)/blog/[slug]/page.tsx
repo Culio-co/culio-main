@@ -28,7 +28,8 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
   const headings = articleHeadings(post.body);
   return <div className={styles.articlePage}>
     <Link href="/blog" className="text-sm text-muted-foreground hover:text-primary">The Culio Blog</Link>
-    <div className={styles.articleLayout}>
+    <Article fields={post} coverUrl={post.coverUrl} authorImageUrl={post.authorImageUrl} date={post.publishedAt} renderBody={body => <div className={styles.articleLayout}>
+      {body}
       <aside className={styles.readerSidebar} aria-label="Article resources">
         {headings.length > 0 && <nav className={styles.contents} aria-labelledby="article-contents-title">
           <h2 id="article-contents-title">On this page</h2>
@@ -40,8 +41,7 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
           <a href={CULIO_BOOKING_URL}>Book a demo <span aria-hidden="true">↗</span></a>
         </section>
       </aside>
-      <Article fields={post} coverUrl={post.coverUrl} authorImageUrl={post.authorImageUrl} date={post.publishedAt} />
-    </div>
+    </div>} />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
   </div>;
 }
