@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { CULIO_BOOKING_URL } from "@/constants";;
 import { getPublishedPost } from "@/lib/public-blog";
 import { Article, articleHeadings } from "@/components/blog/article";
 
@@ -36,7 +37,7 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
         <section className={styles.readerCta}>
           <h2>Keep up with customer enquiries</h2>
           <p>See how Culio helps your business answer questions and turn conversations into bookings.</p>
-          <a href="https://cal.com/culio/30min">Book a demo <span aria-hidden="true">↗</span></a>
+          <a href={CULIO_BOOKING_URL}>Book a demo <span aria-hidden="true">↗</span></a>
         </section>
       </aside>
       <Article fields={post} coverUrl={post.coverUrl} authorImageUrl={post.authorImageUrl} date={post.publishedAt} />
