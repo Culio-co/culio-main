@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { IconArticle, IconPlus, IconSearch, IconTrash, IconRefresh, IconX, IconBroadcast, IconCalendar, IconArrowRight } from "@tabler/icons-react";
-import type { BlogSummary } from "../../../convex/lib/blog";
+import type { BlogListItem } from "../../../convex/lib/blog";
 import { blogRequest } from "./blog-client";
 import styles from "./blog-cms.module.css";
 type BrowserDraft = { id: string; title: string; body: string };
@@ -11,7 +11,7 @@ const legacyKey = "culio-admin-preview-drafts-v1";
 
 export function BlogCMS() {
   const router = useRouter();
-  const [posts, setPosts] = useState<BlogSummary[]>([]);
+  const [posts, setPosts] = useState<BlogListItem[]>([]);
   const [counts, setCounts] = useState<{ total: number; published: number; drafts: number } | null>(null);
   const [countError, setCountError] = useState(false);
   const [filter, setFilter] = useState("all");
@@ -22,7 +22,7 @@ export function BlogCMS() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [deleting, setDeleting] = useState<BlogSummary | null>(null);
+  const [deleting, setDeleting] = useState<BlogListItem | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const [legacy, setLegacy] = useState<BrowserDraft[]>([]);
   useEffect(() => {
@@ -50,7 +50,7 @@ export function BlogCMS() {
     async function load() {
       try {
         const params = new URLSearchParams({ status: filter }); if (cursor) params.set("cursor", cursor);
-        const result = await blogRequest<{ page: BlogSummary[]; isDone: boolean; continueCursor: string }>(`/api/admin/blog?${params}`, { signal: controller.signal });
+        const result = await blogRequest<{ page: BlogListItem[]; isDone: boolean; continueCursor: string }>(`/api/admin/blog?${params}`, { signal: controller.signal });
         setPosts(previous => cursor ? [...new Map([...previous, ...result.page].map(post => [post.id, post])).values()] : result.page);
         setNext(result.isDone ? null : result.continueCursor); setError("");
       } catch (failure) { if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "Couldn't load posts."); }
@@ -93,7 +93,17 @@ export function BlogCMS() {
     {legacy.length > 0 && <div className={styles.note}>{legacy.length} draft{legacy.length === 1 ? "" : "s"} found in this browser. <button className={styles.quiet} disabled={busy} onClick={importDrafts}>Import drafts</button></div>}
     <div className={styles.list}>
       {visible.map(post => <div key={post.id} className={styles.row}>
-        <Link href={`/admin/blog/${post.id}`} className={styles.postLink}><span className={styles.postIcon}><IconArticle size={19} stroke={1.4} /></span><span><strong>{post.title || "Untitled article"}</strong><small>/blog/{post.slug} · {post.category || "Uncategorized"}</small></span></Link>
+        <Link href={`/admin/blog/${post.id}`} className={styles.postLink}>
+          <span className={styles.postThumbnail}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {post.thumbnailUrl ? <img src={post.thumbnailUrl} alt="" width={64} height={42} loading="lazy" /> : <IconArticle size={19} stroke={1.4} aria-hidden="true" />}
+          </span>
+          <span>
+            <strong>{post.title || "Untitled article"}</strong>
+            <small>/blog/{post.slug} · {post.category || "Uncategorized"}</small>
+            {post.publishedDetails && <small>By {post.publishedDetails.author} · {post.publishedDetails.wordCount.toLocaleString("en-GB")} {post.publishedDetails.wordCount === 1 ? "word" : "words"}</small>}
+          </span>
+        </Link>
         <div className={styles.rowMeta}><span className={`${styles.badge} ${post.published ? styles.published : ""}`}>{post.published ? post.unpublishedChanges ? "Unpublished changes" : "Published" : "Draft"}</span><time dateTime={new Date(post.updatedAt).toISOString()}>{new Date(post.updatedAt).toLocaleDateString("en-GB", { month: "short", day: "numeric", timeZone: "Africa/Accra" })}</time>
         {!post.published && <button className={styles.quiet} aria-label={`Delete ${post.title || "untitled draft"}`} onClick={() => { setDeleting(post); dialog.current?.showModal(); }}><IconTrash size={16} /></button>}<Link className={styles.openArticle} href={`/admin/blog/${post.id}`} aria-label={`Edit ${post.title || "untitled article"}`}><IconArrowRight size={17} /></Link></div>
       </div>)}

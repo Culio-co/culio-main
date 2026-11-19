@@ -3,6 +3,7 @@ import { ConvexError, v } from "convex/values";
 export type RichNode = { type: string; text?: string; attrs?: Record<string, string | number | null>; marks?: { type: string; attrs?: Record<string, string | null> }[]; content?: RichNode[] };
 export type BlogFields = { title: string; slug: string; excerpt: string; author: string; authorImageId?: string | null; category: string; body: RichNode; coverId: string | null; coverAlt: string; seoTitle: string; seoDescription: string };
 export type BlogSummary = { id: string; title: string; slug: string; category: string; author: string; published: boolean; unpublishedChanges: boolean; version: number; updatedAt: number; firstPublishedAt: number | null };
+export type BlogListItem = BlogSummary & { thumbnailUrl: string | null; publishedDetails: { author: string; wordCount: number } | null };
 export type AdminPost = BlogSummary & { draft: BlogFields; authorImageUrl: string | null; coverUrl: string | null };
 export type PublicPost = BlogFields & { authorImageUrl: string | null; coverUrl: string | null; publishedAt: number; updatedAt: number };
 
@@ -77,4 +78,15 @@ export function validateFields(data: BlogFields, publishing = false): BlogFields
     if (data.coverId && !data.coverAlt.trim()) blogError("Add a description for the cover image.");
   }
   return { ...data, title: data.title.trim(), slug: data.slug.trim(), excerpt: data.excerpt.trim(), author: data.author.trim(), category: data.category.trim(), coverAlt: data.coverAlt.trim(), seoTitle: data.seoTitle.trim(), seoDescription: data.seoDescription.trim(), body };
+}
+
+export function countArticleWords(body: RichNode): number {
+  function text(node: RichNode): string {
+    if (node.type === "text") return node.text ?? "";
+    const children = (node.content ?? []).map(text).join("");
+    return ["paragraph", "heading", "codeBlock", "hardBreak", "horizontalRule", "image"].includes(node.type)
+      ? ` ${children} `
+      : children;
+  }
+  return text(body).match(/[\p{L}\p{N}\p{M}]+(?:[’'-][\p{L}\p{N}\p{M}]+)*/gu)?.length ?? 0;
 }

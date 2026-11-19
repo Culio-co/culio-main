@@ -4,7 +4,7 @@ import { mutation, query, type QueryCtx, type MutationCtx } from "./_generated/s
 import type { Doc } from "./_generated/dataModel";
 import { authComponent } from "./auth";
 import { isApprovedAdmin } from "../src/lib/admin-access";
-import { blogError, blogFields, bodyImages, emptyBody, slugify, validateFields, type AdminPost, type BlogFields, type BlogSummary, type PublicPost } from "./lib/blog";
+import { blogError, blogFields, bodyImages, countArticleWords, emptyBody, slugify, validateFields, type AdminPost, type BlogFields, type BlogSummary, type BlogListItem, type PublicPost } from "./lib/blog";
 
 async function requireAdmin(ctx: QueryCtx | MutationCtx) {
   const user = await authComponent.safeGetAuthUser(ctx);
@@ -43,12 +43,20 @@ async function checkAssets(ctx: QueryCtx | MutationCtx, fields: BlogFields) {
 
 export const list = query({
   args: { paginationOpts: paginationOptsValidator, status: v.union(v.literal("all"), v.literal("draft"), v.literal("published")) },
-  handler: async (ctx, args): Promise<{ page: BlogSummary[]; isDone: boolean; continueCursor: string }> => {
+  handler: async (ctx, args): Promise<{ page: BlogListItem[]; isDone: boolean; continueCursor: string }> => {
     await requireAdmin(ctx);
     const cursor = args.status === "all" ? ctx.db.query("blogPosts").withIndex("by_updated")
       : ctx.db.query("blogPosts").withIndex("by_published", q => q.eq("published", args.status === "published"));
     const result = await cursor.order("desc").paginate({ cursor: args.paginationOpts.cursor, numItems: Math.min(20, Math.max(1, args.paginationOpts.numItems)) });
-    return { page: result.page.map(summary), isDone: result.isDone, continueCursor: result.continueCursor };
+    const page = await Promise.all(result.page.map(async post => {
+      const published = post.published ? post.publishedSnapshot : undefined;
+      return {
+        ...summary(post),
+        thumbnailUrl: await coverUrl(ctx, (published ?? post.draft).coverId),
+        publishedDetails: published ? { author: published.author, wordCount: countArticleWords(published.body) } : null,
+      };
+    }));
+    return { page, isDone: result.isDone, continueCursor: result.continueCursor };
   },
 });
 export const get = query({
