@@ -6,6 +6,7 @@ import { Article } from "../blog/article";
 import { BlogRequestError, blogRequest, uploadBlogImage } from "./blog-client";
 import { RichEditor } from "./rich-editor";
 import { BlogHeader } from "./blog-header";
+import { PostEditorLoading } from "./post-editor-loading";
 import { IconArticle, IconAlignLeft, IconPhoto, IconCalendar, IconSend2, IconEye, IconDeviceFloppy, IconSearch } from "@tabler/icons-react";
 import styles from "./post-editor.module.css";
 
@@ -90,7 +91,7 @@ export function PostEditor({ id }: { id: string }) {
     finally { setUploading(false); }
   }
   const dirty = fields && JSON.stringify(fields) !== saved;
-  if (!fields || !post) return <main className={styles.editor}><Link href="/admin/blog">← Blog CMS</Link><p role={error ? "alert" : "status"}>{error || "Loading post…"}</p></main>;
+  if (!fields || !post) return <PostEditorLoading error={error} />;
   return <main className={styles.editor}>
     <BlogHeader />
     <div className={styles.editorInner}>
