@@ -2,8 +2,16 @@ import type { ReactNode } from "react";
 import type { BlogFields, RichNode } from "../../../convex/lib/blog";
 import styles from "./article.module.css";
 
-export function RichContent({ node }: { node: RichNode }): ReactNode {
-  const children = node.content?.map((child, index) => <RichContent key={index} node={child} />);
+export function articleHeadings(node: RichNode, path = "article"): { id: string; title: string; subheading: boolean }[] {
+  if (node.type === "heading") {
+    const title = node.content?.map(child => child.text ?? (child.type === "hardBreak" ? " " : "")).join("").trim();
+    return title ? [{ id: path, title, subheading: node.attrs?.level === 3 }] : [];
+  }
+  return (node.content ?? []).flatMap((child, index) => articleHeadings(child, `${path}-${index + 1}`));
+}
+
+export function RichContent({ node, path = "article" }: { node: RichNode; path?: string }): ReactNode {
+  const children = node.content?.map((child, index) => <RichContent key={index} node={child} path={`${path}-${index + 1}`} />);
   if (node.type === "text") {
     return (node.marks ?? []).reduce<ReactNode>((text, mark, index) => {
       if (mark.type === "bold") return <strong key={index}>{text}</strong>;
@@ -18,7 +26,7 @@ export function RichContent({ node }: { node: RichNode }): ReactNode {
   switch (node.type) {
     case "doc": return <>{children}</>;
     case "paragraph": return <p>{children ?? <br />}</p>;
-    case "heading": return node.attrs?.level === 3 ? <h3>{children}</h3> : <h2>{children}</h2>;
+    case "heading": return node.attrs?.level === 3 ? <h3 id={path}>{children}</h3> : <h2 id={path}>{children}</h2>;
     case "bulletList": return <ul>{children}</ul>;
     case "orderedList": return <ol start={typeof node.attrs?.start === "number" ? node.attrs.start : undefined}>{children}</ol>;
     case "listItem": return <li>{children}</li>;

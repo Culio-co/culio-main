@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getPublishedPost } from "@/lib/public-blog";
-import { Article } from "@/components/blog/article";
+import { Article, articleHeadings } from "@/components/blog/article";
+
+import styles from "@/components/blog/article.module.css";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -22,9 +24,23 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
     author: { "@type": "Person", name: post.author }, publisher: { "@type": "Organization", name: "Culio" },
     datePublished: new Date(post.publishedAt).toISOString(), dateModified: new Date(post.updatedAt).toISOString(),
     mainEntityOfPage: `https://culio.co/blog/${post.slug}`, ...(post.coverUrl ? { image: post.coverUrl } : {}) };
-  return <div className="mx-auto max-w-4xl px-6 py-12 md:px-10">
+  const headings = articleHeadings(post.body);
+  return <div className={styles.articlePage}>
     <Link href="/blog" className="text-sm text-muted-foreground hover:text-primary">The Culio Blog</Link>
-    <Article fields={post} coverUrl={post.coverUrl} authorImageUrl={post.authorImageUrl} date={post.publishedAt} />
+    <div className={styles.articleLayout}>
+      <aside className={styles.readerSidebar} aria-label="Article resources">
+        {headings.length > 0 && <nav className={styles.contents} aria-labelledby="article-contents-title">
+          <h2 id="article-contents-title">On this page</h2>
+          <ul>{headings.map(heading => <li key={heading.id} className={heading.subheading ? styles.subheading : undefined}><a href={`#${heading.id}`}>{heading.title}</a></li>)}</ul>
+        </nav>}
+        <section className={styles.readerCta}>
+          <h2>Keep up with customer enquiries</h2>
+          <p>See how Culio helps your business answer questions and turn conversations into bookings.</p>
+          <a href="https://cal.com/culio/30min">Book a demo <span aria-hidden="true">↗</span></a>
+        </section>
+      </aside>
+      <Article fields={post} coverUrl={post.coverUrl} authorImageUrl={post.authorImageUrl} date={post.publishedAt} />
+    </div>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
   </div>;
 }

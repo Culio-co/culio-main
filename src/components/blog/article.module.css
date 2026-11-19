@@ -24,3 +24,25 @@
 .byline { display: flex; align-items: center; gap: 12px; opacity: 1; }
 .byline > span { opacity: .65; }
 .avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }
+
+.articlePage { max-width: 1160px; margin-inline: auto; padding: 48px 24px; }
+.articleLayout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.articleLayout > .article { width: 100%; min-width: 0; }
+.readerSidebar { margin-top: 24px; }
+.contents { margin-bottom: 24px; }
+.contents h2 { padding-bottom: 12px; border-bottom: 1px solid var(--edge); font-family: var(--font-mono); font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--primary); }
+.contents ul { max-height: min(30vh, 240px); overflow-y: auto; margin-top: 10px; border-inline-start: 1px solid var(--edge); }
+.contents a { display: block; padding: 6px 12px; color: var(--muted-foreground); font-size: .875rem; line-height: 1.45; overflow-wrap: anywhere; }
+.contents .subheading a { padding-inline-start: 24px; }
+.contents a:hover, .contents a:focus-visible { color: var(--primary); }
+.readerCta { border: 1px solid var(--edge); border-radius: 12px; padding: 22px; background: var(--card); }
+.readerCta h2 { font-size: 1.25rem; font-weight: 600; letter-spacing: -.035em; line-height: 1.25; }
+.readerCta p { margin-top: 10px; font-size: .875rem; line-height: 1.6; color: var(--muted-foreground); }
+.readerCta a { display: inline-flex; gap: 8px; align-items: center; margin-top: 16px; padding: 9px 13px; border-radius: 7px; color: #21140c; background: var(--primary); font-size: .875rem; font-weight: 600; }
+.prose :is(h2, h3)[id] { scroll-margin-top: 100px; }
+@media (min-width: 1024px) {
+  .articlePage { padding-inline: 32px; }
+  .articleLayout { grid-template-columns: minmax(0, 760px) minmax(220px, 270px); column-gap: 44px; align-items: start; }
+  .readerSidebar { grid-column: 2; grid-row: 1; position: sticky; top: 100px; max-height: calc(100dvh - 116px); overflow-y: auto; margin-top: 40px; }
+  .articleLayout > .article { grid-column: 1; grid-row: 1; }
+}
