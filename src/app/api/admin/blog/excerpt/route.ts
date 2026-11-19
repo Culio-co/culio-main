@@ -13,12 +13,12 @@ export async function POST(request: NextRequest) {
     const payload = await blogRequestJson(request);
     if (typeof payload?.title !== "string" || payload.title.length > 180) throw new ConvexError({ code: "VALIDATION", message: "Add a valid article title first." });
     const text = bodyText(normalizeBody(payload?.body)).replace(/\s+/g, " ").trim();
-    if (text.length < 30) throw new ConvexError({ code: "VALIDATION", message: "Write some article content before generating an excerpt." });
+    if (!text && !payload.title.trim()) throw new ConvexError({ code: "VALIDATION", message: "Add a title or article content before generating an excerpt." });
     if (!process.env.OPENROUTER_API_KEY?.trim()) throw new ConvexError({ code: "AI_UNAVAILABLE", message: "AI generation is temporarily unavailable. You can still write the excerpt yourself." });
     await fetchAuthMutation(api.blog.reserveExcerpt, {});
     const timeout = AbortSignal.timeout(20_000);
     try {
-      const result = await blogExcerpt.generate(JSON.stringify({ title: payload.title, article: text.slice(0, 24000) }), {
+      const result = await blogExcerpt.generate(JSON.stringify({ source: text ? "article" : "title", title: payload.title.trim(), article: text.slice(0, 24000) }), {
         abortSignal: AbortSignal.any([request.signal, timeout]), maxSteps: 1, maxProcessorRetries: 0,
         modelSettings: { maxOutputTokens: 160, maxRetries: 0 },
         providerOptions: { openrouter: { reasoning: { effort: "low", exclude: true }, provider: { data_collection: "deny" } } },
