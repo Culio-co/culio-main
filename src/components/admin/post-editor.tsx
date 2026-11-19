@@ -8,7 +8,7 @@ import { BlogRequestError, blogRequest, uploadBlogImage } from "./blog-client";
 import { RichEditor } from "./rich-editor";
 import { BlogHeader } from "./blog-header";
 import { PostEditorLoading } from "./post-editor-loading";
-import { IconArticle, IconAlignLeft, IconPhoto, IconCalendar, IconSend2, IconEye, IconDeviceFloppy, IconSearch, IconSparkles } from "@tabler/icons-react";
+import { IconArticle, IconAlignLeft, IconPhoto, IconCalendar, IconSend2, IconEye, IconDeviceFloppy, IconSparkles } from "@tabler/icons-react";
 import styles from "./post-editor.module.css";
 
 function slugify(value: string) { return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 100); }
@@ -159,7 +159,6 @@ export function PostEditor({ id }: { id: string }) {
             <p className={styles.saveState} role="status"><span className={dirty ? styles.unsavedDot : styles.savedDot} />{saving ? "Saving…" : dirty ? "Unsaved changes" : "All changes saved"}{post.published && (post.unpublishedChanges || dirty) ? " · Unpublished changes" : ""}</p>
             {post.published && <div className={styles.publication}><a href={`/blog/${post.slug}`} target="_blank" rel="noopener noreferrer">View live article ↗</a><button disabled={busy} onClick={() => setUnpublishOpen(true)}>Unpublish article</button>{unpublishOpen && <div><p>This removes the article from the public blog. Your draft will be kept.</p><button disabled={busy} onClick={() => void publish("unpublish")}>Confirm unpublish</button><button disabled={busy} onClick={() => setUnpublishOpen(false)}>Cancel</button></div>}</div>}
           </section>
-          <section className={styles.sideCard} inert={busy}><h2><IconSearch size={17} stroke={1.5} />Search appearance</h2><label>SEO title<input value={fields.seoTitle} maxLength={180} placeholder={fields.title || "Uses the article title"} onChange={event => update({ seoTitle: event.target.value })} /></label><label>SEO description<textarea value={fields.seoDescription} maxLength={500} placeholder="Uses the excerpt when empty" rows={4} onChange={event => update({ seoDescription: event.target.value })} /></label><p className={styles.muted}>Help readers find your article in search.</p></section>
         </aside>
       </div>
     </div>
