@@ -37,6 +37,7 @@ test("drafts and mutations require an approved verified admin", async () => {
     await expect(client.mutation(api.blog.unpublish, { id, expectedVersion: 1 })).rejects.toThrow(/Admin access/);
     await expect(client.mutation(api.blog.remove, { id, expectedVersion: 1 })).rejects.toThrow(/Admin access/);
     await expect(client.mutation(api.blog.uploadUrl, {})).rejects.toThrow(/Admin access/);
+    await expect(client.mutation(api.blog.reserveExcerpt, {})).rejects.toThrow(/Admin access/);
   }
   expect((await admin.query(api.blog.list, { status: "all", paginationOpts })).page).toHaveLength(1);
 });
@@ -129,4 +130,19 @@ test("article totals paginate across all posts and count published snapshots", a
   expect(first.isDone).toBe(false); expect(second.isDone).toBe(true);
   expect(first.total + second.total).toBe(23);
   expect(first.published + second.published).toBe(1);
+});
+
+
+test("excerpts enforce 200 characters in database writes", async () => {
+  const { admin, id } = await setup();
+  await expect(admin.mutation(api.blog.save, { id, expectedVersion: 1, fields: { ...fields, excerpt: "x".repeat(201) } })).rejects.toThrow(/200 characters/);
+  const saved = await admin.mutation(api.blog.save, { id, expectedVersion: 1, fields: { ...fields, excerpt: "x".repeat(200) } });
+  expect(saved.version).toBe(2);
+  expect((await admin.query(api.blog.get, { id })).draft.excerpt).toHaveLength(200);
+});
+
+test("AI generation allowance is limited per verified administrator", async () => {
+  const { admin } = await setup();
+  for (let index = 0; index < 3; index++) expect(await admin.mutation(api.blog.reserveExcerpt, {})).toEqual({ allowed: true });
+  await expect(admin.mutation(api.blog.reserveExcerpt, {})).rejects.toThrow(/generation limit/);
 });

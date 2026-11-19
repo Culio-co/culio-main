@@ -1,13 +1,14 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { bodyText } from "../../../convex/lib/blog";
 import type { AdminPost, BlogFields } from "../../../convex/lib/blog";
 import { Article } from "../blog/article";
 import { BlogRequestError, blogRequest, uploadBlogImage } from "./blog-client";
 import { RichEditor } from "./rich-editor";
 import { BlogHeader } from "./blog-header";
 import { PostEditorLoading } from "./post-editor-loading";
-import { IconArticle, IconAlignLeft, IconPhoto, IconCalendar, IconSend2, IconEye, IconDeviceFloppy, IconSearch } from "@tabler/icons-react";
+import { IconArticle, IconAlignLeft, IconPhoto, IconCalendar, IconSend2, IconEye, IconDeviceFloppy, IconSearch, IconSparkles } from "@tabler/icons-react";
 import styles from "./post-editor.module.css";
 
 function slugify(value: string) { return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 100); }
@@ -20,6 +21,8 @@ export function PostEditor({ id }: { id: string }) {
   const [saving, setSaving] = useState(false);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const generation = useRef<AbortController | null>(null);
   const [preview, setPreview] = useState(false);
   const [saved, setSaved] = useState("");
   const [conflict, setConflict] = useState(false);
@@ -69,6 +72,20 @@ export function PostEditor({ id }: { id: string }) {
     window.addEventListener("beforeunload", warn); return () => window.removeEventListener("beforeunload", warn);
   }, []);
 
+  useEffect(() => () => generation.current?.abort(), []);
+  async function generateExcerpt() {
+    if (!current.current || generating) return;
+    const source = { title: current.current.title, body: current.current.body };
+    const originalExcerpt = current.current.excerpt;
+    const controller = new AbortController(); generation.current = controller;
+    setGenerating(true); setError("");
+    try {
+      const result = await blogRequest<{ excerpt: string }>("/api/admin/blog/excerpt", { method: "POST", body: JSON.stringify(source), signal: controller.signal });
+      if (JSON.stringify({ title: current.current!.title, body: current.current!.body }) !== JSON.stringify(source) || current.current!.excerpt !== originalExcerpt) throw new Error("The article changed during generation. Please generate the excerpt again.");
+      update({ excerpt: result.excerpt });
+    } catch (failure) { if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "Couldn't generate an excerpt."); }
+    finally { if (!controller.signal.aborted) setGenerating(false); }
+  }
   function update(patch: Partial<BlogFields>) {
     if (!current.current) return;
     const next = { ...current.current, ...patch }; current.current = next; setFields(next);
@@ -105,7 +122,9 @@ export function PostEditor({ id }: { id: string }) {
             <label>Title<input className={styles.title} placeholder="Give your story a title" maxLength={180} value={fields.title} onChange={event => { const title = event.target.value; update({ title, ...(!manualSlug.current && !post.firstPublishedAt && slugify(title) ? { slug: slugify(title) } : {}) }); }} /></label>
             <label>URL slug<div className={styles.slugInput}><span>/blog/</span><input aria-label="URL slug" value={fields.slug} disabled={!!post.firstPublishedAt} maxLength={100} onChange={event => { manualSlug.current = true; update({ slug: event.target.value }); }} /></div></label>
             {post.firstPublishedAt && <p className={styles.muted}>The URL stays fixed to preserve existing links.</p>}
-            <label>Excerpt<textarea placeholder="A short introduction for the blog listing…" maxLength={500} value={fields.excerpt} onChange={event => update({ excerpt: event.target.value })} rows={3} /></label><div className={styles.fieldHint}><span>A short summary for the article listing.</span><span>{fields.excerpt.length}/500</span></div>
+            <div className={styles.excerptHeading}><label htmlFor="article-excerpt">Excerpt</label><button className={styles.generateExcerpt} disabled={generating || busy || bodyText(fields.body).length < 30} onClick={() => void generateExcerpt()} title={bodyText(fields.body).length < 30 ? "Write some article content first" : "Generate a summary from the article"}><IconSparkles size={14} />{generating ? "Generating…" : "Generate with AI"}</button></div>
+            <textarea id="article-excerpt" className={styles.excerptInput} placeholder="A short introduction for the blog listing…" maxLength={200} disabled={generating} value={fields.excerpt} onChange={event => update({ excerpt: event.target.value })} rows={3} />
+            <div className={`${styles.fieldHint} ${fields.excerpt.length > 200 ? styles.excerptOverLimit : ""}`}><span>{fields.excerpt.length > 200 ? "Shorten this excerpt to 200 characters to save." : "A short summary, up to 200 characters."}</span><span>{fields.excerpt.length}/200</span></div>
           </section>
           <section className={styles.card} aria-label="Post editor"><div className={styles.cardHeading}><span className={styles.sectionIcon}><IconAlignLeft size={19} stroke={1.5} /></span><div><h2>Article content</h2><p>Make the story yours.</p></div></div><RichEditor content={fields.body} onChange={body => update({ body })} /></section>
           <section className={styles.card} aria-label="Cover image"><div className={styles.cardHeading}><span className={styles.sectionIcon}><IconPhoto size={19} stroke={1.5} /></span><div><h2>Cover image</h2><p>The first impression of your article.</p></div></div>
@@ -134,7 +153,7 @@ export function PostEditor({ id }: { id: string }) {
             <p className={styles.muted}>New articles appear first on the blog.</p>
           </section>
           <section className={`${styles.sideCard} ${styles.actionCard}`} aria-label="Article actions">
-            <button className={styles.primary} disabled={busy || uploading || conflict} onClick={() => void publish("publish")}><IconSend2 size={17} />{busy ? "Updating…" : post.published ? "Publish changes" : "Publish article"}</button>
+            <button className={styles.primary} disabled={busy || uploading || conflict || generating} onClick={() => void publish("publish")}><IconSend2 size={17} />{busy ? "Updating…" : post.published ? "Publish changes" : "Publish article"}</button>
             <button onClick={() => setPreview(!preview)}><IconEye size={17} />{preview ? "Back to editor" : "Preview article"}</button>
             <button disabled={saving || busy || conflict || !dirty} onClick={() => void save().catch(() => {})}><IconDeviceFloppy size={17} />Save draft</button>
             <p className={styles.saveState} role="status"><span className={dirty ? styles.unsavedDot : styles.savedDot} />{saving ? "Saving…" : dirty ? "Unsaved changes" : "All changes saved"}{post.published && (post.unpublishedChanges || dirty) ? " · Unpublished changes" : ""}</p>

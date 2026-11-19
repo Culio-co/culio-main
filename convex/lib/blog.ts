@@ -62,7 +62,7 @@ export function normalizeBody(value: unknown, publishing = false): RichNode {
 export function bodyText(node: RichNode): string { return [node.text ?? "", ...(node.content ?? []).map(bodyText)].join(" ").trim(); }
 export function bodyImages(node: RichNode): string[] { return [...(node.type === "image" && typeof node.attrs?.src === "string" ? [node.attrs.src] : []), ...(node.content ?? []).flatMap(bodyImages)]; }
 export function validateFields(data: BlogFields, publishing = false): BlogFields {
-  const limits = { title: 180, slug: 100, excerpt: 500, author: 120, category: 80, coverAlt: 300, seoTitle: 180, seoDescription: 500 };
+  const limits = { title: 180, slug: 100, excerpt: 200, author: 120, category: 80, coverAlt: 300, seoTitle: 180, seoDescription: 500 };
   for (const [key, max] of Object.entries(limits)) {
     const value = data[key as keyof typeof limits];
     if (value.length > max) blogError(`${key} must be ${max} characters or fewer.`);

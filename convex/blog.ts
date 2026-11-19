@@ -66,6 +66,19 @@ export const countPage = query({
     return { total: result.page.length, published: result.page.filter(post => post.published).length, isDone: result.isDone, continueCursor: result.continueCursor };
   },
 });
+export const reserveExcerpt = mutation({
+  args: {},
+  handler: async ctx => {
+    const user = await requireAdmin(ctx); const now = Date.now();
+    const usage = await ctx.db.query("blogAiUsage").withIndex("by_user", q => q.eq("userId", user._id)).unique();
+    const requests = (usage?.requests ?? []).filter(time => time > now - 86400000);
+    if (requests.length >= 30 || requests.filter(time => time > now - 60000).length >= 3) blogError("You’ve reached the generation limit. Please try again later.", "RATE_LIMITED");
+    requests.push(now);
+    if (usage) await ctx.db.patch(usage._id, { requests });
+    else await ctx.db.insert("blogAiUsage", { userId: user._id, requests });
+    return { allowed: true };
+  },
+});
 export const create = mutation({
   args: { title: v.optional(v.string()) },
   handler: async (ctx, { title }): Promise<{ id: string }> => {
