@@ -1,0 +1,46 @@
+import type { ReactNode } from "react";
+import type { BlogFields, RichNode } from "../../../convex/lib/blog";
+import styles from "./article.module.css";
+
+export function RichContent({ node }: { node: RichNode }): ReactNode {
+  const children = node.content?.map((child, index) => <RichContent key={index} node={child} />);
+  if (node.type === "text") {
+    return (node.marks ?? []).reduce<ReactNode>((text, mark, index) => {
+      if (mark.type === "bold") return <strong key={index}>{text}</strong>;
+      if (mark.type === "italic") return <em key={index}>{text}</em>;
+      if (mark.type === "strike") return <s key={index}>{text}</s>;
+      if (mark.type === "underline") return <u key={index}>{text}</u>;
+      if (mark.type === "code") return <code key={index}>{text}</code>;
+      if (mark.type === "link") return <a key={index} href={mark.attrs?.href ?? "#"} rel="noopener noreferrer">{text}</a>;
+      return text;
+    }, node.text ?? "");
+  }
+  switch (node.type) {
+    case "doc": return <>{children}</>;
+    case "paragraph": return <p>{children ?? <br />}</p>;
+    case "heading": return node.attrs?.level === 3 ? <h3>{children}</h3> : <h2>{children}</h2>;
+    case "bulletList": return <ul>{children}</ul>;
+    case "orderedList": return <ol start={typeof node.attrs?.start === "number" ? node.attrs.start : undefined}>{children}</ol>;
+    case "listItem": return <li>{children}</li>;
+    case "blockquote": return <blockquote>{children}</blockquote>;
+    case "codeBlock": return <pre><code>{children}</code></pre>;
+    case "hardBreak": return <br />;
+    case "horizontalRule": return <hr />;
+    // Uploaded blog images use Convex storage URLs and retain their native aspect ratio.
+    // eslint-disable-next-line @next/next/no-img-element
+    case "image": return <figure><img src={String(node.attrs?.src ?? "")} alt={String(node.attrs?.alt ?? "")} loading="lazy" /></figure>;
+    default: return null;
+  }
+}
+
+export function Article({ fields, coverUrl, date }: { fields: BlogFields; coverUrl: string | null; date?: number }) {
+  return <article className={styles.article}>
+    {fields.category && <p className={styles.category}>{fields.category}</p>}
+    <h1>{fields.title || "Untitled post"}</h1>
+    {fields.excerpt && <p className={styles.excerpt}>{fields.excerpt}</p>}
+    <p className={styles.byline}>{fields.author}{date ? <> · <time dateTime={new Date(date).toISOString()}>{new Date(date).toLocaleDateString("en-GB", { year: "numeric", month: "long", day: "numeric", timeZone: "Africa/Accra" })}</time></> : null}</p>
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    {coverUrl && <img className={styles.cover} src={coverUrl} alt={fields.coverAlt} />}
+    <div className={styles.prose}><RichContent node={fields.body} /></div>
+  </article>;
+}

@@ -14,7 +14,7 @@ The Customers module joins Better Auth user identities with onboarding and billi
 
 Deletion requires the exact customer email, protects all configured administrator addresses, and blocks live recurring subscriptions or open checkouts. It atomically removes the identity, sessions, linked sign-in accounts, verification/reset records, onboarding, preview usage, billing, checkout/payment records, and signup alerts. Larger cleanups beyond 2,000 related records abort without partial deletion. The signup counter is reconciled afterwards. Payment-provider records, previously delivered messages, and anonymized webhook event IDs are outside deletion; cancel recurring billing in the provider before deleting the Culio account.
 
-Local drafts in the browser are not attached to customer accounts. Google sign-in can create a new account after deletion; deletion does not ban future signups.
+Blog posts are independent of customer accounts. Google sign-in can create a new account after deletion; deletion does not ban future signups.
 
 Administrator identities remain in Better Auth for authentication, but configured admin email addresses are excluded from the signup counter and Telegram signup alerts. Reconciliation corrects existing counts; already queued admin alerts are suppressed before delivery or retry. Removing an address from the allowlist makes it count as an ordinary account again.
 
@@ -25,3 +25,15 @@ The customer directory also excludes admin identities. Its total is calculated f
 - `node --experimental-strip-types --test tests/admin-access.test.mjs tests/customer-admin.test.mjs`
 - `npx vitest run` — isolated Convex integration tests; never uses production data.
 - `npx tsc --noEmit`
+
+## Blog CMS
+
+`/admin/blog` lists database-backed posts; `/admin/blog/[id]` opens the visual editor. The same verified Google admin allowlist protects every editor route and Convex mutation/query. No additional environment variables are required.
+
+Posts autosave as drafts. Publishing stores a separate snapshot, so later draft edits do not change the live article until Publish changes is clicked. Unpublish removes the article from the public listing, its URL, and the sitemap while retaining the draft. Post URLs are unique and locked after first publication. Optimistic versions prevent concurrent saves or publication actions from overwriting a newer version.
+
+The editor supports headings, lists, quotes, links, inline images, cover images, author, category, excerpt, and SEO fields. Images are uploaded to Convex storage, registered as blog assets, and limited to JPEG/PNG/WebP/GIF up to 5 MB. Image descriptions are required before publication. Images remain stored when a draft or image reference is removed because another post or published snapshot may reference them. Rich text is normalized to supported nodes and rendered as React elements without raw user HTML. Content is limited to 300 KB and 5,000 nodes.
+
+The public `/blog` listing, `/blog/[slug]` article pages, SEO metadata, and sitemap read only published snapshots. Lists paginate, and admin search applies to loaded posts. Older browser-only drafts remain available through Import drafts on the same browser/origin where they were created. Import is private and idempotent; local data is cleared only after successful import.
+
+The build deploys the Convex schema/functions alongside the frontend through `scripts/vercel-build.mjs`. Tests use isolated Convex databases and never publish sample articles to production.

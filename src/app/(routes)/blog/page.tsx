@@ -1,12 +1,19 @@
 import type { Metadata } from "next"
 import { SlashSeparator } from "@/components/common/slash-separator"
+import Link from "next/link"
+import { getPublishedPosts } from "@/lib/public-blog"
+import styles from "@/components/blog/blog-index.module.css"
+
+export const dynamic = "force-dynamic"
 
 export const metadata: Metadata = {
     title: "Blog | Culio",
     description: "News, ideas, and practical advice on customer conversations and business automation from Culio.",
 }
 
-export default function BlogPage() {
+export default async function BlogPage({ searchParams }: { searchParams: Promise<{ cursor?: string }> }) {
+    const params = await searchParams
+    const posts = await getPublishedPosts(params.cursor ?? null)
     return (
         <div className="w-full overflow-x-hidden">
             <SlashSeparator />
@@ -14,10 +21,21 @@ export default function BlogPage() {
                 <p className="mb-4 font-mono text-xs uppercase tracking-wider text-primary">The Culio Blog</p>
                 <h1 className="text-4xl tracking-tighter md:text-6xl">Better conversations. Better business.</h1>
                 <p className="mt-5 max-w-2xl text-muted-foreground">Ideas, updates, and practical advice on customer communication and automation.</p>
-                <div className="mt-12 border-t border-edge pt-8">
+                {posts.page.length === 0 && <div className="mt-12 border-t border-edge pt-8">
                     <h2 className="text-xl font-medium tracking-tight">Our first posts are on the way.</h2>
                     <p className="mt-2 text-sm text-muted-foreground">Check back soon for the latest from Culio.</p>
-                </div>
+                </div>}
+                <div className={styles.grid}>{posts.page.map(post => <Link className={styles.card} href={`/blog/${post.slug}`} key={post.slug}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    {post.coverUrl && <img src={post.coverUrl} alt={post.coverAlt} loading="lazy" />}
+                    <div className={styles.cardBody}>
+                      <p className={styles.category}>{post.category || "Culio"}</p>
+                      <h2>{post.title}</h2><p className={styles.excerpt}>{post.excerpt}</p>
+                      <p className={styles.meta}>{post.author} · {new Date(post.publishedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Accra" })}</p>
+                    </div>
+                </Link>)}</div>
+                {!posts.isDone && <Link className={styles.older} href={`/blog?cursor=${encodeURIComponent(posts.continueCursor)}`}>Older posts</Link>}
+                {params.cursor && <Link className={styles.older} href="/blog">Latest posts</Link>}
             </section>
         </div>
     )

@@ -1,0 +1,111 @@
+/// <reference types="vite/client" />
+import { convexTest } from "convex-test";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import schema from "../convex/schema";
+import authSchema from "../convex/betterAuth/schema";
+import { api, components } from "../convex/_generated/api";
+import type { BlogFields } from "../convex/lib/blog";
+const modules = import.meta.glob(["../convex/**/*.ts", "!../convex/betterAuth/**"]);
+const authModules = import.meta.glob("../convex/betterAuth/**/*.ts");
+beforeEach(() => vi.stubEnv("CULIO_ADMIN_EMAILS", "admin@example.com"));
+afterEach(() => vi.unstubAllEnvs());
+const paginationOpts = { cursor: null, numItems: 20 };
+const fields: BlogFields = { title: "A useful story", slug: "a-useful-story", excerpt: "A short introduction.", author: "Culio team", category: "Business", coverId: null, coverAlt: "", seoTitle: "", seoDescription: "", body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Original story" }] }] } };
+async function setup() {
+  const t = convexTest(schema, modules); t.registerComponent("betterAuth", authSchema, authModules);
+  async function user(email: string, verified = true) {
+    const record = await t.mutation(components.betterAuth.adapter.create, { input: { model: "user", data: { name: "Editor", email, emailVerified: verified, createdAt: Date.now(), updatedAt: Date.now() } } });
+    const session = await t.mutation(components.betterAuth.adapter.create, { input: { model: "session", data: { userId: record._id, token: email, expiresAt: Date.now() + 60000, createdAt: Date.now(), updatedAt: Date.now() } } });
+    return t.withIdentity({ subject: record._id, sessionId: session._id });
+  }
+  const admin = await user("admin@example.com");
+  const { id } = await admin.mutation(api.blog.create, {});
+  return { t, admin, id, user };
+}
+
+test("drafts and mutations require an approved verified admin", async () => {
+  const { t, admin, id, user } = await setup();
+  const customer = await user("customer@example.com"); const unverified = await user("unverified@example.com", false);
+  vi.stubEnv("CULIO_ADMIN_EMAILS", "admin@example.com,unverified@example.com");
+  for (const client of [t, customer, unverified]) {
+    await expect(client.query(api.blog.list, { status: "all", paginationOpts })).rejects.toThrow(/Admin access/);
+    await expect(client.query(api.blog.get, { id })).rejects.toThrow(/Admin access/);
+    await expect(client.mutation(api.blog.create, {})).rejects.toThrow(/Admin access/);
+    await expect(client.mutation(api.blog.save, { id, expectedVersion: 1, fields })).rejects.toThrow(/Admin access/);
+    await expect(client.mutation(api.blog.publish, { id, expectedVersion: 1 })).rejects.toThrow(/Admin access/);
+    await expect(client.mutation(api.blog.unpublish, { id, expectedVersion: 1 })).rejects.toThrow(/Admin access/);
+    await expect(client.mutation(api.blog.remove, { id, expectedVersion: 1 })).rejects.toThrow(/Admin access/);
+    await expect(client.mutation(api.blog.uploadUrl, {})).rejects.toThrow(/Admin access/);
+  }
+  expect((await admin.query(api.blog.list, { status: "all", paginationOpts })).page).toHaveLength(1);
+});
+
+test("draft edits stay private until publication and republication; unpublish removes all public access", async () => {
+  const { t, admin, id } = await setup();
+  const saved = await admin.mutation(api.blog.save, { id, expectedVersion: 1, fields });
+  expect(await t.query(api.blog.publishedPost, { slug: fields.slug })).toBeNull();
+  expect((await t.query(api.blog.publishedList, { paginationOpts })).page).toEqual([]);
+  const published = await admin.mutation(api.blog.publish, { id, expectedVersion: saved.version });
+  const first = await t.query(api.blog.publishedPost, { slug: fields.slug });
+  expect(first?.title).toBe(fields.title);
+  const edit = await admin.mutation(api.blog.save, { id, expectedVersion: published.version, fields: { ...fields, title: "Private edited title" } });
+  expect((await t.query(api.blog.publishedPost, { slug: fields.slug }))?.title).toBe(fields.title);
+  expect((await admin.query(api.blog.get, { id })).unpublishedChanges).toBe(true);
+  expect((await t.query(api.blog.publishedList, { paginationOpts })).page[0].title).toBe(fields.title);
+  const republished = await admin.mutation(api.blog.publish, { id, expectedVersion: edit.version });
+  expect((await t.query(api.blog.publishedPost, { slug: fields.slug }))?.title).toBe("Private edited title");
+  expect((await t.query(api.blog.publishedPost, { slug: fields.slug }))?.publishedAt).toBe(first?.publishedAt);
+  expect((await t.query(api.blog.publishedUrls, { paginationOpts })).page).toHaveLength(1);
+  await expect(admin.mutation(api.blog.remove, { id, expectedVersion: republished.version })).rejects.toThrow(/Unpublish/);
+  const unpublished = await admin.mutation(api.blog.unpublish, { id, expectedVersion: republished.version });
+  expect(await t.query(api.blog.publishedPost, { slug: fields.slug })).toBeNull();
+  expect((await t.query(api.blog.publishedList, { paginationOpts })).page).toEqual([]);
+  expect((await t.query(api.blog.publishedUrls, { paginationOpts })).page).toEqual([]);
+  await admin.mutation(api.blog.remove, { id, expectedVersion: unpublished.version });
+  await expect(admin.query(api.blog.get, { id })).rejects.toThrow(/no longer exists/);
+});
+
+test("concurrent writes cannot overwrite newer edits and published slugs stay stable", async () => {
+  const { admin, id } = await setup();
+  const saved = await admin.mutation(api.blog.save, { id, expectedVersion: 1, fields });
+  await expect(admin.mutation(api.blog.save, { id, expectedVersion: 1, fields: { ...fields, title: "Stale" } })).rejects.toThrow(/Another editor/);
+  await expect(admin.mutation(api.blog.publish, { id, expectedVersion: 1 })).rejects.toThrow(/Another editor/);
+  const second = await admin.mutation(api.blog.create, {});
+  await expect(admin.mutation(api.blog.save, { id: second.id, expectedVersion: 1, fields })).rejects.toThrow(/already uses/);
+  const published = await admin.mutation(api.blog.publish, { id, expectedVersion: saved.version });
+  const unpublished = await admin.mutation(api.blog.unpublish, { id, expectedVersion: published.version });
+  await expect(admin.mutation(api.blog.save, { id, expectedVersion: unpublished.version, fields: { ...fields, slug: "changed" } })).rejects.toThrow(/URL is locked/);
+});
+
+test("publishing validates content and rejects unsafe links and unregistered images", async () => {
+  const { admin, id } = await setup();
+  await expect(admin.mutation(api.blog.publish, { id, expectedVersion: 1 })).rejects.toThrow(/title/);
+  await expect(admin.mutation(api.blog.save, { id, expectedVersion: 1, fields: { ...fields, body: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Click", marks: [{ type: "link", attrs: { href: "javascript:alert(1)" } }] }] }] } } })).rejects.toThrow(/valid web address/);
+  await expect(admin.mutation(api.blog.save, { id, expectedVersion: 1, fields: { ...fields, body: { type: "doc", content: [{ type: "image", attrs: { src: "https://example.com/unregistered.jpg", alt: "Image" } }] } } })).rejects.toThrow(/Upload images/);
+  await expect(admin.mutation(api.blog.save, { id, expectedVersion: 1, fields: { ...fields, body: { type: "doc", content: [{ type: "script" }] } } })).rejects.toThrow(/Unsupported/);
+  const saved = await admin.mutation(api.blog.save, { id, expectedVersion: 1, fields: { ...fields, excerpt: "" } });
+  await expect(admin.mutation(api.blog.publish, { id, expectedVersion: saved.version })).rejects.toThrow(/excerpt/);
+});
+
+test("uploaded image metadata and accessible descriptions are enforced", async () => {
+  const { t, admin, id } = await setup();
+  const bad = await t.run(ctx => ctx.storage.store(new Blob(["not an image"], { type: "text/html" })));
+  await expect(admin.mutation(api.blog.registerImage, { storageId: bad })).rejects.toThrow(/JPEG/);
+  const storageId = await t.run(ctx => ctx.storage.store(new Blob([new Uint8Array([137,80,78,71])], { type: "image/png" })));
+  const asset = await admin.mutation(api.blog.registerImage, { storageId });
+  const saved = await admin.mutation(api.blog.save, { id, expectedVersion: 1, fields: { ...fields, coverId: asset.storageId } });
+  await expect(admin.mutation(api.blog.publish, { id, expectedVersion: saved.version })).rejects.toThrow(/cover image/);
+  const withAlt = await admin.mutation(api.blog.save, { id, expectedVersion: saved.version, fields: { ...fields, coverId: asset.storageId, coverAlt: "A useful illustration" } });
+  await admin.mutation(api.blog.publish, { id, expectedVersion: withAlt.version });
+  expect((await t.query(api.blog.publishedPost, { slug: fields.slug }))?.coverUrl).toBe(asset.url);
+});
+
+test("browser draft import is private and safe to retry", async () => {
+  const { t, admin } = await setup();
+  const args = { legacyId: "old-browser-id", title: "Old draft", body: "First paragraph\n\nSecond paragraph" };
+  const first = await admin.mutation(api.blog.importDraft, args);
+  expect(await admin.mutation(api.blog.importDraft, args)).toEqual(first);
+  const imported = await admin.query(api.blog.get, first);
+  expect(imported.draft.body.content).toHaveLength(2);
+  expect(await t.query(api.blog.publishedPost, { slug: imported.slug })).toBeNull();
+});

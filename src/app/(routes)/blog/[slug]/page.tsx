@@ -1,0 +1,30 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import Link from "next/link";
+import { getPublishedPost } from "@/lib/public-blog";
+import { Article } from "@/components/blog/article";
+
+export const dynamic = "force-dynamic";
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const post = await getPublishedPost((await params).slug);
+  if (!post) return { title: "Post not found | Culio", robots: { index: false } };
+  return {
+    title: `${post.seoTitle || post.title} | Culio`, description: post.seoDescription || post.excerpt,
+    alternates: { canonical: `https://culio.co/blog/${post.slug}` },
+    openGraph: { type: "article", title: post.seoTitle || post.title, description: post.seoDescription || post.excerpt,
+      url: `https://culio.co/blog/${post.slug}`, publishedTime: new Date(post.publishedAt).toISOString(), modifiedTime: new Date(post.updatedAt).toISOString(), authors: [post.author], ...(post.coverUrl ? { images: [{ url: post.coverUrl, alt: post.coverAlt }] } : {}) },
+    twitter: { card: "summary_large_image", title: post.seoTitle || post.title, description: post.seoDescription || post.excerpt, ...(post.coverUrl ? { images: [post.coverUrl] } : {}) },
+  };
+}
+export default async function BlogArticlePage({ params }: { params: Promise<{ slug: string }> }) {
+  const post = await getPublishedPost((await params).slug); if (!post) notFound();
+  const schema = { "@context": "https://schema.org", "@type": "BlogPosting", headline: post.title, description: post.excerpt,
+    author: { "@type": "Person", name: post.author }, publisher: { "@type": "Organization", name: "Culio" },
+    datePublished: new Date(post.publishedAt).toISOString(), dateModified: new Date(post.updatedAt).toISOString(),
+    mainEntityOfPage: `https://culio.co/blog/${post.slug}`, ...(post.coverUrl ? { image: post.coverUrl } : {}) };
+  return <div className="mx-auto max-w-4xl px-6 py-12 md:px-10">
+    <Link href="/blog" className="text-sm text-muted-foreground hover:text-primary">The Culio Blog</Link>
+    <Article fields={post} coverUrl={post.coverUrl} date={post.publishedAt} />
+    <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
+  </div>;
+}
