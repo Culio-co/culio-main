@@ -7,6 +7,7 @@ import styles from "./admin-workspace.module.css";
 import { Customers } from "./customers";
 import { BlogCMS } from "./blog-cms";
 import { blogRequest } from "./blog-client";
+import { BlogHeader } from "./blog-header";
 type Module = "blog" | "customers" | null;
 export function AdminWorkspace({ initialModule = null }: { initialModule?: Module }) {
   const router = useRouter();
@@ -40,8 +41,8 @@ export function AdminWorkspace({ initialModule = null }: { initialModule?: Modul
     else { setMessage('Try “open blog”, “new draft”, or “show customers”.'); return; }
     setCommand("");
   }
-  return <main className={`${styles.workspace} ${module ? styles.customersWorkspace : ""}`}>
-    <header className={styles.header}><button className={styles.brand} onClick={() => selectModule(null)} aria-label="Culio Admin home"><Image src="/assets/culio-logo-icon.svg" alt="Culio" width={56} height={56} priority /></button>{module === "customers" && <h1>Customers</h1>}</header>
+  return <main className={`${styles.workspace} ${module ? styles.customersWorkspace : ""} ${module === "blog" ? styles.blogWorkspace : ""}`}>
+    {module === "blog" ? <BlogHeader onHome={() => selectModule(null)} /> : <header className={styles.header}><button className={styles.brand} onClick={() => selectModule(null)} aria-label="Culio Admin home"><Image src="/assets/culio-logo-icon.svg" alt="Culio" width={56} height={56} priority /></button>{module === "customers" && <h1>Customers</h1>}</header>}
     <div className={`${styles.content} ${module ? `${styles.contentOpen} ${styles.contentWide}` : ""}`}>
       {!module && <nav className={styles.modules} aria-label="Admin modules"><button className={styles.moduleButton} onClick={() => selectModule("blog")}><span className={styles.moduleIcon}><IconArticle size={20} stroke={1.5} aria-hidden="true" /></span>Blog CMS</button><button className={styles.moduleButton} onClick={() => selectModule("customers")}><span className={styles.moduleIcon}><IconUsers size={20} stroke={1.5} aria-hidden="true" /></span>Customers</button></nav>}
       {module && <section className={styles.panel} aria-label={module === "blog" ? "Blog CMS" : "Customers"}>{module === "customers" ? <Customers /> : <BlogCMS />}</section>}

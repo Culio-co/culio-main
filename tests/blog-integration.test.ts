@@ -30,6 +30,7 @@ test("drafts and mutations require an approved verified admin", async () => {
   for (const client of [t, customer, unverified]) {
     await expect(client.query(api.blog.list, { status: "all", paginationOpts })).rejects.toThrow(/Admin access/);
     await expect(client.query(api.blog.get, { id })).rejects.toThrow(/Admin access/);
+    await expect(client.query(api.blog.countPage, { paginationOpts })).rejects.toThrow(/Admin access/);
     await expect(client.mutation(api.blog.create, {})).rejects.toThrow(/Admin access/);
     await expect(client.mutation(api.blog.save, { id, expectedVersion: 1, fields })).rejects.toThrow(/Admin access/);
     await expect(client.mutation(api.blog.publish, { id, expectedVersion: 1 })).rejects.toThrow(/Admin access/);
@@ -108,4 +109,17 @@ test("browser draft import is private and safe to retry", async () => {
   const imported = await admin.query(api.blog.get, first);
   expect(imported.draft.body.content).toHaveLength(2);
   expect(await t.query(api.blog.publishedPost, { slug: imported.slug })).toBeNull();
+});
+
+
+test("article totals paginate across all posts and count published snapshots", async () => {
+  const { admin, id } = await setup();
+  const saved = await admin.mutation(api.blog.save, { id, expectedVersion: 1, fields });
+  await admin.mutation(api.blog.publish, { id, expectedVersion: saved.version });
+  for (let index = 0; index < 22; index++) await admin.mutation(api.blog.create, { title: `Draft ${index}` });
+  const first = await admin.query(api.blog.countPage, { paginationOpts });
+  const second = await admin.query(api.blog.countPage, { paginationOpts: { cursor: first.continueCursor, numItems: 20 } });
+  expect(first.isDone).toBe(false); expect(second.isDone).toBe(true);
+  expect(first.total + second.total).toBe(23);
+  expect(first.published + second.published).toBe(1);
 });

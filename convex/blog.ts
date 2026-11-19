@@ -57,6 +57,14 @@ export const get = query({
     return { ...summary(post), draft: post.draft, coverUrl: await coverUrl(ctx, post.draft.coverId) };
   },
 });
+export const countPage = query({
+  args: { paginationOpts: paginationOptsValidator },
+  handler: async (ctx, { paginationOpts }): Promise<{ total: number; published: number; isDone: boolean; continueCursor: string }> => {
+    await requireAdmin(ctx);
+    const result = await ctx.db.query("blogPosts").paginate({ cursor: paginationOpts.cursor, numItems: 20 });
+    return { total: result.page.length, published: result.page.filter(post => post.published).length, isDone: result.isDone, continueCursor: result.continueCursor };
+  },
+});
 export const create = mutation({
   args: { title: v.optional(v.string()) },
   handler: async (ctx, { title }): Promise<{ id: string }> => {

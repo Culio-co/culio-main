@@ -5,6 +5,8 @@ import type { AdminPost, BlogFields } from "../../../convex/lib/blog";
 import { Article } from "../blog/article";
 import { BlogRequestError, blogRequest, uploadBlogImage } from "./blog-client";
 import { RichEditor } from "./rich-editor";
+import { BlogHeader } from "./blog-header";
+import { IconArticle, IconAlignLeft, IconPhoto, IconCalendar, IconSend2, IconEye, IconDeviceFloppy, IconSearch } from "@tabler/icons-react";
 import styles from "./post-editor.module.css";
 
 function slugify(value: string) { return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 100); }
@@ -89,27 +91,49 @@ export function PostEditor({ id }: { id: string }) {
   const dirty = fields && JSON.stringify(fields) !== saved;
   if (!fields || !post) return <main className={styles.editor}><Link href="/admin/blog">← Blog CMS</Link><p role={error ? "alert" : "status"}>{error || "Loading post…"}</p></main>;
   return <main className={styles.editor}>
-    <header className={styles.header}>
-      <Link href="/admin/blog" onClick={event => { if (dirty && !window.confirm("You have unsaved changes. Leave this post?")) event.preventDefault(); }}>← Blog CMS</Link>
-      <span className={styles.status} role="status">{saving ? "Saving…" : dirty ? "Unsaved changes" : "Saved"} · {post.published ? post.unpublishedChanges || dirty ? "Unpublished changes" : "Published" : "Draft"}</span>
-      <div className={styles.actions}><button onClick={() => setPreview(!preview)}>{preview ? "Edit post" : "Preview"}</button><button disabled={saving || busy || conflict || !dirty} onClick={() => void save().catch(() => {})}>Save draft</button><button className={styles.primary} disabled={busy || uploading || conflict} onClick={() => void publish("publish")}>{busy ? "Updating…" : post.published ? "Publish changes" : "Publish"}</button></div>
-    </header>
-    {error && <div className={styles.error} role="alert">{error}{conflict && <p>Your edits are still here. Copy them before refreshing this page.</p>}</div>}
-    {preview ? <div className={styles.preview}><p className={styles.previewNote}>Draft preview · Not published</p><Article fields={fields} coverUrl={cover} /></div> : <div className={styles.layout} inert={busy}>
-      <section className={styles.writing} aria-label="Post editor"><label className={styles.titleLabel}>Title<input className={styles.title} placeholder="Give your story a title" maxLength={180} value={fields.title} onChange={event => { const title = event.target.value; update({ title, ...(!manualSlug.current && !post.firstPublishedAt && slugify(title) ? { slug: slugify(title) } : {}) }); }} /></label><label className={styles.excerpt}>Excerpt<textarea placeholder="A short introduction for the blog listing…" maxLength={500} value={fields.excerpt} onChange={event => update({ excerpt: event.target.value })} rows={2} /></label><RichEditor content={fields.body} onChange={body => update({ body })} /></section>
-      <aside className={styles.settings} aria-label="Post settings">
-        <h2>Post settings</h2>
-        <label>Author<input value={fields.author} maxLength={120} onChange={event => update({ author: event.target.value })} /></label>
-        <label>Category<input value={fields.category} placeholder="e.g. Business tips" maxLength={80} onChange={event => update({ category: event.target.value })} /></label>
-        <label>URL slug<input value={fields.slug} disabled={!!post.firstPublishedAt} maxLength={100} onChange={event => { manualSlug.current = true; update({ slug: event.target.value }); }} /></label><p className={styles.muted}>/blog/{fields.slug}{post.firstPublishedAt ? " · URL locked after publication" : ""}</p>
-        <h2>Cover image</h2>{cover && <>
-{/* eslint-disable-next-line @next/next/no-img-element */}
-<img className={styles.cover} src={cover} alt={fields.coverAlt} /><button onClick={() => { update({ coverId: null, coverAlt: "" }); setCover(null); }}>Remove cover</button></>}
-        <label className={styles.upload}>{uploading ? "Uploading…" : cover ? "Replace cover" : "Upload cover"}<input disabled={uploading} type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={event => { void upload(event.target.files?.[0]); event.target.value = ""; }} /></label><p className={styles.muted}>JPEG, PNG, WebP or GIF. Up to 5 MB.</p>
-        {cover && <label>Cover image description<input value={fields.coverAlt} maxLength={300} onChange={event => update({ coverAlt: event.target.value })} placeholder="Describe the image for readers" /></label>}
-        <h2>Search appearance</h2><label>SEO title<input value={fields.seoTitle} maxLength={180} placeholder={fields.title || "Uses the post title"} onChange={event => update({ seoTitle: event.target.value })} /></label><label>SEO description<textarea value={fields.seoDescription} maxLength={500} placeholder="Uses the excerpt when empty" rows={3} onChange={event => update({ seoDescription: event.target.value })} /></label>
-        {post.published && <div className={styles.publication}><a href={`/blog/${post.slug}`} target="_blank" rel="noopener noreferrer">View live post ↗</a><button disabled={busy} onClick={() => setUnpublishOpen(true)}>Unpublish post</button>{unpublishOpen && <div><p>This removes the post from the public blog. Your draft will be kept.</p><button disabled={busy} onClick={() => void publish("unpublish")}>Confirm unpublish</button><button disabled={busy} onClick={() => setUnpublishOpen(false)}>Cancel</button></div>}</div>}
-      </aside>
-    </div>}
+    <BlogHeader />
+    <div className={styles.editorInner}>
+      <div className={styles.editorHeading}><div><Link href="/admin/blog" className={styles.back} onClick={event => { if (dirty && !window.confirm("You have unsaved changes. Leave this article?")) event.preventDefault(); }}>← Articles</Link><h1>{post.firstPublishedAt ? "Edit article" : "Your next story"}</h1><p>Changes remain private until you publish.</p></div><span className={`${styles.statusBadge} ${post.published ? styles.liveBadge : ""}`}>{post.published ? "Published" : "Draft"}</span></div>
+      {error && <div className={styles.error} role="alert">{error}{conflict && <p>Your edits are still here. Copy them before refreshing this page.</p>}</div>}
+      <div className={styles.layout}>
+        <div className={styles.mainColumn} inert={busy}>
+        {preview ? <section className={styles.preview}><p className={styles.previewNote}>Draft preview · Not published</p><Article fields={fields} coverUrl={cover} /></section> : <>
+          <section className={styles.card} aria-label="Article details">
+            <div className={styles.cardHeading}><span className={styles.sectionIcon}><IconArticle size={19} stroke={1.5} /></span><div><h2>Article details</h2><p>The headline and summary readers will see.</p></div></div>
+            <label>Title<input className={styles.title} placeholder="Give your story a title" maxLength={180} value={fields.title} onChange={event => { const title = event.target.value; update({ title, ...(!manualSlug.current && !post.firstPublishedAt && slugify(title) ? { slug: slugify(title) } : {}) }); }} /></label>
+            <label>URL slug<div className={styles.slugInput}><span>/blog/</span><input aria-label="URL slug" value={fields.slug} disabled={!!post.firstPublishedAt} maxLength={100} onChange={event => { manualSlug.current = true; update({ slug: event.target.value }); }} /></div></label>
+            {post.firstPublishedAt && <p className={styles.muted}>The URL stays fixed to preserve existing links.</p>}
+            <label>Excerpt<textarea placeholder="A short introduction for the blog listing…" maxLength={500} value={fields.excerpt} onChange={event => update({ excerpt: event.target.value })} rows={3} /></label><div className={styles.fieldHint}><span>A short summary for the article listing.</span><span>{fields.excerpt.length}/500</span></div>
+          </section>
+          <section className={styles.card} aria-label="Post editor"><div className={styles.cardHeading}><span className={styles.sectionIcon}><IconAlignLeft size={19} stroke={1.5} /></span><div><h2>Article content</h2><p>Make the story yours.</p></div></div><RichEditor content={fields.body} onChange={body => update({ body })} /></section>
+          <section className={styles.card} aria-label="Cover image"><div className={styles.cardHeading}><span className={styles.sectionIcon}><IconPhoto size={19} stroke={1.5} /></span><div><h2>Cover image</h2><p>The first impression of your article.</p></div></div>
+            {cover && <>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className={styles.cover} src={cover} alt={fields.coverAlt} />
+              <button className={styles.removeCover} onClick={() => { update({ coverId: null, coverAlt: "" }); setCover(null); }}>Remove cover</button>
+            </>}
+            <label className={styles.upload}><IconPhoto size={23} stroke={1.3} /><strong>{uploading ? "Uploading…" : cover ? "Replace cover image" : "Choose a cover image"}</strong><span>JPEG, PNG, WebP or GIF · Up to 5 MB</span><input disabled={uploading} type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={event => { void upload(event.target.files?.[0]); event.target.value = ""; }} /></label>
+            {cover && <label>Image description<input value={fields.coverAlt} maxLength={300} onChange={event => update({ coverAlt: event.target.value })} placeholder="Describe the image for readers" /></label>}
+          </section>
+        </>}
+        </div>
+        <aside className={styles.settings} aria-label="Post settings">
+          <section className={styles.sideCard} inert={busy}><h2><IconCalendar size={17} stroke={1.5} />Publishing</h2>
+            <label>Author<input value={fields.author} maxLength={120} onChange={event => update({ author: event.target.value })} /></label>
+            <label>Category<input value={fields.category} placeholder="e.g. Business tips" maxLength={80} onChange={event => update({ category: event.target.value })} /></label>
+            <div className={styles.date}><span>FIRST PUBLISHED</span><p>{post.firstPublishedAt ? new Date(post.firstPublishedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Accra" }) : "Not published yet"}<IconCalendar size={15} /></p></div>
+            <p className={styles.muted}>New articles appear first on the blog.</p>
+          </section>
+          <section className={`${styles.sideCard} ${styles.actionCard}`} aria-label="Article actions">
+            <button className={styles.primary} disabled={busy || uploading || conflict} onClick={() => void publish("publish")}><IconSend2 size={17} />{busy ? "Updating…" : post.published ? "Publish changes" : "Publish article"}</button>
+            <button onClick={() => setPreview(!preview)}><IconEye size={17} />{preview ? "Back to editor" : "Preview article"}</button>
+            <button disabled={saving || busy || conflict || !dirty} onClick={() => void save().catch(() => {})}><IconDeviceFloppy size={17} />Save draft</button>
+            <p className={styles.saveState} role="status"><span className={dirty ? styles.unsavedDot : styles.savedDot} />{saving ? "Saving…" : dirty ? "Unsaved changes" : "All changes saved"}{post.published && (post.unpublishedChanges || dirty) ? " · Unpublished changes" : ""}</p>
+            {post.published && <div className={styles.publication}><a href={`/blog/${post.slug}`} target="_blank" rel="noopener noreferrer">View live article ↗</a><button disabled={busy} onClick={() => setUnpublishOpen(true)}>Unpublish article</button>{unpublishOpen && <div><p>This removes the article from the public blog. Your draft will be kept.</p><button disabled={busy} onClick={() => void publish("unpublish")}>Confirm unpublish</button><button disabled={busy} onClick={() => setUnpublishOpen(false)}>Cancel</button></div>}</div>}
+          </section>
+          <section className={styles.sideCard} inert={busy}><h2><IconSearch size={17} stroke={1.5} />Search appearance</h2><label>SEO title<input value={fields.seoTitle} maxLength={180} placeholder={fields.title || "Uses the article title"} onChange={event => update({ seoTitle: event.target.value })} /></label><label>SEO description<textarea value={fields.seoDescription} maxLength={500} placeholder="Uses the excerpt when empty" rows={4} onChange={event => update({ seoDescription: event.target.value })} /></label><p className={styles.muted}>Help readers find your article in search.</p></section>
+        </aside>
+      </div>
+    </div>
   </main>;
 }
