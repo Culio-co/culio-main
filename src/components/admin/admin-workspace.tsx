@@ -106,6 +106,7 @@ export function AdminWorkspace({ initialModule = null }: { initialModule?: Modul
         <button className={styles.brand} onClick={() => selectModule(null)} aria-label="Culio Admin home">
           <Image src="/assets/culio-logo-icon.svg" alt="Culio" width={56} height={56} priority />
         </button>
+        {module === "customers" && <h1>Customers</h1>}
       </header>
 
       <div className={`${styles.content} ${module ? styles.contentOpen : ""} ${module === "customers" ? styles.contentWide : ""}`}>
@@ -119,10 +120,10 @@ export function AdminWorkspace({ initialModule = null }: { initialModule?: Modul
         </nav>}
 
         {module && <section className={styles.panel} aria-label={module === "blog" ? "Blog CMS" : "Customers"}>
-          <div className={styles.panelHeader}>
-            <div><h1>{module === "blog" ? "Blog CMS" : "Customers"}</h1>{module === "blog" && <p>A place for your next idea.</p>}</div>
-            {module === "blog" && <button className={styles.primaryButton} onClick={() => openDraft()}><IconPlus size={17} aria-hidden="true" />New draft</button>}
-          </div>
+          {module === "blog" && <div className={styles.panelHeader}>
+            <div><h1>Blog CMS</h1><p>A place for your next idea.</p></div>
+            <button className={styles.primaryButton} onClick={() => openDraft()}><IconPlus size={17} aria-hidden="true" />New draft</button>
+          </div>}
           {module === "customers" ? <Customers /> : drafts.length > 0 ? <>
             <label className={styles.search}><IconSearch size={18} aria-hidden="true" /><input aria-label="Search drafts" placeholder="Search drafts…" value={query} onChange={event => setQuery(event.target.value)} /></label>
             <div className={styles.draftList}>{filtered.map(draft => <button key={draft.id} className={styles.draftRow} onClick={() => openDraft(draft)}><IconFileText size={19} aria-hidden="true" /><span>{draft.title}</span><span className={styles.draftStatus}>Draft</span></button>)}{filtered.length === 0 && <p className={styles.emptySearch}>No drafts match your search.</p>}</div>
