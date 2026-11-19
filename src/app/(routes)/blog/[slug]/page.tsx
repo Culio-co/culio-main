@@ -24,7 +24,7 @@ export default async function BlogArticlePage({ params }: { params: Promise<{ sl
     mainEntityOfPage: `https://culio.co/blog/${post.slug}`, ...(post.coverUrl ? { image: post.coverUrl } : {}) };
   return <div className="mx-auto max-w-4xl px-6 py-12 md:px-10">
     <Link href="/blog" className="text-sm text-muted-foreground hover:text-primary">The Culio Blog</Link>
-    <Article fields={post} coverUrl={post.coverUrl} date={post.publishedAt} />
+    <Article fields={post} coverUrl={post.coverUrl} authorImageUrl={post.authorImageUrl} date={post.publishedAt} />
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
   </div>;
 }

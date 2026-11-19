@@ -31,7 +31,10 @@ export default async function BlogPage({ searchParams }: { searchParams: Promise
                     <div className={styles.cardBody}>
                       <p className={styles.category}>{post.category || "Culio"}</p>
                       <h2>{post.title}</h2><p className={styles.excerpt}>{post.excerpt}</p>
-                      <p className={styles.meta}>{post.author} · {new Date(post.publishedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Accra" })}</p>
+                      <div className={styles.meta}>
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        {post.authorImageUrl && <img className={styles.authorAvatar} src={post.authorImageUrl} alt="" width={28} height={28} loading="lazy" />}
+                        <span>{post.author} · {new Date(post.publishedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Accra" })}</span></div>
                     </div>
                 </Link>)}</div>
                 {!posts.isDone && <Link className={styles.older} href={`/blog?cursor=${encodeURIComponent(posts.continueCursor)}`}>Older posts</Link>}

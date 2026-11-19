@@ -20,3 +20,7 @@
 .prose hr { border: 0; border-top: 1px solid #dfe2d8; margin: 2em 0; }
 .prose figure { margin: 2em 0; }
 .prose img { max-width: 100%; height: auto; border-radius: 10px; }
+
+.byline { display: flex; align-items: center; gap: 12px; opacity: 1; }
+.byline > span { opacity: .65; }
+.avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; flex-shrink: 0; }

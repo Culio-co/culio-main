@@ -25,14 +25,15 @@ function summary(post: Doc<"blogPosts">): BlogSummary {
     published: post.published, unpublishedChanges: post.published && post.version !== post.publishedVersion,
     version: post.version, updatedAt: post.updatedAt, firstPublishedAt: post.firstPublishedAt ?? null };
 }
-async function coverUrl(ctx: QueryCtx | MutationCtx, id: string | null) {
+async function coverUrl(ctx: QueryCtx | MutationCtx, id: string | null | undefined) {
   const normalized = id ? ctx.db.system.normalizeId("_storage", id) : null;
   return normalized ? await ctx.storage.getUrl(normalized) : null;
 }
 async function checkAssets(ctx: QueryCtx | MutationCtx, fields: BlogFields) {
-  if (fields.coverId) {
-    const id = ctx.db.system.normalizeId("_storage", fields.coverId);
-    if (!id || !await ctx.db.query("blogAssets").withIndex("by_storage", q => q.eq("storageId", id)).unique() || !await ctx.storage.getUrl(id)) blogError("Upload a valid cover image.");
+  for (const imageId of [fields.coverId, fields.authorImageId]) {
+    if (!imageId) continue;
+    const id = ctx.db.system.normalizeId("_storage", imageId);
+    if (!id || !await ctx.db.query("blogAssets").withIndex("by_storage", q => q.eq("storageId", id)).unique() || !await ctx.storage.getUrl(id)) blogError("Upload a valid blog image.");
   }
   for (const url of new Set(bodyImages(fields.body))) {
     const asset = await ctx.db.query("blogAssets").withIndex("by_url", q => q.eq("url", url)).unique();
@@ -54,7 +55,7 @@ export const get = query({
   args: { id: v.string() },
   handler: async (ctx, { id }): Promise<AdminPost> => {
     await requireAdmin(ctx); const post = await findPost(ctx, id);
-    return { ...summary(post), draft: post.draft, coverUrl: await coverUrl(ctx, post.draft.coverId) };
+    return { ...summary(post), draft: post.draft, authorImageUrl: await coverUrl(ctx, post.draft.authorImageId), coverUrl: await coverUrl(ctx, post.draft.coverId) };
   },
 });
 export const countPage = query({
@@ -153,7 +154,7 @@ export const publishedList = query({
       const snapshot = post.publishedSnapshot!;
       const { body: _body, ...fields } = snapshot;
       void _body;
-      return { ...fields, coverUrl: await coverUrl(ctx, snapshot.coverId), publishedAt: post.firstPublishedAt!, updatedAt: post.publishedAt! };
+      return { ...fields, authorImageUrl: await coverUrl(ctx, snapshot.authorImageId), coverUrl: await coverUrl(ctx, snapshot.coverId), publishedAt: post.firstPublishedAt!, updatedAt: post.publishedAt! };
     }));
     return { page, isDone: result.isDone, continueCursor: result.continueCursor };
   },
@@ -163,7 +164,7 @@ export const publishedPost = query({
   handler: async (ctx, { slug }): Promise<PublicPost | null> => {
     const post = await ctx.db.query("blogPosts").withIndex("by_slug", q => q.eq("slug", slug)).unique();
     if (!post?.published || !post.publishedSnapshot) return null;
-    return { ...post.publishedSnapshot, coverUrl: await coverUrl(ctx, post.publishedSnapshot.coverId), publishedAt: post.firstPublishedAt!, updatedAt: post.publishedAt! };
+    return { ...post.publishedSnapshot, authorImageUrl: await coverUrl(ctx, post.publishedSnapshot.authorImageId), coverUrl: await coverUrl(ctx, post.publishedSnapshot.coverId), publishedAt: post.firstPublishedAt!, updatedAt: post.publishedAt! };
   },
 });
 export const publishedUrls = query({

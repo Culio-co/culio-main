@@ -1,12 +1,12 @@
 import { ConvexError, v } from "convex/values";
 
 export type RichNode = { type: string; text?: string; attrs?: Record<string, string | number | null>; marks?: { type: string; attrs?: Record<string, string | null> }[]; content?: RichNode[] };
-export type BlogFields = { title: string; slug: string; excerpt: string; author: string; category: string; body: RichNode; coverId: string | null; coverAlt: string; seoTitle: string; seoDescription: string };
+export type BlogFields = { title: string; slug: string; excerpt: string; author: string; authorImageId?: string | null; category: string; body: RichNode; coverId: string | null; coverAlt: string; seoTitle: string; seoDescription: string };
 export type BlogSummary = { id: string; title: string; slug: string; category: string; author: string; published: boolean; unpublishedChanges: boolean; version: number; updatedAt: number; firstPublishedAt: number | null };
-export type AdminPost = BlogSummary & { draft: BlogFields; coverUrl: string | null };
-export type PublicPost = BlogFields & { coverUrl: string | null; publishedAt: number; updatedAt: number };
+export type AdminPost = BlogSummary & { draft: BlogFields; authorImageUrl: string | null; coverUrl: string | null };
+export type PublicPost = BlogFields & { authorImageUrl: string | null; coverUrl: string | null; publishedAt: number; updatedAt: number };
 
-export const blogFields = v.object({ title: v.string(), slug: v.string(), excerpt: v.string(), author: v.string(), category: v.string(), body: v.any(), coverId: v.union(v.string(), v.null()), coverAlt: v.string(), seoTitle: v.string(), seoDescription: v.string() });
+export const blogFields = v.object({ title: v.string(), slug: v.string(), excerpt: v.string(), author: v.string(), authorImageId: v.optional(v.union(v.string(), v.null())), category: v.string(), body: v.any(), coverId: v.union(v.string(), v.null()), coverAlt: v.string(), seoTitle: v.string(), seoDescription: v.string() });
 export const emptyBody: RichNode = { type: "doc", content: [{ type: "paragraph" }] };
 export function blogError(message: string, code = "VALIDATION"): never { throw new ConvexError({ code, message }); }
 export function slugify(value: string) { return value.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 100).replace(/-$/, ""); }

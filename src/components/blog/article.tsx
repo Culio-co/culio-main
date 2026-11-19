@@ -33,12 +33,15 @@ export function RichContent({ node }: { node: RichNode }): ReactNode {
   }
 }
 
-export function Article({ fields, coverUrl, date }: { fields: BlogFields; coverUrl: string | null; date?: number }) {
+export function Article({ fields, coverUrl, authorImageUrl, date }: { fields: BlogFields; coverUrl: string | null; authorImageUrl?: string | null; date?: number }) {
   return <article className={styles.article}>
     {fields.category && <p className={styles.category}>{fields.category}</p>}
     <h1>{fields.title || "Untitled post"}</h1>
     {fields.excerpt && <p className={styles.excerpt}>{fields.excerpt}</p>}
-    <p className={styles.byline}>{fields.author}{date ? <> · <time dateTime={new Date(date).toISOString()}>{new Date(date).toLocaleDateString("en-GB", { year: "numeric", month: "long", day: "numeric", timeZone: "Africa/Accra" })}</time></> : null}</p>
+    <div className={styles.byline}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {authorImageUrl && <img className={styles.avatar} src={authorImageUrl} alt={fields.author} width={40} height={40} />}
+      <span>{fields.author}{date ? <> · <time dateTime={new Date(date).toISOString()}>{new Date(date).toLocaleDateString("en-GB", { year: "numeric", month: "long", day: "numeric", timeZone: "Africa/Accra" })}</time></> : null}</span></div>
     {/* eslint-disable-next-line @next/next/no-img-element */}
     {coverUrl && <img className={styles.cover} src={coverUrl} alt={fields.coverAlt} />}
     <div className={styles.prose}><RichContent node={fields.body} /></div>

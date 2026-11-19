@@ -13,6 +13,7 @@ function slugify(value: string) { return value.normalize("NFKD").replace(/[\u030
 export function PostEditor({ id }: { id: string }) {
   const [post, setPost] = useState<AdminPost | null>(null);
   const [fields, setFields] = useState<BlogFields | null>(null);
+  const [authorImage, setAuthorImage] = useState<string | null>(null);
   const [cover, setCover] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -32,7 +33,7 @@ export function PostEditor({ id }: { id: string }) {
   useEffect(() => {
     const controller = new AbortController();
     void blogRequest<AdminPost>(`/api/admin/blog/${id}`, { signal: controller.signal }).then(result => {
-      setPost(result); setFields(result.draft); current.current = result.draft; setCover(result.coverUrl);
+      setPost(result); setFields(result.draft); current.current = result.draft; setCover(result.coverUrl); setAuthorImage(result.authorImageUrl);
       version.current = result.version; fingerprint.current = JSON.stringify(result.draft); setSaved(fingerprint.current);
       manualSlug.current = !result.draft.slug.startsWith("draft-");
     }).catch(failure => { if (!controller.signal.aborted) setError(failure.message); });
@@ -82,9 +83,9 @@ export function PostEditor({ id }: { id: string }) {
     } catch (failure) { if (failure instanceof BlogRequestError && failure.code === "CONFLICT") { blocked.current = true; setConflict(true); } setError(failure instanceof Error ? failure.message : "Couldn't update publication."); }
     finally { setBusy(false); }
   }
-  async function upload(file?: File) {
+  async function upload(file?: File, author = false) {
     if (!file) return; setUploading(true); setError("");
-    try { const asset = await uploadBlogImage(file); update({ coverId: asset.storageId }); setCover(asset.url); }
+    try { const asset = await uploadBlogImage(file); if (author) { update({ authorImageId: asset.storageId }); setAuthorImage(asset.url); } else { update({ coverId: asset.storageId }); setCover(asset.url); } }
     catch (failure) { setError(failure instanceof Error ? failure.message : "Upload failed."); }
     finally { setUploading(false); }
   }
@@ -97,7 +98,7 @@ export function PostEditor({ id }: { id: string }) {
       {error && <div className={styles.error} role="alert">{error}{conflict && <p>Your edits are still here. Copy them before refreshing this page.</p>}</div>}
       <div className={styles.layout}>
         <div className={styles.mainColumn} inert={busy}>
-        {preview ? <section className={styles.preview}><p className={styles.previewNote}>Draft preview · Not published</p><Article fields={fields} coverUrl={cover} /></section> : <>
+        {preview ? <section className={styles.preview}><p className={styles.previewNote}>Draft preview · Not published</p><Article fields={fields} coverUrl={cover} authorImageUrl={authorImage} /></section> : <>
           <section className={styles.card} aria-label="Article details">
             <div className={styles.cardHeading}><span className={styles.sectionIcon}><IconArticle size={19} stroke={1.5} /></span><div><h2>Article details</h2><p>The headline and summary readers will see.</p></div></div>
             <label>Title<input className={styles.title} placeholder="Give your story a title" maxLength={180} value={fields.title} onChange={event => { const title = event.target.value; update({ title, ...(!manualSlug.current && !post.firstPublishedAt && slugify(title) ? { slug: slugify(title) } : {}) }); }} /></label>
@@ -119,6 +120,13 @@ export function PostEditor({ id }: { id: string }) {
         </div>
         <aside className={styles.settings} aria-label="Post settings">
           <section className={styles.sideCard} inert={busy}><h2><IconCalendar size={17} stroke={1.5} />Publishing</h2>
+            <div className={styles.authorPhotoRow}>
+              {authorImage ? <>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={authorImage} alt={fields.author || "Author"} width={48} height={48} />
+              </> : <span className={styles.authorInitial}>{fields.author.trim().charAt(0) || "A"}</span>}
+              <div><label className={styles.authorPhotoUpload}>{uploading ? "Uploading…" : authorImage ? "Change author photo" : "Add author photo"}<input aria-label="Upload author photo" type="file" disabled={uploading} accept="image/png,image/jpeg,image/webp,image/gif" onChange={event => { void upload(event.target.files?.[0], true); event.target.value = ""; }} /></label>{authorImage && <button className={styles.removeAuthorPhoto} onClick={() => { update({ authorImageId: null }); setAuthorImage(null); }}>Remove photo</button>}</div>
+            </div>
             <label>Author<input value={fields.author} maxLength={120} onChange={event => update({ author: event.target.value })} /></label>
             <label>Category<input value={fields.category} placeholder="e.g. Business tips" maxLength={80} onChange={event => update({ category: event.target.value })} /></label>
             <div className={styles.date}><span>FIRST PUBLISHED</span><p>{post.firstPublishedAt ? new Date(post.firstPublishedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Accra" }) : "Not published yet"}<IconCalendar size={15} /></p></div>

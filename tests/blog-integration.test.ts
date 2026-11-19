@@ -92,13 +92,20 @@ test("uploaded image metadata and accessible descriptions are enforced", async (
   const { t, admin, id } = await setup();
   const bad = await t.run(ctx => ctx.storage.store(new Blob(["not an image"], { type: "text/html" })));
   await expect(admin.mutation(api.blog.registerImage, { storageId: bad })).rejects.toThrow(/JPEG/);
+  await expect(admin.mutation(api.blog.save, { id, expectedVersion: 1, fields: { ...fields, authorImageId: bad } })).rejects.toThrow(/valid blog image/);
   const storageId = await t.run(ctx => ctx.storage.store(new Blob([new Uint8Array([137,80,78,71])], { type: "image/png" })));
   const asset = await admin.mutation(api.blog.registerImage, { storageId });
   const saved = await admin.mutation(api.blog.save, { id, expectedVersion: 1, fields: { ...fields, coverId: asset.storageId } });
   await expect(admin.mutation(api.blog.publish, { id, expectedVersion: saved.version })).rejects.toThrow(/cover image/);
-  const withAlt = await admin.mutation(api.blog.save, { id, expectedVersion: saved.version, fields: { ...fields, coverId: asset.storageId, coverAlt: "A useful illustration" } });
-  await admin.mutation(api.blog.publish, { id, expectedVersion: withAlt.version });
-  expect((await t.query(api.blog.publishedPost, { slug: fields.slug }))?.coverUrl).toBe(asset.url);
+  const withAlt = await admin.mutation(api.blog.save, { id, expectedVersion: saved.version, fields: { ...fields, coverId: asset.storageId, coverAlt: "A useful illustration", authorImageId: asset.storageId } });
+  const published = await admin.mutation(api.blog.publish, { id, expectedVersion: withAlt.version });
+  const live = await t.query(api.blog.publishedPost, { slug: fields.slug });
+  expect(live?.coverUrl).toBe(asset.url);
+  expect(live?.authorImageUrl).toBe(asset.url);
+  const changed = await admin.mutation(api.blog.save, { id, expectedVersion: published.version, fields });
+  expect((await t.query(api.blog.publishedPost, { slug: fields.slug }))?.authorImageUrl).toBe(asset.url);
+  await admin.mutation(api.blog.publish, { id, expectedVersion: changed.version });
+  expect((await t.query(api.blog.publishedPost, { slug: fields.slug }))?.authorImageUrl).toBeNull();
 });
 
 test("browser draft import is private and safe to retry", async () => {
