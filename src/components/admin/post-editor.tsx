@@ -8,7 +8,7 @@ import { BlogRequestError, blogRequest, uploadBlogImage } from "./blog-client";
 import { RichEditor } from "./rich-editor";
 import { BlogHeader } from "./blog-header";
 import { PostEditorLoading } from "./post-editor-loading";
-import { IconArticle, IconAlignLeft, IconPhoto, IconCalendar, IconSend2, IconEye, IconDeviceFloppy, IconSparkles } from "@tabler/icons-react";
+import { IconArticle, IconAlignLeft, IconPhoto, IconCalendar, IconSend2, IconEye, IconDeviceFloppy, IconSparkles, IconCheck, IconExternalLink } from "@tabler/icons-react";
 import styles from "./post-editor.module.css";
 
 function slugify(value: string) { return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 100); }
@@ -27,6 +27,12 @@ export function PostEditor({ id }: { id: string }) {
   const [saved, setSaved] = useState("");
   const [conflict, setConflict] = useState(false);
   const [unpublishOpen, setUnpublishOpen] = useState(false);
+  const publishDialog = useRef<HTMLDialogElement>(null);
+  const [publishedArticle, setPublishedArticle] = useState<{ slug: string; title: string; updated: boolean } | null>(null);
+  useEffect(() => {
+    const dialog = publishDialog.current;
+    if (publishedArticle && dialog && !dialog.open) dialog.showModal();
+  }, [publishedArticle]);
   const current = useRef<BlogFields | null>(null);
   const version = useRef(1);
   const fingerprint = useRef("");
@@ -96,6 +102,10 @@ export function PostEditor({ id }: { id: string }) {
       await save();
       const result = await blogRequest<{ version: number }>(`/api/admin/blog/${id}`, { method: "POST", body: JSON.stringify({ action, expectedVersion: version.current }) });
       version.current = result.version;
+      if (action === "publish" && current.current) {
+        const { slug, title } = current.current;
+        setPublishedArticle({ slug, title, updated: post?.published ?? false });
+      }
       setPost(previous => previous ? { ...previous, version: result.version, slug: current.current!.slug, published: action === "publish", unpublishedChanges: false, firstPublishedAt: action === "publish" ? previous.firstPublishedAt ?? Date.now() : previous.firstPublishedAt } : previous);
       setUnpublishOpen(false);
     } catch (failure) { if (failure instanceof BlogRequestError && failure.code === "CONFLICT") { blocked.current = true; setConflict(true); } setError(failure instanceof Error ? failure.message : "Couldn't update publication."); }
@@ -162,5 +172,16 @@ export function PostEditor({ id }: { id: string }) {
         </aside>
       </div>
     </div>
+    <dialog ref={publishDialog} className={styles.publishDialog} aria-labelledby="publish-success-title" aria-describedby="publish-success-description" onClose={() => setPublishedArticle(null)}>
+      {publishedArticle && <>
+        <span className={styles.publishCheck}><IconCheck size={25} aria-hidden="true" /></span>
+        <h2 id="publish-success-title">{publishedArticle.updated ? "Changes published" : "Article published"}</h2>
+        <p id="publish-success-description">“{publishedArticle.title}” is live on the Culio blog.</p>
+        <div className={styles.publishDialogActions}>
+          <form method="dialog"><button>Done</button></form>
+          <a href={`/blog/${encodeURIComponent(publishedArticle.slug)}`} target="_blank" rel="noopener noreferrer">View live article <IconExternalLink size={15} aria-hidden="true" /></a>
+        </div>
+      </>}
+    </dialog>
   </main>;
 }
