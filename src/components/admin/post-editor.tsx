@@ -111,9 +111,9 @@ export function PostEditor({ id }: { id: string }) {
     } catch (failure) { if (failure instanceof BlogRequestError && failure.code === "CONFLICT") { blocked.current = true; setConflict(true); } setError(failure instanceof Error ? failure.message : "Couldn't update publication."); }
     finally { setBusy(false); }
   }
-  async function upload(file?: File, author = false) {
+  async function upload(file?: File) {
     if (!file) return; setUploading(true); setError("");
-    try { const asset = await uploadBlogImage(file); if (author) { update({ authorImageId: asset.storageId }); setAuthorImage(asset.url); } else { update({ coverId: asset.storageId }); setCover(asset.url); } }
+    try { const asset = await uploadBlogImage(file); update({ coverId: asset.storageId }); setCover(asset.url); }
     catch (failure) { setError(failure instanceof Error ? failure.message : "Upload failed."); }
     finally { setUploading(false); }
   }
@@ -155,9 +155,8 @@ export function PostEditor({ id }: { id: string }) {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={authorImage} alt={fields.author || "Author"} width={48} height={48} />
               </> : <span className={styles.authorInitial}>{fields.author.trim().charAt(0) || "A"}</span>}
-              <div><label className={styles.authorPhotoUpload}>{uploading ? "Uploading…" : authorImage ? "Change author photo" : "Add author photo"}<input aria-label="Upload author photo" type="file" disabled={uploading} accept="image/png,image/jpeg,image/webp,image/gif" onChange={event => { void upload(event.target.files?.[0], true); event.target.value = ""; }} /></label>{authorImage && <button className={styles.removeAuthorPhoto} onClick={() => { update({ authorImageId: null }); setAuthorImage(null); }}>Remove photo</button>}</div>
+              <div><span className={styles.authorLabel}>Author</span><strong>{fields.author}</strong></div>
             </div>
-            <label>Author<input value={fields.author} maxLength={120} onChange={event => update({ author: event.target.value })} /></label>
             <label>Category<input value={fields.category} placeholder="e.g. Business tips" maxLength={80} onChange={event => update({ category: event.target.value })} /></label>
             <div className={styles.date}><span>FIRST PUBLISHED</span><p>{post.firstPublishedAt ? new Date(post.firstPublishedAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Accra" }) : "Not published yet"}<IconCalendar size={15} /></p></div>
             <p className={styles.muted}>New articles appear first on the blog.</p>

@@ -29,6 +29,18 @@ async function coverUrl(ctx: QueryCtx | MutationCtx, id: string | null | undefin
   const normalized = id ? ctx.db.system.normalizeId("_storage", id) : null;
   return normalized ? await ctx.storage.getUrl(normalized) : null;
 }
+function googleByline(user: { name: string; image?: string | null }) {
+  const image = user.image ? URL.parse(user.image) : null;
+  return {
+    author: user.name.trim().slice(0, 120) || "Culio",
+    authorProfileImage: image?.protocol === "https:" && image.hostname.endsWith(".googleusercontent.com") ? image.href : null,
+  };
+}
+
+async function authorPhoto(ctx: QueryCtx, fields: BlogFields) {
+  return fields.authorProfileImage ?? await coverUrl(ctx, fields.authorImageId);
+}
+
 async function checkAssets(ctx: QueryCtx | MutationCtx, fields: BlogFields) {
   for (const imageId of [fields.coverId, fields.authorImageId]) {
     if (!imageId) continue;
@@ -63,7 +75,7 @@ export const get = query({
   args: { id: v.string() },
   handler: async (ctx, { id }): Promise<AdminPost> => {
     await requireAdmin(ctx); const post = await findPost(ctx, id);
-    return { ...summary(post), draft: post.draft, authorImageUrl: await coverUrl(ctx, post.draft.authorImageId), coverUrl: await coverUrl(ctx, post.draft.coverId) };
+    return { ...summary(post), draft: post.draft, authorImageUrl: await authorPhoto(ctx, post.draft), coverUrl: await coverUrl(ctx, post.draft.coverId) };
   },
 });
 export const countPage = query({
@@ -91,7 +103,7 @@ export const create = mutation({
   args: { title: v.optional(v.string()) },
   handler: async (ctx, { title }): Promise<{ id: string }> => {
     const user = await requireAdmin(ctx); const now = Date.now();
-    const draft: BlogFields = { title: (title ?? "").slice(0, 180), slug: "", excerpt: "", author: user.name || "Culio", category: "", body: emptyBody, coverId: null, coverAlt: "", seoTitle: "", seoDescription: "" };
+    const draft: BlogFields = { title: (title ?? "").slice(0, 180), slug: "", excerpt: "", ...googleByline(user), category: "", body: emptyBody, coverId: null, coverAlt: "", seoTitle: "", seoDescription: "" };
     const id = await ctx.db.insert("blogPosts", { slug: "", draft, published: false, version: 1, createdAt: now, updatedAt: now, createdBy: user._id, updatedBy: user._id });
     const slug = `draft-${slugify(id)}`;
     await ctx.db.patch(id, { slug, draft: { ...draft, slug } });
@@ -107,7 +119,7 @@ export const importDraft = mutation({
     const existing = await ctx.db.query("blogPosts").withIndex("by_legacy", q => q.eq("legacyKey", legacyKey)).unique();
     if (existing) return { id: existing._id };
     const now = Date.now();
-    const draft: BlogFields = { title: args.title, slug: "imported-draft", excerpt: "", author: user.name || "Culio", category: "", body: { type: "doc", content: args.body.split(/\n\n+/).map(text => ({ type: "paragraph", ...(text ? { content: [{ type: "text", text }] } : {}) })) }, coverId: null, coverAlt: "", seoTitle: "", seoDescription: "" };
+    const draft: BlogFields = { title: args.title, slug: "imported-draft", excerpt: "", ...googleByline(user), category: "", body: { type: "doc", content: args.body.split(/\n\n+/).map(text => ({ type: "paragraph", ...(text ? { content: [{ type: "text", text }] } : {}) })) }, coverId: null, coverAlt: "", seoTitle: "", seoDescription: "" };
     const normalized = validateFields(draft);
     const id = await ctx.db.insert("blogPosts", { slug: "", draft: normalized, published: false, version: 1, createdAt: now, updatedAt: now, createdBy: user._id, updatedBy: user._id, legacyKey });
     const slug = `${slugify(args.title).slice(0, 55) || "draft"}-${slugify(id)}`;
@@ -119,7 +131,12 @@ export const save = mutation({
   args: { id: v.string(), expectedVersion: v.number(), fields: blogFields },
   handler: async (ctx, { id, expectedVersion, fields }): Promise<{ version: number; updatedAt: number }> => {
     const user = await requireAdmin(ctx); const post = await findPost(ctx, id); checkVersion(post, expectedVersion);
-    const draft = validateFields(fields);
+    const draft = validateFields({
+      ...fields,
+      author: post.draft.author,
+      authorImageId: post.draft.authorImageId ?? null,
+      authorProfileImage: post.draft.authorProfileImage ?? null,
+    });
     if (post.firstPublishedAt !== undefined && draft.slug !== post.slug) blogError("The URL is locked after the first publication to preserve existing links.");
     const duplicate = await ctx.db.query("blogPosts").withIndex("by_slug", q => q.eq("slug", draft.slug)).unique();
     if (duplicate && duplicate._id !== post._id) blogError("Another post already uses this URL.");
@@ -175,7 +192,7 @@ export const publishedList = query({
       const snapshot = post.publishedSnapshot!;
       const { body: _body, ...fields } = snapshot;
       void _body;
-      return { ...fields, authorImageUrl: await coverUrl(ctx, snapshot.authorImageId), coverUrl: await coverUrl(ctx, snapshot.coverId), publishedAt: post.firstPublishedAt!, updatedAt: post.publishedAt! };
+      return { ...fields, authorImageUrl: await authorPhoto(ctx, snapshot), coverUrl: await coverUrl(ctx, snapshot.coverId), publishedAt: post.firstPublishedAt!, updatedAt: post.publishedAt! };
     }));
     return { page, isDone: result.isDone, continueCursor: result.continueCursor };
   },
@@ -185,7 +202,7 @@ export const publishedPost = query({
   handler: async (ctx, { slug }): Promise<PublicPost | null> => {
     const post = await ctx.db.query("blogPosts").withIndex("by_slug", q => q.eq("slug", slug)).unique();
     if (!post?.published || !post.publishedSnapshot) return null;
-    return { ...post.publishedSnapshot, authorImageUrl: await coverUrl(ctx, post.publishedSnapshot.authorImageId), coverUrl: await coverUrl(ctx, post.publishedSnapshot.coverId), publishedAt: post.firstPublishedAt!, updatedAt: post.publishedAt! };
+    return { ...post.publishedSnapshot, authorImageUrl: await authorPhoto(ctx, post.publishedSnapshot), coverUrl: await coverUrl(ctx, post.publishedSnapshot.coverId), publishedAt: post.firstPublishedAt!, updatedAt: post.publishedAt! };
   },
 });
 export const publishedUrls = query({

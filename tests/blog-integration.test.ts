@@ -14,7 +14,7 @@ const fields: BlogFields = { title: "A useful story", slug: "a-useful-story", ex
 async function setup() {
   const t = convexTest(schema, modules); t.registerComponent("betterAuth", authSchema, authModules);
   async function user(email: string, verified = true) {
-    const record = await t.mutation(components.betterAuth.adapter.create, { input: { model: "user", data: { name: "Editor", email, emailVerified: verified, createdAt: Date.now(), updatedAt: Date.now() } } });
+    const record = await t.mutation(components.betterAuth.adapter.create, { input: { model: "user", data: { name: "Editor", image: "https://lh3.googleusercontent.com/editor-photo", email, emailVerified: verified, createdAt: Date.now(), updatedAt: Date.now() } } });
     const session = await t.mutation(components.betterAuth.adapter.create, { input: { model: "session", data: { userId: record._id, token: email, expiresAt: Date.now() + 60000, createdAt: Date.now(), updatedAt: Date.now() } } });
     return t.withIdentity({ subject: record._id, sessionId: session._id });
   }
@@ -89,11 +89,10 @@ test("publishing validates content and rejects unsafe links and unregistered ima
   await expect(admin.mutation(api.blog.publish, { id, expectedVersion: saved.version })).rejects.toThrow(/excerpt/);
 });
 
-test("uploaded image metadata and accessible descriptions are enforced", async () => {
+test("cover descriptions are enforced and draft writes cannot override the Google byline", async () => {
   const { t, admin, id } = await setup();
   const bad = await t.run(ctx => ctx.storage.store(new Blob(["not an image"], { type: "text/html" })));
   await expect(admin.mutation(api.blog.registerImage, { storageId: bad })).rejects.toThrow(/JPEG/);
-  await expect(admin.mutation(api.blog.save, { id, expectedVersion: 1, fields: { ...fields, authorImageId: bad } })).rejects.toThrow(/valid blog image/);
   const storageId = await t.run(ctx => ctx.storage.store(new Blob([new Uint8Array([137,80,78,71])], { type: "image/png" })));
   const asset = await admin.mutation(api.blog.registerImage, { storageId });
   const saved = await admin.mutation(api.blog.save, { id, expectedVersion: 1, fields: { ...fields, coverId: asset.storageId } });
@@ -102,11 +101,12 @@ test("uploaded image metadata and accessible descriptions are enforced", async (
   const published = await admin.mutation(api.blog.publish, { id, expectedVersion: withAlt.version });
   const live = await t.query(api.blog.publishedPost, { slug: fields.slug });
   expect(live?.coverUrl).toBe(asset.url);
-  expect(live?.authorImageUrl).toBe(asset.url);
+  expect(live?.author).toBe("Editor");
+  expect(live?.authorImageUrl).toBe("https://lh3.googleusercontent.com/editor-photo");
   const changed = await admin.mutation(api.blog.save, { id, expectedVersion: published.version, fields });
-  expect((await t.query(api.blog.publishedPost, { slug: fields.slug }))?.authorImageUrl).toBe(asset.url);
+  expect((await t.query(api.blog.publishedPost, { slug: fields.slug }))?.authorImageUrl).toBe("https://lh3.googleusercontent.com/editor-photo");
   await admin.mutation(api.blog.publish, { id, expectedVersion: changed.version });
-  expect((await t.query(api.blog.publishedPost, { slug: fields.slug }))?.authorImageUrl).toBeNull();
+  expect((await t.query(api.blog.publishedPost, { slug: fields.slug }))?.authorImageUrl).toBe("https://lh3.googleusercontent.com/editor-photo");
 });
 
 test("browser draft import is private and safe to retry", async () => {
