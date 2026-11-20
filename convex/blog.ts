@@ -122,7 +122,7 @@ export const importDraft = mutation({
     const draft: BlogFields = { title: args.title, slug: "imported-draft", excerpt: "", ...googleByline(user), category: "", body: { type: "doc", content: args.body.split(/\n\n+/).map(text => ({ type: "paragraph", ...(text ? { content: [{ type: "text", text }] } : {}) })) }, coverId: null, coverAlt: "", seoTitle: "", seoDescription: "" };
     const normalized = validateFields(draft);
     const id = await ctx.db.insert("blogPosts", { slug: "", draft: normalized, published: false, version: 1, createdAt: now, updatedAt: now, createdBy: user._id, updatedBy: user._id, legacyKey });
-    const slug = `${slugify(args.title).slice(0, 55) || "draft"}-${slugify(id)}`;
+    const slug = `draft-${slugify(id)}`;
     await ctx.db.patch(id, { slug, draft: { ...normalized, slug } });
     return { id };
   },

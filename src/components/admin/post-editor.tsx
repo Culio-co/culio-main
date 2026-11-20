@@ -11,7 +11,6 @@ import { PostEditorLoading } from "./post-editor-loading";
 import { IconArticle, IconAlignLeft, IconPhoto, IconCalendar, IconSend2, IconEye, IconDeviceFloppy, IconSparkles, IconCheck, IconExternalLink } from "@tabler/icons-react";
 import styles from "./post-editor.module.css";
 
-function slugify(value: string) { return value.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 100); }
 export function PostEditor({ id }: { id: string }) {
   const [post, setPost] = useState<AdminPost | null>(null);
   const [fields, setFields] = useState<BlogFields | null>(null);
@@ -38,14 +37,12 @@ export function PostEditor({ id }: { id: string }) {
   const fingerprint = useRef("");
   const blocked = useRef(false);
   const chain = useRef<Promise<void>>(Promise.resolve());
-  const manualSlug = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
     void blogRequest<AdminPost>(`/api/admin/blog/${id}`, { signal: controller.signal }).then(result => {
       setPost(result); setFields(result.draft); current.current = result.draft; setCover(result.coverUrl); setAuthorImage(result.authorImageUrl);
       version.current = result.version; fingerprint.current = JSON.stringify(result.draft); setSaved(fingerprint.current);
-      manualSlug.current = !result.draft.slug.startsWith("draft-");
     }).catch(failure => { if (!controller.signal.aborted) setError(failure.message); });
     return () => controller.abort();
   }, [id]);
@@ -129,8 +126,8 @@ export function PostEditor({ id }: { id: string }) {
         {preview ? <section className={styles.preview}><p className={styles.previewNote}>Draft preview · Not published</p><Article fields={fields} coverUrl={cover} authorImageUrl={authorImage} /></section> : <>
           <section className={styles.card} aria-label="Article details">
             <div className={styles.cardHeading}><span className={styles.sectionIcon}><IconArticle size={19} stroke={1.5} /></span><div><h2>Article details</h2><p>The headline and summary readers will see.</p></div></div>
-            <label>Title<input className={styles.title} placeholder="Give your story a title" maxLength={180} value={fields.title} onChange={event => { const title = event.target.value; update({ title, ...(!manualSlug.current && !post.firstPublishedAt && slugify(title) ? { slug: slugify(title) } : {}) }); }} /></label>
-            <label>URL slug<div className={styles.slugInput}><span>/blog/</span><input aria-label="URL slug" value={fields.slug} disabled={!!post.firstPublishedAt} maxLength={100} onChange={event => { manualSlug.current = true; update({ slug: event.target.value }); }} /></div></label>
+            <label>Title<input className={styles.title} placeholder="Give your story a title" maxLength={180} value={fields.title} onChange={event => update({ title: event.target.value })} /></label>
+            <label>URL slug<div className={styles.slugInput}><span>/blog/</span><input aria-label="URL slug" value={fields.slug} disabled={!!post.firstPublishedAt} maxLength={100} onChange={event => update({ slug: event.target.value })} /></div></label>
             {post.firstPublishedAt && <p className={styles.muted}>The URL stays fixed to preserve existing links.</p>}
             <div className={styles.excerptHeading}><label htmlFor="article-excerpt">Excerpt</label><button className={styles.generateExcerpt} disabled={generating || busy || (!fields.title.trim() && !bodyText(fields.body).trim())} onClick={() => void generateExcerpt()} title={bodyText(fields.body).trim() ? "Generate a summary from the article" : fields.title.trim() ? "Generate an excerpt from the title" : "Add a title or article content first"}><IconSparkles size={14} />{generating ? "Generating…" : "Generate with AI"}</button></div>
             <textarea id="article-excerpt" className={styles.excerptInput} placeholder="A short introduction for the blog listing…" maxLength={200} disabled={generating} value={fields.excerpt} onChange={event => update({ excerpt: event.target.value })} rows={3} />
