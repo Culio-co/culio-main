@@ -27,3 +27,4 @@
 @media (prefers-reduced-motion: reduce) { .publishDialog[open] { animation: none; } }
 .authorLabel { display: block; margin-bottom: 3px; color: #677458; font-size: 11px; }
 .authorPhotoRow strong { font-size: 13px; font-weight: 600; }
+.contentCount { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid #e8ece2; color: #677458; font-size: 11px; text-align: left; font-variant-numeric: tabular-nums; }

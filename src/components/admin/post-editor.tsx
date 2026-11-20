@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { bodyText } from "../../../convex/lib/blog";
+import { bodyText, countArticleCharacters, countArticleWords } from "../../../convex/lib/blog";
 import type { AdminPost, BlogFields } from "../../../convex/lib/blog";
 import { Article } from "../blog/article";
 import { BlogRequestError, blogRequest, uploadBlogImage } from "./blog-client";
@@ -133,7 +133,11 @@ export function PostEditor({ id }: { id: string }) {
             <textarea id="article-excerpt" className={styles.excerptInput} placeholder="A short introduction for the blog listing…" maxLength={200} disabled={generating} value={fields.excerpt} onChange={event => update({ excerpt: event.target.value })} rows={3} />
             <div className={`${styles.fieldHint} ${fields.excerpt.length > 200 ? styles.excerptOverLimit : ""}`}><span>{fields.excerpt.length > 200 ? "Shorten this excerpt to 200 characters to save." : "A short summary, up to 200 characters."}</span><span>{fields.excerpt.length}/200</span></div>
           </section>
-          <section className={styles.card} aria-label="Post editor"><div className={styles.cardHeading}><span className={styles.sectionIcon}><IconAlignLeft size={19} stroke={1.5} /></span><div><h2>Article content</h2><p>Make the story yours.</p></div></div><RichEditor content={fields.body} onChange={body => update({ body })} /></section>
+          <section className={styles.card} aria-label="Post editor"><div className={styles.cardHeading}><span className={styles.sectionIcon}><IconAlignLeft size={19} stroke={1.5} /></span><div><h2>Article content</h2><p>Make the story yours.</p></div></div><RichEditor content={fields.body} onChange={body => update({ body })} />
+            <p className={styles.contentCount}>
+              {countArticleWords(fields.body).toLocaleString("en-GB")} words · {countArticleCharacters(fields.body).toLocaleString("en-GB")} characters
+            </p>
+          </section>
           <section className={styles.card} aria-label="Cover image"><div className={styles.cardHeading}><span className={styles.sectionIcon}><IconPhoto size={19} stroke={1.5} /></span><div><h2>Cover image</h2><p>The first impression of your article.</p></div></div>
             {cover && <>
               {/* eslint-disable-next-line @next/next/no-img-element */}

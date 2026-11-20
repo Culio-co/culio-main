@@ -80,13 +80,18 @@ export function validateFields(data: BlogFields, publishing = false): BlogFields
   return { ...data, title: data.title.trim(), slug: data.slug.trim(), excerpt: data.excerpt.trim(), author: data.author.trim(), category: data.category.trim(), coverAlt: data.coverAlt.trim(), seoTitle: data.seoTitle.trim(), seoDescription: data.seoDescription.trim(), body };
 }
 
+function articleText(node: RichNode, separator: string): string {
+  if (node.type === "text") return node.text ?? "";
+  const children = (node.content ?? []).map(child => articleText(child, separator)).join("");
+  return ["paragraph", "heading", "codeBlock", "hardBreak", "horizontalRule", "image"].includes(node.type)
+    ? separator + children + separator
+    : children;
+}
+
 export function countArticleWords(body: RichNode): number {
-  function text(node: RichNode): string {
-    if (node.type === "text") return node.text ?? "";
-    const children = (node.content ?? []).map(text).join("");
-    return ["paragraph", "heading", "codeBlock", "hardBreak", "horizontalRule", "image"].includes(node.type)
-      ? ` ${children} `
-      : children;
-  }
-  return text(body).match(/[\p{L}\p{N}\p{M}]+(?:[’'-][\p{L}\p{N}\p{M}]+)*/gu)?.length ?? 0;
+  return articleText(body, " ").match(/[\p{L}\p{N}\p{M}]+(?:[’'-][\p{L}\p{N}\p{M}]+)*/gu)?.length ?? 0;
+}
+
+export function countArticleCharacters(body: RichNode): number {
+  return Array.from(articleText(body, "")).length;
 }
