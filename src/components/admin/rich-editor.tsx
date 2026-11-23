@@ -52,53 +52,55 @@ export function RichEditor({ content, onChange }: { content: RichNode; onChange:
     } catch { setError("Use a complete https:// address or mailto: link."); }
   }
   return <div>
-    <div className={styles.richToolbar} role="toolbar" aria-label="Text formatting">
-      <button type="button" aria-label="Bold" aria-pressed={state?.bold} onClick={() => editor.chain().focus().toggleBold().run()}><strong>B</strong></button>
-      <button type="button" aria-label="Italic" aria-pressed={state?.italic} onClick={() => editor.chain().focus().toggleItalic().run()}><em>I</em></button>
-      <button type="button" aria-label="Heading 2" aria-pressed={state?.heading2} onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}>H2</button>
-      <button type="button" aria-label="Heading 3" aria-pressed={state?.heading3} onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}>H3</button>
-      <button type="button" aria-pressed={state?.bullet} onClick={() => editor.chain().focus().toggleBulletList().run()}>Bullets</button>
-      <button type="button" aria-pressed={state?.ordered} onClick={() => editor.chain().focus().toggleOrderedList().run()}>Numbered</button>
-      <button type="button" aria-pressed={state?.quote} onClick={() => editor.chain().focus().toggleBlockquote().run()}>Quote</button>
-      <button type="button" onClick={() => { setLink(editor.getAttributes("link").href ?? ""); setImageOpen(false); setTableOpen(false); }}>Link</button>
-      <button type="button" onClick={() => { setImageOpen(!imageOpen); setLink(null); setTableOpen(false); }}>Image</button>
-      <button
-        ref={tableButton}
-        type="button"
-        disabled={state?.table}
-        aria-expanded={tableOpen}
-        onClick={() => { setTableOpen(!tableOpen); setLink(null); setImageOpen(false); }}
-      >Insert table</button>
-      <button type="button" onClick={() => editor.chain().focus().undo().run()}>Undo</button>
-      <button type="button" onClick={() => editor.chain().focus().redo().run()}>Redo</button>
+    <div className={styles.stickyFormatting}>
+      <div className={styles.richToolbar} role="toolbar" aria-label="Text formatting">
+        <button type="button" aria-label="Bold" aria-pressed={state?.bold} onClick={() => editor.chain().focus().toggleBold().run()}><strong>B</strong></button>
+        <button type="button" aria-label="Italic" aria-pressed={state?.italic} onClick={() => editor.chain().focus().toggleItalic().run()}><em>I</em></button>
+        <button type="button" aria-label="Heading 2" aria-pressed={state?.heading2} onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}>H2</button>
+        <button type="button" aria-label="Heading 3" aria-pressed={state?.heading3} onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}>H3</button>
+        <button type="button" aria-pressed={state?.bullet} onClick={() => editor.chain().focus().toggleBulletList().run()}>Bullets</button>
+        <button type="button" aria-pressed={state?.ordered} onClick={() => editor.chain().focus().toggleOrderedList().run()}>Numbered</button>
+        <button type="button" aria-pressed={state?.quote} onClick={() => editor.chain().focus().toggleBlockquote().run()}>Quote</button>
+        <button type="button" onClick={() => { setLink(editor.getAttributes("link").href ?? ""); setImageOpen(false); setTableOpen(false); }}>Link</button>
+        <button type="button" onClick={() => { setImageOpen(!imageOpen); setLink(null); setTableOpen(false); }}>Image</button>
+        <button
+          ref={tableButton}
+          type="button"
+          disabled={state?.table}
+          aria-expanded={tableOpen}
+          onClick={() => { setTableOpen(!tableOpen); setLink(null); setImageOpen(false); }}
+        >Insert table</button>
+        <button type="button" onClick={() => editor.chain().focus().undo().run()}>Undo</button>
+        <button type="button" onClick={() => editor.chain().focus().redo().run()}>Redo</button>
+      </div>
+      {state?.table && <div className={styles.richToolbar} role="group" aria-label="Table editing">
+        <button type="button" onClick={() => editor.chain().focus().addRowAfter().run()}>Add row below</button>
+        <button type="button" onClick={() => editor.chain().focus().addColumnAfter().run()}>Add column right</button>
+        <button type="button" onClick={() => editor.chain().focus().deleteRow().run()}>Delete row</button>
+        <button type="button" onClick={() => editor.chain().focus().deleteColumn().run()}>Delete column</button>
+        <button type="button" onClick={() => editor.chain().focus().deleteTable().run()}>Delete table</button>
+      </div>}
+      {tableOpen && <form
+        className={styles.tableSize}
+        aria-label="Table size"
+        onSubmit={insertTable}
+        onKeyDown={event => {
+          if (event.key === "Escape") {
+            setTableOpen(false);
+            tableButton.current?.focus();
+          }
+        }}
+      >
+        <label>Rows<input name="rows" type="number" min={1} max={20} defaultValue={3} required autoFocus /></label>
+        <label>Columns<input name="columns" type="number" min={1} max={20} defaultValue={4} required /></label>
+        <button type="submit" disabled={state?.table}>Insert</button>
+        <button type="button" onClick={() => { setTableOpen(false); tableButton.current?.focus(); }}>Cancel</button>
+      </form>}
+      {link !== null && <div className={styles.inlineControls}><input aria-label="Link URL" value={link} onChange={event => setLink(event.target.value)} placeholder="https://…" /><button type="button" onClick={setEditorLink}>Apply link</button><button type="button" onClick={() => setLink(null)}>Cancel</button></div>}
+      {imageOpen && <div className={styles.imageControls}><label>Image description<input value={alt} onChange={event => setAlt(event.target.value)} placeholder="Describe what the image shows" maxLength={300} /></label><input aria-label="Choose inline image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={event => setFile(event.target.files?.[0] ?? null)} /><button type="button" disabled={uploading || !file || !alt.trim()} onClick={insertImage}>{uploading ? "Uploading…" : "Upload and insert"}</button></div>}
+      {state?.image && <label className={styles.imageDescription}>Selected image description<input value={state.imageAlt} onChange={event => editor.chain().updateAttributes("image", { alt: event.target.value }).run()} maxLength={300} /></label>}
+      {error && <p className={styles.error} role="alert">{error}</p>}
     </div>
-    {state?.table && <div className={styles.richToolbar} role="group" aria-label="Table editing">
-      <button type="button" onClick={() => editor.chain().focus().addRowAfter().run()}>Add row below</button>
-      <button type="button" onClick={() => editor.chain().focus().addColumnAfter().run()}>Add column right</button>
-      <button type="button" onClick={() => editor.chain().focus().deleteRow().run()}>Delete row</button>
-      <button type="button" onClick={() => editor.chain().focus().deleteColumn().run()}>Delete column</button>
-      <button type="button" onClick={() => editor.chain().focus().deleteTable().run()}>Delete table</button>
-    </div>}
-    {tableOpen && <form
-      className={styles.tableSize}
-      aria-label="Table size"
-      onSubmit={insertTable}
-      onKeyDown={event => {
-        if (event.key === "Escape") {
-          setTableOpen(false);
-          tableButton.current?.focus();
-        }
-      }}
-    >
-      <label>Rows<input name="rows" type="number" min={1} max={20} defaultValue={3} required autoFocus /></label>
-      <label>Columns<input name="columns" type="number" min={1} max={20} defaultValue={4} required /></label>
-      <button type="submit" disabled={state?.table}>Insert</button>
-      <button type="button" onClick={() => { setTableOpen(false); tableButton.current?.focus(); }}>Cancel</button>
-    </form>}
-    {link !== null && <div className={styles.inlineControls}><input aria-label="Link URL" value={link} onChange={event => setLink(event.target.value)} placeholder="https://…" /><button type="button" onClick={setEditorLink}>Apply link</button><button type="button" onClick={() => setLink(null)}>Cancel</button></div>}
-    {imageOpen && <div className={styles.imageControls}><label>Image description<input value={alt} onChange={event => setAlt(event.target.value)} placeholder="Describe what the image shows" maxLength={300} /></label><input aria-label="Choose inline image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={event => setFile(event.target.files?.[0] ?? null)} /><button type="button" disabled={uploading || !file || !alt.trim()} onClick={insertImage}>{uploading ? "Uploading…" : "Upload and insert"}</button></div>}
-    {state?.image && <label className={styles.imageDescription}>Selected image description<input value={state.imageAlt} onChange={event => editor.chain().updateAttributes("image", { alt: event.target.value }).run()} maxLength={300} /></label>}
-    {error && <p className={styles.error} role="alert">{error}</p>}
     <EditorContent editor={editor} className={styles.richContent} />
   </div>;
 }

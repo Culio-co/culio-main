@@ -47,3 +47,15 @@
 }
 .tableSize label { width: 5.5rem; margin-bottom: 0; gap: 4px; }
 .tableSize input { padding: 7px 10px; }
+
+.editor { --blog-header-height: 69px; }
+.stickyFormatting {
+  position: sticky;
+  top: var(--blog-header-height);
+  z-index: 3;
+  background: #fff;
+  padding-top: 8px;
+}
+@media (max-width: 600px) {
+  .editor { --blog-header-height: 63px; }
+}
