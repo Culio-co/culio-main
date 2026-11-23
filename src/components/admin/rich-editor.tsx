@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import type { FormEvent } from "react";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import { TableKit } from "@tiptap/extension-table";
 import StarterKit from "@tiptap/starter-kit";
@@ -12,6 +13,8 @@ import styles from "./post-editor.module.css";
 export function RichEditor({ content, onChange }: { content: RichNode; onChange: (body: RichNode) => void }) {
   const [link, setLink] = useState<string | null>(null);
   const [imageOpen, setImageOpen] = useState(false);
+  const [tableOpen, setTableOpen] = useState(false);
+  const tableButton = useRef<HTMLButtonElement>(null);
   const [alt, setAlt] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -30,6 +33,17 @@ export function RichEditor({ content, onChange }: { content: RichNode; onChange:
     catch (failure) { setError(failure instanceof Error ? failure.message : "Image upload failed."); }
     finally { setUploading(false); }
   }
+  function insertTable(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!editor || editor.isActive("table")) return;
+    const size = new FormData(event.currentTarget);
+    const rows = Number(size.get("rows"));
+    const cols = Number(size.get("columns"));
+    if (![rows, cols].every(value => Number.isInteger(value) && value >= 1 && value <= 20)) return;
+    if (editor.chain().focus().insertTable({ rows, cols, withHeaderRow: true }).run()) {
+      setTableOpen(false);
+    }
+  }
   function setEditorLink() {
     if (!link?.trim()) { editor?.chain().focus().extendMarkRange("link").unsetLink().run(); setLink(null); return; }
     try {
@@ -46,9 +60,15 @@ export function RichEditor({ content, onChange }: { content: RichNode; onChange:
       <button type="button" aria-pressed={state?.bullet} onClick={() => editor.chain().focus().toggleBulletList().run()}>Bullets</button>
       <button type="button" aria-pressed={state?.ordered} onClick={() => editor.chain().focus().toggleOrderedList().run()}>Numbered</button>
       <button type="button" aria-pressed={state?.quote} onClick={() => editor.chain().focus().toggleBlockquote().run()}>Quote</button>
-      <button type="button" onClick={() => { setLink(editor.getAttributes("link").href ?? ""); setImageOpen(false); }}>Link</button>
-      <button type="button" onClick={() => { setImageOpen(!imageOpen); setLink(null); }}>Image</button>
-      <button type="button" disabled={state?.table} onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 4, withHeaderRow: true }).run()}>Insert table</button>
+      <button type="button" onClick={() => { setLink(editor.getAttributes("link").href ?? ""); setImageOpen(false); setTableOpen(false); }}>Link</button>
+      <button type="button" onClick={() => { setImageOpen(!imageOpen); setLink(null); setTableOpen(false); }}>Image</button>
+      <button
+        ref={tableButton}
+        type="button"
+        disabled={state?.table}
+        aria-expanded={tableOpen}
+        onClick={() => { setTableOpen(!tableOpen); setLink(null); setImageOpen(false); }}
+      >Insert table</button>
       <button type="button" onClick={() => editor.chain().focus().undo().run()}>Undo</button>
       <button type="button" onClick={() => editor.chain().focus().redo().run()}>Redo</button>
     </div>
@@ -59,6 +79,22 @@ export function RichEditor({ content, onChange }: { content: RichNode; onChange:
       <button type="button" onClick={() => editor.chain().focus().deleteColumn().run()}>Delete column</button>
       <button type="button" onClick={() => editor.chain().focus().deleteTable().run()}>Delete table</button>
     </div>}
+    {tableOpen && <form
+      className={styles.tableSize}
+      aria-label="Table size"
+      onSubmit={insertTable}
+      onKeyDown={event => {
+        if (event.key === "Escape") {
+          setTableOpen(false);
+          tableButton.current?.focus();
+        }
+      }}
+    >
+      <label>Rows<input name="rows" type="number" min={1} max={20} defaultValue={3} required autoFocus /></label>
+      <label>Columns<input name="columns" type="number" min={1} max={20} defaultValue={4} required /></label>
+      <button type="submit" disabled={state?.table}>Insert</button>
+      <button type="button" onClick={() => { setTableOpen(false); tableButton.current?.focus(); }}>Cancel</button>
+    </form>}
     {link !== null && <div className={styles.inlineControls}><input aria-label="Link URL" value={link} onChange={event => setLink(event.target.value)} placeholder="https://…" /><button type="button" onClick={setEditorLink}>Apply link</button><button type="button" onClick={() => setLink(null)}>Cancel</button></div>}
     {imageOpen && <div className={styles.imageControls}><label>Image description<input value={alt} onChange={event => setAlt(event.target.value)} placeholder="Describe what the image shows" maxLength={300} /></label><input aria-label="Choose inline image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={event => setFile(event.target.files?.[0] ?? null)} /><button type="button" disabled={uploading || !file || !alt.trim()} onClick={insertImage}>{uploading ? "Uploading…" : "Upload and insert"}</button></div>}
     {state?.image && <label className={styles.imageDescription}>Selected image description<input value={state.imageAlt} onChange={event => editor.chain().updateAttributes("image", { alt: event.target.value }).run()} maxLength={300} /></label>}
