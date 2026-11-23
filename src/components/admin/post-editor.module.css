@@ -28,3 +28,9 @@
 .authorLabel { display: block; margin-bottom: 3px; color: #677458; font-size: 11px; }
 .authorPhotoRow strong { font-size: 13px; font-weight: 600; }
 .contentCount { margin: 12px 0 0; padding-top: 12px; border-top: 1px solid #e8ece2; color: #677458; font-size: 11px; text-align: left; font-variant-numeric: tabular-nums; }
+
+.richContent :global(.tableWrapper) { max-width: 100%; overflow-x: auto; margin: 1.25rem 0; }
+.richContent :global(.tableWrapper) table { width: 100%; border-collapse: collapse; font-size: .94em; line-height: 1.5; }
+.richContent :global(.tableWrapper) :is(th, td) { min-width: 7rem; padding: .7rem .85rem; border-bottom: 1px solid #dce1d7; vertical-align: top; text-align: start; overflow-wrap: anywhere; }
+.richContent :global(.tableWrapper) th { font-weight: 650; color: #30372b; border-bottom-color: #adb7a3; }
+.richContent :global(.tableWrapper) :is(th, td) p:last-child { margin: 0; }

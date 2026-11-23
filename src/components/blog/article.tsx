@@ -29,6 +29,13 @@ export function RichContent({ node, path = "article" }: { node: RichNode; path?:
     case "heading": return node.attrs?.level === 3 ? <h3 id={path}>{children}</h3> : <h2 id={path}>{children}</h2>;
     case "bulletList": return <ul>{children}</ul>;
     case "orderedList": return <ol start={typeof node.attrs?.start === "number" ? node.attrs.start : undefined}>{children}</ol>;
+    case "table": return <div className={styles.tableScroll}><table><tbody>{children}</tbody></table></div>;
+    case "tableRow": return <tr>{children}</tr>;
+    case "tableHeader":
+    case "tableCell": {
+      const Cell = node.type === "tableHeader" ? "th" : "td";
+      return <Cell colSpan={Number(node.attrs?.colspan ?? 1)} rowSpan={Number(node.attrs?.rowspan ?? 1)}>{children}</Cell>;
+    }
     case "listItem": return <li>{children}</li>;
     case "blockquote": return <blockquote>{children}</blockquote>;
     case "codeBlock": return <pre><code>{children}</code></pre>;

@@ -146,3 +146,20 @@ test("AI generation allowance is limited per verified administrator", async () =
   for (let index = 0; index < 3; index++) expect(await admin.mutation(api.blog.reserveExcerpt, {})).toEqual({ allowed: true });
   await expect(admin.mutation(api.blog.reserveExcerpt, {})).rejects.toThrow(/generation limit/);
 });
+
+test("comparison tables preserve headers, body cells and spans through publication", async () => {
+  const { t, admin, id } = await setup();
+  const cell = (type: string, text: string, colspan = 1) => ({
+    type, attrs: { colspan, rowspan: 1 },
+    content: [{ type: "paragraph", content: [{ type: "text", text }] }],
+  });
+  const body = { type: "doc", content: [{ type: "table", content: [
+    { type: "tableRow", content: [cell("tableHeader", "Plan"), cell("tableHeader", "Price")] },
+    { type: "tableRow", content: [cell("tableCell", "Starter"), cell("tableCell", "Free")] },
+    { type: "tableRow", content: [cell("tableCell", "Contact us for team pricing", 2)] },
+  ] }] };
+  const saved = await admin.mutation(api.blog.save, { id, expectedVersion: 1, fields: { ...fields, body } });
+  expect((await admin.query(api.blog.get, { id })).draft.body).toEqual(body);
+  await admin.mutation(api.blog.publish, { id, expectedVersion: saved.version });
+  expect((await t.query(api.blog.publishedPost, { slug: fields.slug }))?.body).toEqual(body);
+});

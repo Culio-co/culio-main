@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
+import { TableKit } from "@tiptap/extension-table";
 import StarterKit from "@tiptap/starter-kit";
 import ImageExtension from "@tiptap/extension-image";
 import Placeholder from "@tiptap/extension-placeholder";
@@ -16,12 +17,12 @@ export function RichEditor({ content, onChange }: { content: RichNode; onChange:
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const editor = useEditor({
-    extensions: [StarterKit.configure({ heading: { levels: [2, 3] }, link: { openOnClick: false } }), ImageExtension, Placeholder.configure({ placeholder: "Tell your story…" })],
+    extensions: [StarterKit.configure({ heading: { levels: [2, 3] }, link: { openOnClick: false } }), TableKit.configure({ table: { renderWrapper: true } }), ImageExtension, Placeholder.configure({ placeholder: "Tell your story…" })],
     content, immediatelyRender: false,
     editorProps: { attributes: { "aria-label": "Post content", role: "textbox", "aria-multiline": "true" } },
     onUpdate: ({ editor: current }) => onChange(current.getJSON() as RichNode),
   });
-  const state = useEditorState({ editor, selector: ({ editor: current }) => ({ bold: current?.isActive("bold"), italic: current?.isActive("italic"), heading2: current?.isActive("heading", { level: 2 }), heading3: current?.isActive("heading", { level: 3 }), bullet: current?.isActive("bulletList"), ordered: current?.isActive("orderedList"), quote: current?.isActive("blockquote"), image: current?.isActive("image"), imageAlt: current?.getAttributes("image").alt ?? "" }) });
+  const state = useEditorState({ editor, selector: ({ editor: current }) => ({ table: current?.isActive("table"), bold: current?.isActive("bold"), italic: current?.isActive("italic"), heading2: current?.isActive("heading", { level: 2 }), heading3: current?.isActive("heading", { level: 3 }), bullet: current?.isActive("bulletList"), ordered: current?.isActive("orderedList"), quote: current?.isActive("blockquote"), image: current?.isActive("image"), imageAlt: current?.getAttributes("image").alt ?? "" }) });
   if (!editor) return <p className={styles.muted}>Loading editor…</p>;
   async function insertImage() {
     if (!file || !alt.trim() || !editor) return; setUploading(true); setError("");
@@ -47,9 +48,17 @@ export function RichEditor({ content, onChange }: { content: RichNode; onChange:
       <button type="button" aria-pressed={state?.quote} onClick={() => editor.chain().focus().toggleBlockquote().run()}>Quote</button>
       <button type="button" onClick={() => { setLink(editor.getAttributes("link").href ?? ""); setImageOpen(false); }}>Link</button>
       <button type="button" onClick={() => { setImageOpen(!imageOpen); setLink(null); }}>Image</button>
+      <button type="button" disabled={state?.table} onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 4, withHeaderRow: true }).run()}>Insert table</button>
       <button type="button" onClick={() => editor.chain().focus().undo().run()}>Undo</button>
       <button type="button" onClick={() => editor.chain().focus().redo().run()}>Redo</button>
     </div>
+    {state?.table && <div className={styles.richToolbar} role="group" aria-label="Table editing">
+      <button type="button" onClick={() => editor.chain().focus().addRowAfter().run()}>Add row below</button>
+      <button type="button" onClick={() => editor.chain().focus().addColumnAfter().run()}>Add column right</button>
+      <button type="button" onClick={() => editor.chain().focus().deleteRow().run()}>Delete row</button>
+      <button type="button" onClick={() => editor.chain().focus().deleteColumn().run()}>Delete column</button>
+      <button type="button" onClick={() => editor.chain().focus().deleteTable().run()}>Delete table</button>
+    </div>}
     {link !== null && <div className={styles.inlineControls}><input aria-label="Link URL" value={link} onChange={event => setLink(event.target.value)} placeholder="https://…" /><button type="button" onClick={setEditorLink}>Apply link</button><button type="button" onClick={() => setLink(null)}>Cancel</button></div>}
     {imageOpen && <div className={styles.imageControls}><label>Image description<input value={alt} onChange={event => setAlt(event.target.value)} placeholder="Describe what the image shows" maxLength={300} /></label><input aria-label="Choose inline image" type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={event => setFile(event.target.files?.[0] ?? null)} /><button type="button" disabled={uploading || !file || !alt.trim()} onClick={insertImage}>{uploading ? "Uploading…" : "Upload and insert"}</button></div>}
     {state?.image && <label className={styles.imageDescription}>Selected image description<input value={state.imageAlt} onChange={event => editor.chain().updateAttributes("image", { alt: event.target.value }).run()} maxLength={300} /></label>}

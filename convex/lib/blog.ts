@@ -19,7 +19,7 @@ export function safeLink(value: string, image = false) {
 export function normalizeBody(value: unknown, publishing = false): RichNode {
   if (new TextEncoder().encode(JSON.stringify(value)).length > 300_000) blogError("Post content is too large. Keep it under 300 KB.");
   let nodes = 0;
-  const allowed = new Set(["doc", "paragraph", "text", "heading", "blockquote", "bulletList", "orderedList", "listItem", "codeBlock", "hardBreak", "horizontalRule", "image"]);
+  const allowed = new Set(["doc", "paragraph", "text", "heading", "blockquote", "bulletList", "orderedList", "listItem", "codeBlock", "hardBreak", "horizontalRule", "image", "table", "tableRow", "tableHeader", "tableCell"]);
   function visit(input: unknown, depth: number): RichNode {
     if (++nodes > 5000 || depth > 20) blogError("Post content is too complex.");
     if (!input || typeof input !== "object" || !("type" in input) || typeof input.type !== "string" || !allowed.has(input.type)) blogError("Unsupported content format.");
@@ -32,6 +32,14 @@ export function normalizeBody(value: unknown, publishing = false): RichNode {
     const attrs = raw.attrs && typeof raw.attrs === "object" ? raw.attrs as Record<string, unknown> : {};
     if (node.type === "heading") node.attrs = { level: attrs.level === 3 ? 3 : 2 };
     if (node.type === "orderedList") node.attrs = { start: typeof attrs.start === "number" && attrs.start > 0 && attrs.start < 10000 ? Math.floor(attrs.start) : 1 };
+    if (node.type === "tableHeader" || node.type === "tableCell") {
+      node.attrs = {};
+      for (const key of ["colspan", "rowspan"]) {
+        const span = attrs[key] ?? 1;
+        if (typeof span !== "number" || !Number.isInteger(span) || span < 1 || span > 1000) blogError("Invalid table cell span.");
+        node.attrs[key] = span;
+      }
+    }
     if (node.type === "image") {
       if (typeof attrs.src !== "string" || !safeLink(attrs.src, true)) blogError("Invalid image address.");
       const alt = typeof attrs.alt === "string" ? attrs.alt.slice(0, 300) : "";
