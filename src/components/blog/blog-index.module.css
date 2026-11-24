@@ -10,3 +10,75 @@
 @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
 .meta { display: flex; align-items: center; gap: 9px; }
 .authorAvatar { width: 28px; height: 28px; object-fit: cover; border-radius: 50%; flex-shrink: 0; }
+
+.featured {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  margin-top: 44px;
+  border: 1px solid var(--edge);
+  border-radius: 16px;
+  background: var(--card);
+  overflow: hidden;
+}
+.featuredBody {
+  align-self: center;
+  padding: clamp(24px, 3.5vw, 48px);
+  overflow-wrap: anywhere;
+}
+.featuredLabel {
+  color: var(--foreground);
+  font: 600 .75rem var(--font-mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.featuredLabel span { color: var(--muted-foreground); }
+.featured h2 {
+  font-size: clamp(1.8rem, 3vw, 2.75rem);
+  font-weight: 550;
+  line-height: 1.08;
+  letter-spacing: -.045em;
+  margin: 12px 0;
+}
+.readArticle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 24px;
+  padding: 10px 14px;
+  background: var(--primary);
+  color: #19110b;
+  font: 600 .75rem var(--font-mono);
+  text-transform: uppercase;
+}
+.featured:hover .readArticle { background: color-mix(in oklab, var(--primary) 90%, #000); }
+.featured:focus-visible { outline: 2px solid var(--primary); outline-offset: 4px; }
+.featuredMedia {
+  display: grid;
+  position: relative;
+  background: var(--muted);
+}
+.featuredMedia::before {
+  content: "";
+  width: 100%;
+  aspect-ratio: 16 / 10;
+}
+.featuredCover {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.featuredFallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background:
+    repeating-linear-gradient(135deg, transparent 0 8px, var(--edge) 8px 9px),
+    color-mix(in oklab, var(--primary) 8%, var(--background));
+}
+@media (max-width: 767px) {
+  .featured { grid-template-columns: minmax(0, 1fr); margin-top: 32px; }
+  .featuredMedia { grid-row: 1; }
+  .featuredMedia::before { aspect-ratio: 16 / 9; }
+}
