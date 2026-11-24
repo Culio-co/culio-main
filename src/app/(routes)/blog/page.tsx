@@ -25,24 +25,8 @@ function PostByline({ post }: { post: BlogListPost }) {
     </div>
 }
 
-export default async function BlogPage({ searchParams }: { searchParams: Promise<{ preview?: string }> }) {
-    const preview = process.env.NODE_ENV === "development" && (await searchParams).preview === "featured"
-    const sample: BlogListPost = {
-        title: "Introducing Culio Chat Agents",
-        slug: "introducing-culio-chat-agents",
-        excerpt: "See how businesses can answer customer questions faster and turn more conversations into sales.",
-        author: "Culio",
-        category: "Product updates",
-        coverId: null,
-        coverUrl: "/assets/hero-dither.webp",
-        coverAlt: "Illustration in Culio’s halftone style",
-        authorImageUrl: null,
-        seoTitle: "",
-        seoDescription: "",
-        publishedAt: Date.UTC(2026, 10, 24),
-        updatedAt: Date.UTC(2026, 10, 24),
-    }
-    const [latest, ...posts] = preview ? [sample] : await getPublishedPosts()
+export default async function BlogPage() {
+    const [latest, ...posts] = await getPublishedPosts()
     return (
         <div className="w-full overflow-x-hidden">
             <SlashSeparator />
