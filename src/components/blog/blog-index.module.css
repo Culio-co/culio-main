@@ -46,7 +46,7 @@
   margin-top: 24px;
   padding: 10px 14px;
   background: var(--primary);
-  color: #19110b;
+  color: var(--primary-foreground);
   font: 600 .75rem var(--font-mono);
   text-transform: uppercase;
 }
