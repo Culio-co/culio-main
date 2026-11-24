@@ -59,3 +59,17 @@
 @media (max-width: 600px) {
   .editor { --blog-header-height: 63px; }
 }
+
+.coverGenerator { margin: 20px 0; }
+.coverBrief { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.coverBrief label { flex: 1 1 220px; margin-bottom: 0; }
+.coverBrief button { min-height: 45px; }
+.coverGenerator > :is(.muted, .error) { margin-top: 10px; }
+.coverOptions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+.editor .coverOptions button { flex-direction: column; overflow: hidden; padding: 0 0 10px; }
+.coverOptions img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }

@@ -5,6 +5,7 @@ import { bodyText, countArticleCharacters, countArticleWords } from "../../../co
 import type { AdminPost, BlogFields } from "../../../convex/lib/blog";
 import { Article } from "../blog/article";
 import { BlogRequestError, blogRequest, uploadBlogImage } from "./blog-client";
+import { CoverGenerator } from "./cover-generator";
 import { RichEditor } from "./rich-editor";
 import { BlogHeader } from "./blog-header";
 import { PostEditorLoading } from "./post-editor-loading";
@@ -108,11 +109,20 @@ export function PostEditor({ id }: { id: string }) {
     } catch (failure) { if (failure instanceof BlogRequestError && failure.code === "CONFLICT") { blocked.current = true; setConflict(true); } setError(failure instanceof Error ? failure.message : "Couldn't update publication."); }
     finally { setBusy(false); }
   }
-  async function upload(file?: File) {
-    if (!file) return; setUploading(true); setError("");
-    try { const asset = await uploadBlogImage(file); update({ coverId: asset.storageId }); setCover(asset.url); }
-    catch (failure) { setError(failure instanceof Error ? failure.message : "Upload failed."); }
-    finally { setUploading(false); }
+  async function upload(file?: File, generated = false) {
+    if (!file) return;
+    setUploading(true);
+    setError("");
+    try {
+      const asset = await uploadBlogImage(file);
+      update({ coverId: asset.storageId, ...(generated ? { coverAlt: "" } : {}) });
+      setCover(asset.url);
+    } catch (failure) {
+      if (generated) throw failure;
+      setError(failure instanceof Error ? failure.message : "Upload failed.");
+    } finally {
+      setUploading(false);
+    }
   }
   const dirty = fields && JSON.stringify(fields) !== saved;
   if (!fields || !post) return <PostEditorLoading error={error} />;
@@ -142,9 +152,10 @@ export function PostEditor({ id }: { id: string }) {
             {cover && <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img className={styles.cover} src={cover} alt={fields.coverAlt} />
-              <button className={styles.removeCover} onClick={() => { update({ coverId: null, coverAlt: "" }); setCover(null); }}>Remove cover</button>
+              <button disabled={uploading} className={styles.removeCover} onClick={() => { update({ coverId: null, coverAlt: "" }); setCover(null); }}>Remove cover</button>
             </>}
             <label className={styles.upload}><IconPhoto size={23} stroke={1.3} /><strong>{uploading ? "Uploading…" : cover ? "Replace cover image" : "Choose a cover image"}</strong><span>JPEG, PNG, WebP or GIF · Up to 5 MB</span><input disabled={uploading} type="file" accept="image/png,image/jpeg,image/webp,image/gif" onChange={event => { void upload(event.target.files?.[0]); event.target.value = ""; }} /></label>
+            <CoverGenerator disabled={uploading || busy || conflict} onSelect={file => upload(file, true)} />
             {cover && <label>Image description<input value={fields.coverAlt} maxLength={300} onChange={event => update({ coverAlt: event.target.value })} placeholder="Describe the image for readers" /></label>}
           </section>
         </>}

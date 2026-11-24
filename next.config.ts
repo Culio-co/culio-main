@@ -2,6 +2,12 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   devIndicators: false,
+  outputFileTracingIncludes: {
+    "/api/admin/blog/cover": [
+      "./docs/blog-covers/culio-cover-style-prompt.md",
+      "./docs/blog-covers/culio-cover-style-reference.webp",
+    ],
+  },
   images: {
     qualities: [25, 35, 50, 75, 100],
   },

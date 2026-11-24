@@ -38,6 +38,7 @@ test("drafts and mutations require an approved verified admin", async () => {
     await expect(client.mutation(api.blog.remove, { id, expectedVersion: 1 })).rejects.toThrow(/Admin access/);
     await expect(client.mutation(api.blog.uploadUrl, {})).rejects.toThrow(/Admin access/);
     await expect(client.mutation(api.blog.reserveExcerpt, {})).rejects.toThrow(/Admin access/);
+    await expect(client.mutation(api.blog.reserveCoverGeneration, {})).rejects.toThrow(/Admin access/);
   }
   expect((await admin.query(api.blog.list, { status: "all", paginationOpts })).page).toHaveLength(1);
 });
@@ -162,4 +163,12 @@ test("comparison tables preserve headers, body cells and spans through publicati
   expect((await admin.query(api.blog.get, { id })).draft.body).toEqual(body);
   await admin.mutation(api.blog.publish, { id, expectedVersion: saved.version });
   expect((await t.query(api.blog.publishedPost, { slug: fields.slug }))?.body).toEqual(body);
+});
+
+
+test("cover generation limits concurrent batches without consuming excerpt allowance", async () => {
+  const { admin } = await setup();
+  await admin.mutation(api.blog.reserveCoverGeneration, {});
+  await expect(admin.mutation(api.blog.reserveCoverGeneration, {})).rejects.toThrow(/one set per minute/);
+  await expect(admin.mutation(api.blog.reserveExcerpt, {})).resolves.toEqual({ allowed: true });
 });

@@ -99,6 +99,21 @@ export const reserveExcerpt = mutation({
     return { allowed: true };
   },
 });
+export const reserveCoverGeneration = mutation({
+  args: {},
+  handler: async ctx => {
+    const user = await requireAdmin(ctx);
+    const now = Date.now();
+    const usage = await ctx.db.query("blogAiUsage").withIndex("by_user", q => q.eq("userId", user._id)).unique();
+    const coverRequests = (usage?.coverRequests ?? []).filter(time => time > now - 86400000);
+    if (coverRequests.length >= 10 || coverRequests.some(time => time > now - 60000)) {
+      blogError("You can generate one set per minute and up to 10 sets per day.", "RATE_LIMITED");
+    }
+    coverRequests.push(now);
+    if (usage) await ctx.db.patch(usage._id, { coverRequests });
+    else await ctx.db.insert("blogAiUsage", { userId: user._id, requests: [], coverRequests });
+  },
+});
 export const create = mutation({
   args: { title: v.optional(v.string()) },
   handler: async (ctx, { title }): Promise<{ id: string }> => {

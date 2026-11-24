@@ -3,7 +3,7 @@ import { v } from "convex/values";
 import { blogFields } from "./lib/blog";
 
 export default defineSchema({
-    blogAiUsage: defineTable({ userId: v.string(), requests: v.array(v.number()) }).index("by_user", ["userId"]),
+    blogAiUsage: defineTable({ userId: v.string(), requests: v.array(v.number()), coverRequests: v.optional(v.array(v.number())) }).index("by_user", ["userId"]),
     blogPosts: defineTable({
         slug: v.string(), draft: blogFields, publishedSnapshot: v.optional(blogFields),
         published: v.boolean(), firstPublishedAt: v.optional(v.number()), publishedAt: v.optional(v.number()),
