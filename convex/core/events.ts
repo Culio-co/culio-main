@@ -127,15 +127,20 @@ async function businessTimezone(ctx: QueryCtx | MutationCtx, businessId: Id<"bus
  */
 export async function recordEvent(ctx: MutationCtx, event: EventInput): Promise<Id<"events">> {
   const at = event.at ?? Date.now();
-  const timezone = await businessTimezone(ctx, event.businessId);
+  const contact = event.contactId ? await ctx.db.get(event.contactId) : null;
+  const sample = contact?.businessId === event.businessId && contact.isSample && contact.source === "sample";
   const eventId = await ctx.db.insert("events", {
-    businessId: event.businessId, type: event.type, at, summary: event.summary, showInFeed: event.showInFeed ?? false,
+    businessId: event.businessId, type: event.type, at, summary: event.summary, showInFeed: !sample && (event.showInFeed ?? false),
     contactId: event.contactId, conversationId: event.conversationId, campaignId: event.campaignId,
     automationId: event.automationId, messageId: event.messageId, captureLinkId: event.captureLinkId,
     actorUserId: event.actorUserId, channel: event.channel, source: event.source, value: event.value,
     metadata: event.metadata === undefined ? undefined : withoutUndefined(event.metadata),
   });
-  const day = dayKey(at, timezone);
+  if (sample) {
+    if (event.type !== "contact.created") await matchTriggers(ctx, { ...event, at });
+    return eventId;
+  }
+  const day = dayKey(at, await businessTimezone(ctx, event.businessId));
   for (const rollup of rollupsFor(event)) {
     await bumpStatForDay(ctx, event.businessId, rollup.metric, rollup.dims, day, rollup.count, rollup.sum);
   }

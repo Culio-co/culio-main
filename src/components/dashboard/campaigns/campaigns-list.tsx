@@ -53,7 +53,7 @@ function CampaignTable({ status, heading, hideWhenEmpty }: { status?: Status | "
                     actions={<PermissionGate permission="campaigns.manage"><LinkButton variant="bevel" href="/dashboard/campaigns/new">New campaign</LinkButton></PermissionGate>} />}
                 columns={[
                     { id: "name", header: "Campaign", accessorFn: row => row.name, cell: ({ row }) => (
-                        <Link className="font-medium underline-offset-4 hover:underline" href={row.original.status === "draft" ? `/dashboard/campaigns/${row.original._id}/edit` : `/dashboard/campaigns/${row.original._id}`}>{row.original.name}</Link>
+                        <Link className="font-medium underline-offset-4 hover:underline" href={row.original.status === "draft" ? `/dashboard/campaigns/${row.original._id}/edit` : `/dashboard/campaigns/${row.original._id}`}>{row.original.name}{row.original.createdBy === "system" && row.original.description === "Sample campaign" && <span className="ml-2 text-xs text-muted-foreground">(Sample)</span>}</Link>
                     ) },
                     { id: "channel", header: "Channel", accessorFn: row => STRATEGY_LABELS[row.channelStrategy] },
                     { id: "audience", header: "Audience", accessorFn: row => row.audience.contactCount ?? 0 },

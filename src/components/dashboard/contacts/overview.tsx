@@ -98,6 +98,7 @@ function WorkspaceContact({ contactId }: { contactId: Id<"contacts"> }) {
         />
         <div className="flex flex-wrap items-center gap-3 text-sm">
           <LifecycleBadge status={contact.lifecycleStage} />
+          {contact.isSample && <span className="text-muted-foreground">Sample contact</span>}
           <span className="text-muted-foreground">
             Owner · {owner ?? (contact.ownerUserId ? "Inactive member" : "Unassigned")}
           </span>

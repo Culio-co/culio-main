@@ -155,14 +155,14 @@ function Thread({ conversationId }: { conversationId: Id<"conversations"> }) {
       <header className="flex flex-wrap items-center gap-2 border-b px-3 py-2.5">
         <Link href={inboxUrl("/dashboard/inbox", new URLSearchParams(params))} className="text-sm underline md:hidden">Inbox</Link>
         <div className="min-w-0 flex-1 basis-[calc(100%-3rem)] sm:basis-auto">
-          <h2 className="truncate font-semibold">{name ?? "Conversation"}</h2>
+          <h2 className="truncate font-semibold">{name ?? "Conversation"}{contact?.isSample && <span className="ml-2 text-xs font-normal text-muted-foreground">(Sample)</span>}</h2>
           {panel && <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <ChannelGlyph channel={panel.conversation.lastChannel} />
             {name !== panel.contact.phone && <span>{panel.contact.phone}</span>}<StatusBadge status={panel.conversation.status} />
           </div>}
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-          <SimulateMessage channels={channels} conversationId={conversationId} defaultChannel={panel?.conversation.lastChannel} />
+          <SimulateMessage channels={channels} conversationId={conversationId} defaultChannel={panel?.conversation.lastChannel} sampleContact={contact?.isSample} />
           {panel && <Button variant="outline" size="sm" aria-expanded={desktopContext ? contextOpen : sheetOpen}
             onClick={() => desktopContext ? setContextOpen(value => !value) : setSheetOpen(true)}>
             {desktopContext && contextOpen ? "Hide details" : "Contact details"}

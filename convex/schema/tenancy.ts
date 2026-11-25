@@ -16,6 +16,20 @@ export const tenancyTables = {
     createdAt: v.number(), updatedAt: v.number(),
   }).index("by_owner", ["ownerUserId"]),
 
+  demoSeeds: defineTable({
+    businessId: v.id("businesses"),
+    contactIds: v.array(v.id("contacts")),
+    conversationIds: v.array(v.id("conversations")),
+    messageIds: v.array(v.id("messages")),
+    taskIds: v.array(v.id("tasks")),
+    conversionIds: v.array(v.id("conversions")),
+    campaignIds: v.array(v.id("campaigns")),
+    templateIds: v.array(v.id("templates")),
+    tagIds: v.array(v.id("tags")),
+    eventIds: v.array(v.id("events")),
+    statIds: v.array(v.id("statsDaily")),
+  }).index("by_business", ["businessId"]),
+
   businessMembers: defineTable({
     businessId: v.id("businesses"), userId, role, name: v.string(), email: v.string(),
     status: lit("active", "removed"), branchIds: v.array(v.id("branches")),

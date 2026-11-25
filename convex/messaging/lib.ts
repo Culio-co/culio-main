@@ -1,7 +1,7 @@
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
-import { findSendChannel } from "../channels/lib";
+import { findDemoChannel, findSendChannel } from "../channels/lib";
 import { contactDisplayName } from "../core/contacts";
 import { appendMessage, getOrCreateConversation } from "../core/conversations";
 import { recordEvent } from "../core/events";
@@ -129,7 +129,11 @@ export async function checkSendability(ctx: QueryCtx | MutationCtx, args: {
     }
   }
 
-  const channel = args.channels && channelType in args.channels ? args.channels[channelType] ?? null : await findSendChannel(ctx, business._id, channelType);
+  const channel = contact.isSample
+    ? await findDemoChannel(ctx, business._id, channelType)
+    : args.channels && channelType in args.channels
+      ? args.channels[channelType] ?? null
+      : await findSendChannel(ctx, business._id, channelType);
   const demo = isDemoProvider(channel?.provider);
   // 4. Plan (live sends only).
   if (channel && !demo && !(await canSendLive(ctx, business))) return { ok: false, reason: "plan_limit" };

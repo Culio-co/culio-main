@@ -32,7 +32,7 @@ export async function cloneSystemTemplate(ctx: MutationCtx, args: {
  * Demo seed (§7.7): the six system templates most relevant to the business industry, approved.
  * Idempotent: templates already cloned (same systemKey) are skipped. Called by B's demo seed (B1.7).
  */
-export async function seedDemo(ctx: MutationCtx, businessId: Id<"businesses">): Promise<Id<"templates">[]> {
+export async function seedDemo(ctx: MutationCtx, businessId: Id<"businesses">, created?: Id<"templates">[]): Promise<Id<"templates">[]> {
   const business = await ctx.db.get(businessId);
   if (!business) fail("NOT_FOUND", "This workspace no longer exists.");
   const keys = (business.industry && INDUSTRY_SEED[business.industry]) || DEFAULT_SEED;
@@ -41,7 +41,13 @@ export async function seedDemo(ctx: MutationCtx, businessId: Id<"businesses">): 
     const template = systemTemplate(key);
     if (!template) continue;
     const existing = await ctx.db.query("templates").withIndex("by_business_system_key", q => q.eq("businessId", businessId).eq("systemKey", key)).first();
-    ids.push(existing?._id ?? await cloneSystemTemplate(ctx, { businessId, template, createdBy: "system", status: "approved" }));
+    if (existing) {
+      ids.push(existing._id);
+    } else {
+      const id = await cloneSystemTemplate(ctx, { businessId, template, createdBy: "system", status: "approved" });
+      ids.push(id);
+      created?.push(id);
+    }
   }
   return ids;
 }

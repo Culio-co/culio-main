@@ -299,7 +299,7 @@ export const simulateInbound = mutation({
       .withIndex("by_business_type", (q) => q.eq("businessId", args.businessId))
       .collect();
     if (
-      channels.some(
+      !contact.isSample && channels.some(
         (channel) =>
           channel.status === "connected" && !isDemoProvider(channel.provider),
       )

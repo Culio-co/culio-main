@@ -49,6 +49,7 @@ export const claim = internalMutation({
     if (!contact || contact.deletedAt !== undefined) return fail("contact_deleted");
     const channel = message.channelId ? await ctx.db.get(message.channelId) : null;
     if (!channel || channel.status !== "connected") return fail("channel_disconnected", "The channel was disconnected before this message was sent.");
+    if (contact.isSample && !isDemoProvider(channel.provider)) return fail("channel_disconnected", "Sample contacts use demo channels.");
     if (message.purpose === "marketing" && message.sourceType !== "system") {
       const optedOut = contact.optOut[channel.type] !== undefined || contact.consent.status === "do_not_message";
       if (optedOut) return fail("opted_out", "The contact opted out before this message was sent.");

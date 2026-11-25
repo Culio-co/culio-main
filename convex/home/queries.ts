@@ -30,6 +30,7 @@ export const setup = query({
           ctx.db
             .query("campaigns")
             .withIndex("by_business_status", (q) => q.eq("businessId", businessId).eq("status", status))
+            .filter((q) => q.neq(q.field("createdBy"), "system"))
             .first(),
         ),
       ),

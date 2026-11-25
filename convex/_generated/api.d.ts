@@ -132,6 +132,8 @@ import type * as templates_mutations from "../templates/mutations.js";
 import type * as templates_queries from "../templates/queries.js";
 import type * as templates_rules from "../templates/rules.js";
 import type * as templates_system from "../templates/system.js";
+import type * as workspace_demo from "../workspace/demo.js";
+import type * as workspace_demoFixtures from "../workspace/demoFixtures.js";
 import type * as workspace_lib from "../workspace/lib.js";
 import type * as workspace_mutations from "../workspace/mutations.js";
 import type * as workspace_queries from "../workspace/queries.js";
@@ -268,6 +270,8 @@ declare const fullApi: ApiFromModules<{
   "templates/queries": typeof templates_queries;
   "templates/rules": typeof templates_rules;
   "templates/system": typeof templates_system;
+  "workspace/demo": typeof workspace_demo;
+  "workspace/demoFixtures": typeof workspace_demoFixtures;
   "workspace/lib": typeof workspace_lib;
   "workspace/mutations": typeof workspace_mutations;
   "workspace/queries": typeof workspace_queries;

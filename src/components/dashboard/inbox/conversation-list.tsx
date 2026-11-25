@@ -101,7 +101,7 @@ export function ConversationList({ selected }: { selected?: Id<"conversations"> 
               className="block space-y-1 border-b p-3 hover:bg-muted aria-[current=page]:bg-accent">
               <div className="flex items-center gap-2">
                 <ChannelGlyph channel={conversation.lastChannel} />
-                <span className="min-w-0 flex-1 truncate text-sm font-medium">{contact.name}</span>
+                <span className="min-w-0 flex-1 truncate text-sm font-medium">{contact.name}{contact.isSample && <span className="ml-2 text-xs text-muted-foreground">(Sample)</span>}</span>
                 {!!conversation.unreadCount && <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground" aria-label={`${conversation.unreadCount} unread`}>{conversation.unreadCount > 99 ? "99+" : conversation.unreadCount}</span>}
               </div>
               <p className="truncate text-sm text-muted-foreground">{conversation.lastMessagePreview || "New conversation"}</p>

@@ -15,14 +15,15 @@ import type { Channel } from "./composer"
 
 type DemoChannel = { type: Channel; demo: boolean; status: string }
 
-export function SimulateMessage({ channels, conversationId, defaultChannel }: {
+export function SimulateMessage({ channels, conversationId, defaultChannel, sampleContact }: {
   channels?: DemoChannel[]
+  sampleContact?: boolean
   conversationId?: Id<"conversations">
   defaultChannel?: Channel
 }) {
   const connected = channels?.filter(channel => channel.status === "connected")
   const demo = connected?.filter(channel => channel.demo)
-  if (!demo?.length || connected?.some(channel => !channel.demo)) return null
+  if (!demo?.length || (!sampleContact && connected?.some(channel => !channel.demo))) return null
   const types = [...new Set(demo.map(channel => channel.type))]
   return <SimulationForm channels={types} conversationId={conversationId} defaultChannel={defaultChannel} />
 }

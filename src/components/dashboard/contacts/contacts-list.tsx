@@ -24,6 +24,7 @@ import {
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { deepLinks } from "@/lib/dashboard/deep-links"
+import { LoadSampleData } from "../home/sample-data"
 import { AddContact } from "./add-contact"
 import { ContactBulkActions } from "./bulk-actions"
 import { ContactFilters } from "./filters"
@@ -126,6 +127,7 @@ function WorkspaceContacts() {
             <Link className={buttonVariants({ variant: "outline" })} href={deepLinks.importContacts}>
               Import contacts
             </Link>
+            <LoadSampleData label="Start with sample contacts" />
           </>
         )
       }
@@ -266,6 +268,7 @@ function WorkspaceContacts() {
                 className="font-medium hover:underline focus-visible:underline"
               >
                 {nameOf(row.original)}
+                {row.original.isSample && <span className="ml-2 text-xs text-muted-foreground">(Sample)</span>}
               </Link>
             ),
           },
