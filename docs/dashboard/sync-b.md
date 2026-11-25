@@ -2,7 +2,14 @@
 
 ## Status
 
-Current: B3.4 Pricing and upgrades on `agent-b/b3-4-pricing`. B3.3 merged in PR #28. Next: B3.5 Settings II.
+Current: B3.5 Settings II on `agent-b/b3-5-settings`. B3.4 merged in PR #29. Next: B4.1 responsive dashboard pass.
+
+## B3.5 for review
+
+- Custom field management retains keys and types; select edits preserve existing choices. Archiving hides fields from new mappings and retains saved values. The template editor inserts active custom variables. Notifications use the existing B2.3 settings.
+- Security shows the signed-in account and paginated audit history, with Better Auth session revocation that preserves the current session.
+- Data settings adds paginated import history and error reports, contact export and asynchronous conversation CSV export. Conversation CSV rows contain thread metadata, with requester-only status and a five-minute download lifetime.
+- Workspace owners can submit a typed deletion request. The workspace remains readable, tenant edits and new sends are blocked, and support receives a retried email. This flow does not erase data or change the account subscription.
 
 ## B3.4 for review
 

@@ -50,14 +50,13 @@ export function SampleWorkspace() {
   )
 }
 
-export function SampleDataSettings() {
+export function SampleDataSettings({ embedded = false }: { embedded?: boolean }) {
   const { business, businessId, can } = useWorkspace()
   const clear = useMutation(api.workspace.demo.clear)
   const [confirm, setConfirm] = useState(false)
 
-  return (
-    <PageBody>
-      <PageHeader title="Data import and export" />
+  const content = (
+    <>
       <section className="space-y-3 rounded-xl border bg-card p-5">
         <h2 className="text-lg font-semibold">Sample data</h2>
         {business.sampleDataLoaded ? (
@@ -84,6 +83,7 @@ export function SampleDataSettings() {
           if (result.changed) toast.success("Sample data deleted")
         }}
       />
-    </PageBody>
+    </>
   )
+  return embedded ? content : <PageBody><PageHeader title="Data import and export" />{content}</PageBody>
 }
