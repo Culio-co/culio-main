@@ -13,6 +13,8 @@ export const tenancyTables = {
     mainGoal: v.optional(lit("winback", "leads", "promos", "reminders", "enquiries", "reviews")),
     trialEndsAt: v.number(), sampleDataLoaded: v.boolean(),
     setupDismissedAt: v.optional(v.number()), welcomeSeenAt: v.optional(v.number()),
+    deletionRequestedAt: v.optional(v.number()), deletionRequestedBy: v.optional(userId),
+    deletionNoticeStatus: v.optional(lit("pending", "sent", "failed")),
     createdAt: v.number(), updatedAt: v.number(),
   }).index("by_owner", ["ownerUserId"]),
 

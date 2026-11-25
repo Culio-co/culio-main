@@ -41,7 +41,9 @@ export function TemplateEditor({ templateId, defaults }: { templateId?: Id<"temp
 function EditorForm({ template, initial }: { template?: Doc<"templates">; initial: Form }) {
     const router = useRouter()
     const run = useRunAction()
-    const { businessId, can } = useWorkspace()
+    const { businessId, can, entitlements } = useWorkspace()
+    const fields = useWorkspaceQuery(api.contacts.queries.filterOptions,
+        can("templates.manage") && entitlements.features.custom_fields ? {} : "skip")
     const editable = can("templates.manage") && template?.status !== "archived" && template?.status !== "submitted"
     const [form, setForm] = useState<Form>(initial)
     const [saving, setSaving] = useState(false)
@@ -139,6 +141,9 @@ function EditorForm({ template, initial }: { template?: Doc<"templates">; initia
                             <div className="flex flex-wrap gap-2" role="group" aria-label="Insert a variable">
                                 {TEMPLATE_VARIABLES.map(name => (
                                     <Button key={name} type="button" size="xs" variant="outline" onClick={() => insertVariable(name)}>{VARIABLE_LABELS[name] ?? name}</Button>
+                                ))}
+                                {fields?.customFields.map(field => (
+                                    <Button key={field.key} type="button" size="xs" variant="outline" onClick={() => insertVariable("custom." + field.key)}>{field.label}</Button>
                                 ))}
                             </div>
                             <FormField id="tpl-body" label={form.channel === "both" ? "WhatsApp message" : "Message"} error={errorFor("body")}

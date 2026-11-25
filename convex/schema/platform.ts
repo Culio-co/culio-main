@@ -4,6 +4,10 @@ import { lit, userId } from "./_shared";
 
 // Spec §4.8. Owned by Agent B after G0.
 export const platformTables = {
+  conversationExports: defineTable({
+    businessId: v.id("businesses"), userId, status: lit("pending", "ready", "failed"),
+    file: v.optional(v.id("_storage")), count: v.optional(v.number()), expiresAt: v.optional(v.number()),
+  }).index("by_user", ["businessId", "userId", "status"]),
   inboxAttachments: defineTable({
     businessId: v.id("businesses"), conversationId: v.id("conversations"), userId,
     storageId: v.id("_storage"), mimeType: v.string(), fileName: v.string(), expiresAt: v.number(),

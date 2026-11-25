@@ -291,6 +291,9 @@ function Shell({
           {!connection.isWebSocketConnected && connection.hasEverConnected && (
             <SystemBanner>Reconnecting…</SystemBanner>
           )}
+          {business.deletionRequestedAt !== undefined && <SystemBanner severity="warning">
+            This workspace is read-only while support reviews its deletion request.
+          </SystemBanner>}
           <BillingNotices ready={billingNoticesAvailable === true} />
           {banners.slice(0, 2)}
           {pendingTemplates.results.length > 0 && <SystemBanner>

@@ -1,12 +1,13 @@
 import { notFound } from "next/navigation"
-import { SampleDataSettings } from "@/components/dashboard/home/sample-data"
+import { DataSettings } from "@/components/dashboard/settings/data"
+import { CustomFieldSettings } from "@/components/dashboard/settings/custom-fields"
+import { SecuritySettings } from "@/components/dashboard/settings/security"
 import { NotificationSettings } from "@/components/dashboard/notifications/settings"
 import { ProfileSettings } from "@/components/dashboard/settings/profile"
 import { BranchSettings } from "@/components/dashboard/settings/branches"
 import { TeamSettings } from "@/components/dashboard/settings/team"
 import { MessagingSettings } from "@/components/dashboard/settings/messaging"
 import { ConsentSettings } from "@/components/dashboard/settings/consent"
-import { Placeholder } from "@/components/dashboard/shell/placeholder"
 
 export default async function Page({ params }: { params: Promise<{ section: string }> }) {
   const { section } = await params
@@ -16,10 +17,10 @@ export default async function Page({ params }: { params: Promise<{ section: stri
     case "team": return <TeamSettings />
     case "messaging": return <MessagingSettings />
     case "consent": return <ConsentSettings />
-    case "data": return <SampleDataSettings />
-    case "custom-fields": return <Placeholder title="Custom fields" />
+    case "data": return <DataSettings />
+    case "custom-fields": return <CustomFieldSettings />
     case "notifications": return <NotificationSettings />
-    case "security": return <Placeholder title="Security" />
+    case "security": return <SecuritySettings />
     default: notFound()
   }
 }

@@ -23,7 +23,7 @@ export const setActiveBusiness = mutation({
   args: { businessId: v.id("businesses") },
   returns: v.null(),
   handler: async (ctx, { businessId }) => {
-    const { user } = await requireMember(ctx, businessId);
+    const { user } = await requireMember(ctx, businessId, { allowLocked: true });
     await setActive(ctx, user._id, businessId);
     return null;
   },

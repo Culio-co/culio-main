@@ -131,7 +131,7 @@ export const acceptInvite = mutation({
       fail("NOT_FOUND", "This invitation is unavailable.");
     if (row.email !== user.email.trim().toLowerCase()) fail("FORBIDDEN", "Sign in with the verified email address that received this invitation.");
     const business = await ctx.db.get(row.businessId);
-    if (!business) fail("NOT_FOUND", "This invitation is unavailable.");
+    if (!business || business.deletionRequestedAt !== undefined) fail("NOT_FOUND", "This invitation is unavailable.");
     const businessId = business._id;
     if (!await findActiveMember(ctx, businessId, user._id)) {
       await requireWithinLimit(ctx, business, "seats", (await listActiveMembers(ctx, businessId)).length + 1);
@@ -160,7 +160,7 @@ export const deliveryData = internalQuery({
     const row = await ctx.db.get(inviteId);
     if (!row || row.tokenHash !== tokenHash || row.status !== "pending" || row.expiresAt <= Date.now()) return null;
     const business = await ctx.db.get(row.businessId);
-    return business ? { name: business.name, email: row.email } : null;
+    return business && business.deletionRequestedAt === undefined ? { name: business.name, email: row.email } : null;
   },
 });
 

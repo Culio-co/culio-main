@@ -412,6 +412,7 @@ export async function runStep(ctx: MutationCtx, args: { runId: Id<"automationRun
   const contact = await ctx.db.get(run.contactId);
   const graph = automation && await graphForVersion(ctx, automation, run.automationVersion);
   if (!automation || !business || !graph) return finishRun(ctx, run, "failed", "automation_unavailable");
+  if (business.deletionRequestedAt !== undefined) return finishRun(ctx, run, "stopped", "workspace_read_only");
   if (!contact || contact.deletedAt !== undefined) return finishRun(ctx, run, "stopped", "contact_deleted");
   if (!run.isTest && automation.status === "archived") return finishRun(ctx, run, "stopped", "automation_archived");
   // A run can start before the contact has a conversation (e.g. enrolled, then messaged): link it when it exists.

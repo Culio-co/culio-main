@@ -125,7 +125,7 @@ export const submitLead = internalMutation({
     const integration = await ctx.db.query("integrations").withIndex("by_public_key", q => q.eq("publicKey", args.publicKey)).first();
     if (!integration || integration.key !== "website_form" || integration.status !== "connected") fail("NOT_FOUND", "This form is not connected.");
     const business = await ctx.db.get(integration.businessId);
-    if (!business) fail("NOT_FOUND", "This form is not connected.");
+    if (!business || business.deletionRequestedAt !== undefined) fail("NOT_FOUND", "This form is not connected.");
     await requireFeature(ctx, business, "integrations");
     const name = args.name.replace(/\s+/g, " ").trim().slice(0, 80);
     if (!name) fail("VALIDATION", "Enter your name.", { field: "name" });

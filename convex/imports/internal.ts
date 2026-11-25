@@ -440,6 +440,7 @@ export const applyBatch = internalMutation({
     await permitted(ctx, job);
     const business = await ctx.db.get(job.businessId);
     if (!business) fail("NOT_FOUND", "This workspace is unavailable.");
+    if (business.deletionRequestedAt !== undefined) fail("CONFLICT", "This workspace is read-only.");
     const capacity = await importCapacity(ctx, business);
     const custom = capacity.custom
       ? await activeCustomFields(ctx, business._id)
