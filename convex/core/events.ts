@@ -2,7 +2,8 @@ import type { Value } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { fail } from "../lib/errors";
-import { dayKey, dayRange } from "../lib/time";
+import { dayKey, dayRange, zonedParts } from "../lib/time";
+import { CAMPAIGN_ACTIVITY, statsDimension } from "../lib/statsScope";
 import type { ChannelType } from "../schema/_shared";
 import { withoutUndefined } from "./tenancy";
 import { matchTriggers } from "../automations/lib";
@@ -30,6 +31,7 @@ export type EventType =
 export type EventMetadata = {
   lifecycleStage?: string;   // contact.created: leads_new when "new_lead" | "lead"
   isReply?: boolean;         // message.inbound: an outbound went to the contact in the previous 7 days
+  attributedSendAt?: number;
   segmentId?: string;        // message.inbound replies, conversion.recorded
   reason?: string;           // message.failed: FailureReason
   strategy?: string;         // campaign.launched: channelStrategy
@@ -70,7 +72,7 @@ export function rollupsFor(event: EventInput): Rollup[] {
     case "contact.created": {
       const source = dim("source", event.source);
       const lead = meta.lifecycleStage === "new_lead" || meta.lifecycleStage === "lead";
-      return [one("contacts_new", source), ...(lead ? [one("leads_new", source)] : [])];
+      return [one("contacts_new", source), ...(lead ? [one("leads_new", [...source, ...channel])] : [])];
     }
     case "enquiry.created":
       return [one("enquiries_new", [...channel, ...dim("source", event.source)])];
@@ -97,10 +99,10 @@ export function rollupsFor(event: EventInput): Rollup[] {
       return [one("conversations_closed", assignee), one("resolution", assignee, value)];
     case "conversion.recorded": {
       const dims = [
-        ...campaign, ...automation, ...dim("source", event.source), ...assignee,
+        ...channel, ...campaign, ...automation, ...dim("source", event.source), ...assignee,
         ...dim("type", meta.conversionType), ...dim("goal", meta.goal), ...dim("segment", meta.segmentId),
       ];
-      return [one("conversions", dims), one("revenue", dims, value), ...(meta.reactivation ? [one("reactivated", [])] : [])];
+      return [one("conversions", dims), one("revenue", dims, value), ...(meta.reactivation ? [one("reactivated", channel)] : [])];
     }
     case "contact.opted_out":
       return [one("opt_outs", [...channel, ...campaign])];
@@ -129,8 +131,12 @@ export async function recordEvent(ctx: MutationCtx, event: EventInput): Promise<
   const at = event.at ?? Date.now();
   const contact = event.contactId ? await ctx.db.get(event.contactId) : null;
   const sample = contact?.businessId === event.businessId && contact.isSample && contact.source === "sample";
+  const conversation = event.conversationId && !contact?.branchId ? await ctx.db.get(event.conversationId) : null;
+  const branchId = contact?.businessId === event.businessId && contact.branchId
+    ? contact.branchId
+    : conversation?.businessId === event.businessId ? conversation.branchId : undefined;
   const eventId = await ctx.db.insert("events", {
-    businessId: event.businessId, type: event.type, at, summary: event.summary, showInFeed: !sample && (event.showInFeed ?? false),
+    businessId: event.businessId, branchId, type: event.type, at, summary: event.summary, showInFeed: !sample && (event.showInFeed ?? false),
     contactId: event.contactId, conversationId: event.conversationId, campaignId: event.campaignId,
     automationId: event.automationId, messageId: event.messageId, captureLinkId: event.captureLinkId,
     actorUserId: event.actorUserId, channel: event.channel, source: event.source, value: event.value,
@@ -140,13 +146,42 @@ export async function recordEvent(ctx: MutationCtx, event: EventInput): Promise<
     if (event.type !== "contact.created") await matchTriggers(ctx, { ...event, at });
     return eventId;
   }
-  const day = dayKey(at, await businessTimezone(ctx, event.businessId));
+  const timeZone = await businessTimezone(ctx, event.businessId);
+  const day = dayKey(at, timeZone);
+  const campaign = event.campaignId && (event.type === "message.sent" || event.type === "message.inbound")
+    ? await ctx.db.get(event.campaignId)
+    : null;
   for (const rollup of rollupsFor(event)) {
-    await bumpStatForDay(ctx, event.businessId, rollup.metric, rollup.dims, day, rollup.count, rollup.sum);
+    const groups = homeGroups(event, rollup, campaign?.businessId === event.businessId ? campaign : null, at, timeZone);
+    const dimensions = [...rollup.dims, ...groups];
+    if (event.channel) {
+      for (const name of groups) dimensions.push(statsDimension(name, { channel: event.channel }));
+    }
+    if (branchId) {
+      for (const name of [ALL_DIM, ...dimensions]) dimensions.push(statsDimension(name, { branchId }));
+      // The branch + channel total is distinct from the channel-filtered groups.
+      if (event.channel && !dimensions.includes(statsDimension(`channel:${event.channel}`, { branchId }))) {
+        dimensions.push(statsDimension(`channel:${event.channel}`, { branchId }));
+      }
+    }
+    await bumpStatForDay(ctx, event.businessId, rollup.metric, dimensions, day, rollup.count, rollup.sum);
   }
   await matchTriggers(ctx, { ...event, at });
   await enqueueWebhookDeliveries(ctx, eventId, { ...event, at });
   return eventId;
+}
+
+function homeGroups(event: EventInput, rollup: Rollup, campaign: Doc<"campaigns"> | null, at: number, timeZone: string) {
+  const groups: string[] = [];
+  if (rollup.metric === "leads_new" || rollup.metric === "enquiries_new") groups.push(...dim("source", event.source));
+  if (event.campaignId && ["messages_sent", "messages_delivered", "replies", "conversions"].includes(rollup.metric))
+    groups.push(CAMPAIGN_ACTIVITY);
+  if (rollup.metric === "messages_sent" || rollup.metric === "replies") {
+    groups.push(...dim("segment", campaign?.audience.segmentId), ...dim("goal", campaign?.goal));
+    const sentAt = rollup.metric === "messages_sent" ? at : event.metadata?.attributedSendAt;
+    if (sentAt !== undefined) groups.push(...dim("hour", zonedParts(sentAt, timeZone).hour));
+  }
+  return groups;
 }
 
 const shard = () => Math.floor(Math.random() * NUM_SHARDS);
@@ -159,8 +194,11 @@ async function bumpStatForDay(
     const row = await ctx.db.query("statsDaily")
       .withIndex("by_key", q => q.eq("businessId", businessId).eq("metric", metric).eq("dim", value).eq("day", day).eq("shard", s))
       .first();
-    if (row) await ctx.db.patch(row._id, { count: row.count + count, sum: row.sum + sum });
-    else await ctx.db.insert("statsDaily", { businessId, metric, dim: value, day, shard: s, count, sum });
+    const homeGroup = metric === "messages_sent" || metric === "replies"
+      ? /^(?:.*\|)?(?:segment|goal|hour):(?=[^|]+$)/.exec(value)?.[0]
+      : undefined;
+    if (row) await ctx.db.patch(row._id, { count: row.count + count, sum: row.sum + sum, ...(homeGroup ? { homeGroup } : {}) });
+    else await ctx.db.insert("statsDaily", { businessId, metric, dim: value, day, shard: s, count, sum, homeGroup });
   }
 }
 

@@ -7,6 +7,8 @@ import { v } from "convex/values";
 import { query, type QueryCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import { contactDisplayName } from "../core/contacts";
+import { fail } from "../lib/errors";
+import { MINUTE } from "../lib/time";
 import { requirePermission } from "../core/tenancy";
 import { readUsage } from "../core/usage";
 import { normalizePhone } from "../lib/phone";
@@ -27,7 +29,7 @@ const statusFilter = lit(
 );
 const filter = v.union(
   statusFilter,
-  lit("all", "unassigned", "mine", "follow_up_due"),
+  lit("all", "unassigned", "unassigned_open", "mine", "follow_up_due", "sla_breached", "hot_waiting"),
 );
 const lead = lit(
   "new_lead",
@@ -81,6 +83,9 @@ function findRows(
 ) {
   const { businessId, filter, now, userId } = args;
   const threads = ctx.db.query("conversations");
+  if (filter === "unassigned_open")
+    return threads.withIndex("by_business_assignee_status_unread", q =>
+      q.eq("businessId", businessId).eq("assigneeUserId", null).eq("status", "open"));
   if (filter === "unassigned" || filter === "mine")
     return threads
       .withIndex("by_business_assignee_last", (q) =>
@@ -95,6 +100,15 @@ function findRows(
         ),
       )
       .order("desc");
+  if (filter === "sla_breached" || filter === "hot_waiting")
+    return threads
+      .withIndex("by_business_needs_reply", q => q.eq("businessId", businessId).eq("needsReply", true))
+      .filter(q => q.and(
+        q.neq(q.field("status"), "closed"), q.neq(q.field("status"), "spam"),
+        filter === "hot_waiting"
+          ? q.and(q.gte(q.field("lastInboundAt"), 0), q.lte(q.field("lastInboundAt"), now - 30 * MINUTE))
+          : q.and(q.gte(q.field("slaDueAt"), 0), q.lt(q.field("slaDueAt"), now)),
+      ));
   if (filter === "follow_up_due")
     return threads
       .withIndex("by_business_follow_up", (q) =>
@@ -150,6 +164,7 @@ export const list = query({
   args: {
     businessId,
     filter: v.optional(filter),
+    branchId: v.optional(v.id("branches")),
     channel: v.optional(channelType),
     lead: v.optional(lead),
     search: v.optional(v.string()),
@@ -163,6 +178,11 @@ export const list = query({
       args.businessId,
       "inbox.manage",
     );
+    if (args.branchId) {
+      const branch = await ctx.db.get(args.branchId);
+      if (branch?.businessId !== args.businessId || branch.archivedAt !== undefined)
+        fail("NOT_FOUND", "This branch is unavailable.");
+    }
     const now = Math.min(args.now ?? Date.now(), Date.now());
     const terms = searchTerms(
       args.search?.trim().slice(0, 120).toLowerCase() ?? "",
@@ -189,6 +209,8 @@ export const list = query({
           !contact ||
           contact.businessId !== args.businessId ||
           contact.deletedAt !== undefined ||
+          (args.branchId !== undefined && (conversation.branchId ?? contact.branchId) !== args.branchId) ||
+          (args.filter === "hot_waiting" && (conversation.leadTemperature ?? contact.leadTemperature) !== "hot") ||
           !matchesSearch(contact, terms)
         )
           return null;

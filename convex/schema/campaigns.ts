@@ -33,6 +33,7 @@ export const campaignsTables = {
     createdBy: userId, approvedBy: v.optional(userId), launchedAt: v.optional(v.number()),
     completedAt: v.optional(v.number()), createdAt: v.number(), updatedAt: v.number(),
   }).index("by_business_created", ["businessId", "createdAt"]).index("by_business_status", ["businessId", "status", "createdAt"])
+    .index("by_business_launched", ["businessId", "launchedAt"])
     .index("by_status_scheduled", ["status", "scheduledAt"])
     .searchIndex("search", { searchField: "name", filterFields: ["businessId"] }),
   campaignRecipients: defineTable({

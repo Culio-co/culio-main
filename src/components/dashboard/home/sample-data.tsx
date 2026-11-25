@@ -6,7 +6,7 @@ import { useMutation } from "convex/react"
 import { toast } from "sonner"
 import { api } from "../../../../convex/_generated/api"
 import { Button } from "@/components/ui/button"
-import { ConfirmDialog, PageBody, PageHeader, RelativeTime, useRunAction, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { ConfirmDialog, PageBody, PageHeader, useRunAction, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
 
 export function LoadSampleData({ label = "Explore with sample data" }: { label?: string }) {
   const { business, businessId, can } = useWorkspace()
@@ -38,7 +38,7 @@ export function SampleWorkspace() {
   return (
     <section className="space-y-4 rounded-xl border bg-card p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-lg font-semibold">Sample workspace activity</h2>
+        <h2 className="text-lg font-semibold">Sample workspace data</h2>
         {can("settings.manage") && <Link href="/dashboard/settings/data" className="text-sm underline">Manage sample data</Link>}
       </div>
       <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
@@ -46,14 +46,6 @@ export function SampleWorkspace() {
         {can("inbox.manage") && <Link className="underline underline-offset-4" href="/dashboard/inbox">{demo.conversations} sample conversations</Link>}
         {demo.campaigns > 0 && can("campaigns.manage") && <Link className="underline underline-offset-4" href="/dashboard/campaigns">{demo.campaigns} sample campaigns</Link>}
       </div>
-      <ul className="divide-y text-sm">
-        {demo.activity.map((event) => (
-          <li key={event.at} className="flex flex-wrap items-center justify-between gap-2 py-2">
-            <span>{event.summary}</span>
-            <span className="text-xs text-muted-foreground"><RelativeTime at={event.at} /></span>
-          </li>
-        ))}
-      </ul>
     </section>
   )
 }

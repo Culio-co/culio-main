@@ -6,6 +6,7 @@ import { ensureDemoChannels } from "../channels/lib";
 import { findContactByPhone, setTags, softDeleteContact, upsertContactByPhone } from "../core/contacts";
 import { appendMessage, getOrCreateConversation } from "../core/conversations";
 import { ALL_DIM } from "../core/events";
+import { CAMPAIGN_ACTIVITY, statsDimension } from "../lib/statsScope";
 import { audit, requireMember, requirePermission } from "../core/tenancy";
 import { fail } from "../lib/errors";
 import { addDays, DAY, dayKey, MINUTE } from "../lib/time";
@@ -155,11 +156,11 @@ async function seedActivity(
   const { businessId } = seed;
   const [rainyDay, winback] = campaigns;
   const activity = [
-    { type: "message.inbound", summary: "A customer replied to Rainy Day Promo.", contactId: seed.contactIds[0], campaignId: rainyDay },
-    { type: "enquiry.created", summary: "A new lead asked about booking a consultation.", contactId: seed.contactIds[1] },
-    { type: "campaign.completed", summary: "Rainy Day Promo reached 832 contacts by SMS.", campaignId: rainyDay },
-    { type: "conversion.recorded", summary: "A customer booked after a WhatsApp follow-up.", contactId: seed.contactIds[3] },
-    { type: "campaign.completed", summary: "Win back inactive customers reached 301 contacts.", campaignId: winback },
+    { type: "message.inbound", channel: "sms" as const, summary: "A customer replied to Rainy Day Promo.", contactId: seed.contactIds[0], campaignId: rainyDay },
+    { type: "enquiry.created", channel: "whatsapp" as const, summary: "A new lead asked about booking a consultation.", contactId: seed.contactIds[1] },
+    { type: "campaign.completed", channel: "sms" as const, summary: "Rainy Day Promo reached 832 contacts by SMS.", campaignId: rainyDay },
+    { type: "conversion.recorded", channel: "whatsapp" as const, summary: "A customer booked after a WhatsApp follow-up.", contactId: seed.contactIds[3] },
+    { type: "campaign.completed", channel: "whatsapp" as const, summary: "Win back inactive customers reached 301 contacts.", campaignId: winback },
   ];
   for (const [index, entry] of activity.entries()) {
     seed.eventIds.push(await ctx.db.insert("events", {
@@ -167,18 +168,45 @@ async function seedActivity(
     }));
   }
 
-  // Keep sample counts in a shard that normal events never write, so cleanup can remove them by ID.
+  // Sample aggregates use a separate shard and are removed by ID with the seed.
   for (let daysAgo = 13; daysAgo >= 0; daysAgo--) {
     const day = addDays(today, -daysAgo);
-    const delivered = daysAgo === 1 ? 832 : daysAgo === 4 ? 301 : 12 + (daysAgo * 17) % 43;
+    const isPromo = daysAgo === 9;
+    const isWinback = daysAgo === 4;
+    const sent = isPromo ? 840 : isWinback ? 310 : 15 + (daysAgo * 17) % 43;
+    const delivered = isPromo ? 832 : isWinback ? 301 : sent - 3;
+    const replies = isPromo ? 96 : isWinback ? 54 : Math.round(delivered / 9);
+    const enquiries = 2 + (daysAgo * 3) % 7;
+    const conversions = isPromo ? 21 : isWinback ? 17 : 1 + daysAgo % 4;
+    const write = async (metric: string, dim: string, count: number, sum = 0) => {
+      if (!count && !sum) return;
+      seed.statIds.push(await ctx.db.insert("statsDaily", { businessId, metric, dim, day, shard: -1, count, sum }));
+    };
     const metrics = {
-      messages_sent: delivered + 3, messages_delivered: delivered, replies: Math.round(delivered / 9),
-      enquiries_new: 2 + (daysAgo * 3) % 7, conversions: 1 + daysAgo % 4,
+      messages_sent: sent, messages_delivered: delivered, replies, enquiries_new: enquiries,
+      leads_new: enquiries + 2, conversions, revenue: conversions, opt_outs: isPromo ? 4 : isWinback ? 2 : 0,
+      reactivated: isWinback ? conversions : 0,
     };
     for (const [metric, count] of Object.entries(metrics)) {
-      seed.statIds.push(await ctx.db.insert("statsDaily", {
-        businessId, metric, dim: ALL_DIM, day, shard: -1, count, sum: 0,
-      }));
+      const whatsApp = isPromo ? 0 : isWinback ? count : Math.ceil(count * 0.55);
+      const amount = metric === "revenue" ? 7_500 : 0;
+      await write(metric, ALL_DIM, count, count * amount);
+      await write(metric, "channel:whatsapp", whatsApp, whatsApp * amount);
+      await write(metric, "channel:sms", count - whatsApp, (count - whatsApp) * amount);
+    }
+    await write("leads_new", "source:qr", enquiries);
+    await write("leads_new", "source:website", 2);
+    for (const channel of ["whatsapp", "sms"] as const) {
+      await write("enquiries_new", statsDimension("source:qr", { channel }), channel === "whatsapp" ? Math.ceil(enquiries * 0.55) : Math.floor(enquiries * 0.45));
+    }
+    if (isPromo || isWinback) {
+      const channel = isPromo ? "sms" : "whatsapp";
+      await write("campaigns_sent", ALL_DIM, 1);
+      await write("campaigns_sent", isPromo ? "channel:sms_only" : "channel:whatsapp_then_sms", 1);
+      for (const [metric, count] of Object.entries({ messages_sent: sent, messages_delivered: delivered, replies, conversions })) {
+        await write(metric, CAMPAIGN_ACTIVITY, count);
+        await write(metric, statsDimension(CAMPAIGN_ACTIVITY, { channel }), count);
+      }
     }
   }
 }
