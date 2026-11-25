@@ -144,6 +144,7 @@ import type * as templates_mutations from "../templates/mutations.js";
 import type * as templates_queries from "../templates/queries.js";
 import type * as templates_rules from "../templates/rules.js";
 import type * as templates_system from "../templates/system.js";
+import type * as workspace_branchSettings from "../workspace/branchSettings.js";
 import type * as workspace_demo from "../workspace/demo.js";
 import type * as workspace_demoFixtures from "../workspace/demoFixtures.js";
 import type * as workspace_lib from "../workspace/lib.js";
@@ -151,6 +152,9 @@ import type * as workspace_members from "../workspace/members.js";
 import type * as workspace_mutations from "../workspace/mutations.js";
 import type * as workspace_queries from "../workspace/queries.js";
 import type * as workspace_scheduled from "../workspace/scheduled.js";
+import type * as workspace_settings from "../workspace/settings.js";
+import type * as workspace_suppressions from "../workspace/suppressions.js";
+import type * as workspace_team from "../workspace/team.js";
 
 import type {
   ApiFromModules,
@@ -295,6 +299,7 @@ declare const fullApi: ApiFromModules<{
   "templates/queries": typeof templates_queries;
   "templates/rules": typeof templates_rules;
   "templates/system": typeof templates_system;
+  "workspace/branchSettings": typeof workspace_branchSettings;
   "workspace/demo": typeof workspace_demo;
   "workspace/demoFixtures": typeof workspace_demoFixtures;
   "workspace/lib": typeof workspace_lib;
@@ -302,6 +307,9 @@ declare const fullApi: ApiFromModules<{
   "workspace/mutations": typeof workspace_mutations;
   "workspace/queries": typeof workspace_queries;
   "workspace/scheduled": typeof workspace_scheduled;
+  "workspace/settings": typeof workspace_settings;
+  "workspace/suppressions": typeof workspace_suppressions;
+  "workspace/team": typeof workspace_team;
 }>;
 
 /**

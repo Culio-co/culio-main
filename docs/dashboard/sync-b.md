@@ -2,7 +2,19 @@
 
 ## Status
 
-Phase 0 merged into `master`. G0 ran on `f9184cf` and again after the Agent A capture and WhatsApp merges on `143a849`. B1.1 through B1.4 are merged. B1.5 is on `agent-b/b1-5-inbox-backend`.
+B2.3 merged into `master` in PR #24. B2.4 Settings I is on `agent-b/b2-4-settings`. Next is B3.1 Analytics Overview and Campaign Performance (depends on A2.3).
+
+## B2.4 for review
+
+- `workspace.settings` manages business profile and workspace policy. The logo action validates the file and checks workspace access again before committing it. Settings changes write audit events.
+- `workspace.branchSettings` validates branch members and available senders, protects the main branch, and applies the plan gates. Branch sender IDs are saved on the branch.
+- `workspace.team` manages invitations, roles, removal and ownership transfer. Pending invites reserve seats, links expire in seven days, resending rotates the token, and acceptance checks the verified email and activates the workspace. It uses the B2.3 member activation helper for the join alert.
+- `workspace.suppressions` manages the suppression list and paginated audit logs. CSV export escapes spreadsheet formulas. Removing a list entry does not grant consent.
+
+### Requests for Agent A
+
+- REQ-B-8. Wire the branch sender IDs into the shared outbound sender resolution with a workspace fallback. Settings records and validates the branch choice. The current sender resolver still uses the workspace default.
+- REQ-B-9. Wire `businessSettings.consent.doubleOptIn` into capture confirmation and consent capture. Settings persists the toggle. Contact-time-zone mode continues to use the documented business-time-zone fallback while contacts have no time zone.
 
 ## B1.5 for review
 

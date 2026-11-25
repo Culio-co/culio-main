@@ -3,6 +3,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { withInviteReturn } from "@/lib/invite-return"
 import { authClient } from "@/lib/auth-client"
 import type { FormEvent } from "react"
 import { useState } from "react"
@@ -14,7 +15,7 @@ function LastLoginBadge() {
     return <span className="pointer-events-none absolute -top-2.5 right-3 z-10 rounded-md border border-orange-200 bg-orange-50 px-2 py-0.5 text-[10px] font-medium leading-none text-orange-700">Last logged in with</span>
 }
 
-export default function AuthCard({ signup, lastLoginMethod }: { signup: boolean; lastLoginMethod?: "google" | "email" | null }) {
+export default function AuthCard({ signup, lastLoginMethod, next }: { signup: boolean; next?: string; lastLoginMethod?: "google" | "email" | null }) {
     const [emailOpen, setEmailOpen] = useState(!signup)
     const router = useRouter()
     const [showPassword, setShowPassword] = useState(false)
@@ -25,7 +26,7 @@ export default function AuthCard({ signup, lastLoginMethod }: { signup: boolean;
         setNotice("")
         setPending("google")
         try {
-            const { error } = await authClient.signIn.social({ provider: "google", callbackURL: "/auth/success", errorCallbackURL: signup ? "/auth/signup?error=google" : "/auth/signin?error=google" })
+            const { error } = await authClient.signIn.social({ provider: "google", callbackURL: withInviteReturn("/auth/success", next), errorCallbackURL: withInviteReturn(signup ? "/auth/signup?error=google" : "/auth/signin?error=google", next) })
             if (error) { setNotice(error.message || "Unable to start Google sign-in."); setPending(null) }
         } catch { setNotice("Unable to connect. Please try again."); setPending(null) }
     }
@@ -43,13 +44,13 @@ export default function AuthCard({ signup, lastLoginMethod }: { signup: boolean;
                 : await authClient.signIn.email({ email, password })
             if (error) {
                 if (!signup && error.code === "EMAIL_NOT_VERIFIED") {
-                    router.push(`/auth/verify-email?email=${encodeURIComponent(email)}`)
+                    router.push(withInviteReturn("/auth/verify-email?email=" + encodeURIComponent(email), next))
                     return
                 }
                 setNotice(error.message || "Unable to continue. Please try again."); return
             }
             if (data?.user) {
-                router.push(signup ? `/auth/verify-email?email=${encodeURIComponent(email)}` : "/auth/success")
+                router.push(withInviteReturn(signup ? "/auth/verify-email?email=" + encodeURIComponent(email) : "/auth/success", next))
                 router.refresh()
             }
             else setNotice("Unable to confirm authentication. Please try again.")
@@ -81,7 +82,7 @@ export default function AuthCard({ signup, lastLoginMethod }: { signup: boolean;
                 <p className="mt-5 text-center text-[11px] leading-relaxed text-[#999]">By continuing, you agree to Culio&apos;s <Link href="/terms" target="_blank" rel="noopener noreferrer" className="text-[#555] hover:underline">Terms of Service</Link> and acknowledge the <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="text-[#555] hover:underline">Privacy Policy</Link>.</p>
                 {notice && <p role="alert" className="mt-4 text-center text-xs font-medium leading-relaxed text-red-600">{notice}</p>}
             </div>
-            <p className="py-4 text-center text-xs text-[#888]">{signup ? "Already have an account?" : "Don’t have an account?"} <Link href={signup ? "/auth/signin" : "/auth/signup"} className="text-[#ff651f] hover:underline">{signup ? "Log in" : "Sign up"}</Link></p>
+            <p className="py-4 text-center text-xs text-[#888]">{signup ? "Already have an account?" : "Don’t have an account?"} <Link href={withInviteReturn(signup ? "/auth/signin" : "/auth/signup", next)} className="text-[#ff651f] hover:underline">{signup ? "Log in" : "Sign up"}</Link></p>
         </section>
     )
 }

@@ -10,10 +10,11 @@ import { Button } from "@/components/ui/button"
 
 type Policy = FunctionReturnType<typeof api.inbox.workflow.assignmentPolicy>
 
-export function AssignmentSettings() {
+export function AssignmentSettings({ embedded = false }: { embedded?: boolean }) {
   const { businessId, can } = useWorkspace()
   const allowed = can("settings.manage")
   const policy = useWorkspaceQuery(api.inbox.workflow.assignmentPolicy, allowed ? {} : "skip")
+  if (embedded) return policy ? <AssignmentForm key={JSON.stringify([businessId, policy.mode, policy.memberUserIds])} policy={policy} /> : <p role="status">Loading assignment settings…</p>
   return (
     <PageBody>
       <PageHeader title="Messaging preferences" />

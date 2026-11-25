@@ -4,10 +4,11 @@ import Link from "next/link"
 import { useEffect, useState, type FormEvent } from "react"
 import { useRouter } from "next/navigation"
 import { IconClipboard, IconMailOpened } from "@tabler/icons-react"
+import { withInviteReturn } from "@/lib/invite-return"
 import { authClient } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
 
-export default function EmailVerificationCard({ email }: { email: string }) {
+export default function EmailVerificationCard({ email, next }: { email: string; next?: string }) {
     const router = useRouter()
     const [code, setCode] = useState("")
     const [pending, setPending] = useState(false)
@@ -28,7 +29,7 @@ export default function EmailVerificationCard({ email }: { email: string }) {
         try {
             const { error: failure } = await authClient.emailOtp.verifyEmail({ email, otp: code })
             if (failure) { setError(failure.message || "The code is incorrect or expired. Please try again."); return }
-            router.push("/auth/success"); router.refresh()
+            router.push(withInviteReturn("/auth/success", next)); router.refresh()
         } catch { setError("Unable to connect. Please try again.") }
         finally { setPending(false) }
     }
