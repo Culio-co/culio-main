@@ -1,3 +1,4 @@
+import { inviteReturn } from "@/lib/invite-return"
 import Image from "next/image"
 import HalftoneBackground from "@/components/common/halftone-background"
 import AuthCard from "@/components/common/auth-card"
@@ -8,7 +9,8 @@ const benefits = [
     { icon: "/assets/icons/manage-enquiries.png", title: "Manage every enquiry", description: "Keep WhatsApp replies, follow-ups, bookings, quotes, and team handoffs in one shared inbox." },
 ]
 
-export default async function SignupPage() {
+export default async function SignupPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+    const next = inviteReturn((await searchParams).next)
     return (
         <div className="relative isolate flex min-h-dvh items-center justify-center overflow-hidden bg-white px-6 py-10 text-[#111] sm:px-10">
             <HalftoneBackground />
@@ -24,7 +26,7 @@ export default async function SignupPage() {
                         ))}
                     </div>
                 </section>
-                <div className="order-1 mx-auto w-full max-w-[360px] md:order-2"><AuthCard signup /></div>
+                <div className="order-1 mx-auto w-full max-w-[360px] md:order-2"><AuthCard signup next={next} /></div>
             </div>
         </div>
     )

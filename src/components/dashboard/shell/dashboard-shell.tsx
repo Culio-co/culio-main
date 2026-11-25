@@ -1,5 +1,6 @@
 "use client"
 
+import { Toaster } from "@/components/ui/sonner"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useState, type ReactNode } from "react"
@@ -295,6 +296,7 @@ function Shell({
             <SystemBanner>Reconnecting…</SystemBanner>
           )}
           {banners.slice(0, 2)}
+          <Toaster />
           <div id="workspace-main" tabIndex={-1}>
             {allowed ? children : <p className="p-6">Your role does not have access to {section?.label}.</p>}
           </div>

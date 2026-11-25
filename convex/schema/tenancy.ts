@@ -40,7 +40,8 @@ export const tenancyTables = {
   invites: defineTable({
     businessId: v.id("businesses"), email: v.string(), role, tokenHash: v.string(), invitedBy: userId,
     status: lit("pending", "accepted", "revoked", "expired"), expiresAt: v.number(),
-    createdAt: v.number(), acceptedAt: v.optional(v.number()),
+    createdAt: v.number(), acceptedAt: v.optional(v.number()), lastSentAt: v.optional(v.number()),
+    branchIds: v.optional(v.array(v.id("branches"))),
   }).index("by_token", ["tokenHash"]).index("by_business", ["businessId", "status"]),
 
   branches: defineTable({

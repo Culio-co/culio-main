@@ -4,10 +4,11 @@ import Link from "next/link"
 import { useEffect, useState, type FormEvent } from "react"
 import { useRouter } from "next/navigation"
 import { IconClipboard, IconMailOpened } from "@tabler/icons-react"
+import { withInviteReturn } from "@/lib/invite-return"
 import { authClient } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
 
-export default function EmailVerificationCard({ email }: { email: string }) {
+export default function EmailVerificationCard({ email, next }: { email: string; next?: string }) {
     const router = useRouter()
     const [code, setCode] = useState("")
     const [pending, setPending] = useState(false)
@@ -28,7 +29,7 @@ export default function EmailVerificationCard({ email }: { email: string }) {
         try {
             const { error: failure } = await authClient.emailOtp.verifyEmail({ email, otp: code })
             if (failure) { setError(failure.message || "The code is incorrect or expired. Please try again."); return }
-            router.push("/auth/success"); router.refresh()
+            router.push(withInviteReturn("/auth/success", next)); router.refresh()
         } catch { setError("Unable to connect. Please try again.") }
         finally { setPending(false) }
     }
@@ -55,7 +56,7 @@ export default function EmailVerificationCard({ email }: { email: string }) {
                     <p className="mt-2 text-center text-xs leading-relaxed text-[#888]">{email ? <>We have sent the 6 digit OTP code.<br />Please check your inbox and spam folder.</> : "Return to signup or login to request a verification code."}</p>
                     {email && <>
                         <p className="mt-2 break-all text-center text-[11px] text-[#888]">{email}</p>
-                        <form onSubmit={submit} className="mt-6 space-y-4">
+                        <form method="post" onSubmit={submit} className="mt-6 space-y-4">
                             <div className="rounded-xl border border-[#e8e8e8] px-3 py-2 focus-within:border-[#ff7633]">
                                 <label htmlFor="email-otp" className="block text-xs">OTP Code</label>
                                 <div className="flex items-center gap-2">

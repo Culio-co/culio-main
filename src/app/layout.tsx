@@ -1,4 +1,4 @@
-import { Analytics } from "@vercel/analytics/next";
+import { SiteAnalytics } from "@/components/common/site-analytics";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ConvexClientProvider } from "./ConvexClientProvider";
@@ -65,7 +65,7 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased font-sans select-none overflow-x-hidden`}
       >
-        <Analytics />
+        <SiteAnalytics />
 
           <ConvexClientProvider>
             {children}
