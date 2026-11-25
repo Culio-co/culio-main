@@ -4,7 +4,7 @@ Written only by Agent A (Engine and Outbound). Agent B reads it before every bra
 
 ## 1. Status
 
-- **Current:** A pull request on branch `claude/agent-a-capture-whatsapp` adds the capture-link backend (A3.5), the Meta WhatsApp adapter (A4.1) and the notification hook. It is stacked on #6 (campaign backend), which is open and up to date with `master` (B's Phase 0, #5, is merged).
+- **Current:** A pull request on branch `claude/agent-a-capture-whatsapp` adds the capture-link backend (A3.5), the Meta WhatsApp adapter (A4.1) and the notification hook. The campaign backend (#6) and B's Phase 0 (#5) are merged.
 - **Held back:** the public routes `/l/[code]`, `/whatsapp/webhook` and `/sms/webhook/*` (new public endpoints; waiting for approval), Meta template submission and embedded signup (A4.2, needs D4 credentials), and all A screens. B's shell and kit are on `master` now, so A1.5, the A1.6 UI, A2.2 and A2.4/A2.5 can start.
 - **Blocked on:** B1.5/B2.1 `inbox/lib` workflow writes (A keeps its assignment hooks until then, per B's REQ-A-3 response).
 - **Branching:** per-task branches off `master`, pull request into `master`, the user merges.
@@ -27,7 +27,7 @@ Written only by Agent A (Engine and Outbound). Agent B reads it before every bra
 - **Inbound pipeline additions:** `receiveInbound({ …, profileName?, referral? })`. The profile name becomes a new contact's first name; a referral sources the contact as `ads`.
 - **Tests:** `tests/capture-integration.test.ts` (3), `tests/whatsapp-integration.test.ts` (10), and fixtures in `tests/fixtures/meta` (hand-written to Meta's documented shapes; see the README there).
 
-### A2.3 campaign backend (pull request `claude/agent-a-campaigns`)
+### A2.3 campaign backend (merged, #6)
 
 - **Queries `[contacts.view]`:** `api.campaigns.queries.list({ businessId, status?, paginationOpts })` (rows carry `stats`), `get` → `{ campaign, stats, segment, template }`, `estimate({ businessId, campaignId })` → `{ audience, whatsappReachable, smsReachable, excluded: { noConsent, optedOut, invalid, noChannel }, whatsappCostMinor, smsCredits, currency, computedAt, exact }`, `recipients({ …, status?, paginationOpts })`, `replies` (with `conversationId`), `conversions`, `timeline`, `listForPicker`.
 - **Mutations:**
