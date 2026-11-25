@@ -22,7 +22,7 @@ This document is the single source of truth for two AI coding agents (**Agent A*
 3. **Every Convex function that touches tenant data takes `businessId` and calls `requireMember` / `requirePermission` first.** No exceptions; a tenant-isolation test accompanies every public function module (§9).
 4. **All outbound customer messages go through `enqueueMessage`** (§5.6). Nothing else may call a provider.
 5. **Do not touch**: `convex/betterAuth/**` (packaged schema), `src/app/(routes)/**`, `src/app/admin/**`, `src/app/auth/**`, `src/sections/**`, blog and admin code, and the existing onboarding screens (except the one additive handoff task B0.6).
-6. **Never deploy to production, never merge to `master`** during the build. `master` auto-deploys the frontend *and* the Convex backend (see `DEPLOYMENT.md`). Work lands on the integration branch `dashboard-v1`.
+6. **Never deploy to production and never merge to `master` yourself.** Each piece of work goes on its own branch cut from `master` and lands through a pull request into `master`, which the user reviews and merges (§8.5). Merging to `master` auto-deploys the frontend *and* the Convex schema and functions to production (see `DEPLOYMENT.md`), so every pull request must be production-safe: additive schema only, no crons that do work and no public endpoints before their feature is ready, and every new public Convex function behind `requireMember` / `requirePermission`.
 7. **Schema changes are additive only.** Existing tables (`billing*`, `onboarding`, `blog*`, `signup*`, `agentPreviewUsage`) keep their current shape; new fields on them must be `v.optional`.
 8. **The product must be fully usable without real provider credentials** through the demo channel (§5.7). Real WhatsApp/SMS adapters are Phase 4.
 9. Follow the existing code conventions: TypeScript strict, Tailwind v4 tokens from `src/app/globals.css`, shadcn "base-lyra" components in `src/components/ui`, Tabler icons, `variant="bevel"` for primary CTAs (`DESIGN.md`), `ConvexError` for user-facing failures.
@@ -644,6 +644,8 @@ audit(ctx, { businessId, actorType, actorUserId?, action, entityType, entityId?,
 
 Non-members get `NOT_FOUND` (never reveal that a business exists). Internal functions take `businessId` and trust the caller.
 
+`can`, `ROLES`, `PERMISSIONS`, `permissionsFor` and `ROLE_LABELS` live in `convex/core/permissions.ts`, which has no server imports; the client imports them from there (`tenancy.ts` re-exports `can` but also imports the auth component). `tenancy.ts` also exports `findActiveMember(ctx, businessId, userId)`, the `Actor` type (`{ type: "user" | "system" | "automation" | "api" | "customer" | "import"; userId? }`, taken by every kernel write helper) and `auditActor(actor)`.
+
 ### 5.2 Permissions — `convex/core/permissions.ts` (A)
 
 | Permission | Owner | Admin | Marketer | Agent | Analyst |
@@ -715,7 +717,9 @@ readStats(ctx, { businessId, metric, dim, fromDay, toDay }): Promise<Array<{ day
 readEntityStats(ctx, entityType, entityId): Promise<Record<string, number>>
 ```
 
-`recordEvent` inserts the `events` row, applies the rollups below, calls automation trigger matching (`automations/lib.matchTriggers`) and enqueues outbound webhook deliveries. `NUM_SHARDS = 4`; a write picks `Math.floor(Math.random() * NUM_SHARDS)`; reads sum shards. Every rollup writes dim `all` plus the listed dims.
+`recordEvent` inserts the `events` row (and returns its id), applies the rollups below, calls automation trigger matching (`automations/lib.matchTriggers`, from A3.1) and enqueues outbound webhook deliveries (from A3.6). `NUM_SHARDS = 4`; a write picks `Math.floor(Math.random() * NUM_SHARDS)`; reads sum shards. Every rollup writes dim `all` plus the listed dims (`bumpStat` always adds `all`); a dim whose value is missing is skipped. Days are in the business time zone. `readStats` returns one entry per day in the range, zeros included, and refuses ranges over 400 days.
+
+Rollup inputs without an `events` column come from `metadata` (type `EventMetadata`): `lifecycleStage` (contact.created), `isReply` and `segmentId` (message.inbound), `reason` (message.failed), `strategy` and `goal` (campaign.launched), `assigneeUserId` (first_response, closed, conversion), `conversionType`, `reactivation`, `goal`, `segmentId` (conversion.recorded), `kind` (capture.scanned). `value` carries cost/revenue in minor units and durations in ms. `cost` is rolled up once per message, on `message.sent` when `value > 0`; `campaigns_sent` is bumped by `campaign.launched` only; `reactivated` writes dim `all` only.
 
 | Event type | Emitted by | Metrics (dims beyond `all`) |
 | --- | --- | --- |
@@ -741,10 +745,12 @@ Definitions: a contact is **dormant** when `lastInteractionAt` (or `lastVisitAt`
 // convex/core/contacts.ts
 upsertContactByPhone(ctx, { businessId, phone, defaults?: Partial<ContactInput>, source, sourceDetail?, actor })
   : Promise<{ contactId; created: boolean }>            // normalises phone, enforces uniqueness + contact limit, emits contact.created
+                                                         // an existing contact is returned unchanged; a soft-deleted one is restored (created: true)
 patchContact(ctx, contactId, patch, actor): Promise<void>   // maintains searchText, updatedAt, lifecycle transitions
 setConsent(ctx, { contactId, status, source, actor }): Promise<void>      // writes consentEvents
-optOutContact(ctx, { contactId, channel: "all" | channelType, reason, sourceMessageId?, actor }): Promise<void>
+optOutContact(ctx, { contactId, channel: "all" | channelType, reason, sourceMessageId?, campaignId?, actor }): Promise<void>
                                                          // suppressions + contact.optOut + stops automation runs + event
+                                                         // "all" also sets consent to do_not_message; idempotent
 optInContact(ctx, { contactId, channel, source, actor }): Promise<void>
 setTags(ctx, { businessId, contactIds, add?: Id<"tags">[], remove?: Id<"tags">[], actor }): Promise<void>   // ≤ 200 contacts per call
 softDeleteContact(ctx, contactId, actor): Promise<void>  // sets deletedAt, clears name/email/custom fields, keeps suppressions
@@ -755,9 +761,16 @@ appendMessage(ctx, message: MessageInput): Promise<Id<"messages">>   // only cal
                                                          // updates last*, unread, window, needsReply, slaDueAt
 
 // convex/core/usage.ts
-getUsage(ctx, businessId): Promise<Doc<"businessUsage">>
+getUsage(ctx: MutationCtx, businessId): Promise<Doc<"businessUsage">>   // creates the row lazily, rolls the "YYYY-MM" period
+readUsage(ctx: QueryCtx, businessId): Promise<UsageView>                // queries: stored row or zeroed defaults
 adjustContactCount(ctx, businessId, delta): Promise<void>
-grantSmsCredits / debitSmsCredits / reserveSmsCredits / releaseSmsCredits(ctx, { businessId, amount, ... }): Promise<void>
+addPeriodUsage(ctx, businessId, { smsSegments?, whatsappMessages? }): Promise<void>
+grantSmsCredits(ctx, { businessId, amount, reason?, paymentRef?, createdBy? }): Promise<void>
+debitSmsCredits(ctx, { businessId, amount, messageId?, campaignId?, fromReservation?, createdBy? }): Promise<void>
+reserveSmsCredits(ctx, { businessId, amount, campaignId?, createdBy? }): Promise<void>
+releaseSmsCredits(ctx, { businessId, amount, campaignId?, createdBy? }): Promise<number>   // amount actually released
+// available = smsCreditBalance − smsCreditsReserved; ledger deltas track available credits,
+// so a send paid from a reservation writes no ledger row. INSUFFICIENT_CREDITS when short.
 ```
 
 ### 5.6 Messaging engine — `convex/messaging/lib.ts` (A)
@@ -1358,7 +1371,7 @@ When a dependency is not yet landed, code against the signature in §5 and merge
 
 ### 8.3 Phases and gates
 
-Both agents work in parallel inside a phase and stop at each gate for the sync ritual (§8.5). A gate passes only when all checks are green on `dashboard-v1` and the demo script works end to end.
+Both agents work in parallel inside a phase and stop at each gate for the sync ritual (§8.5). A gate passes only when the phase's pull requests are merged into `master`, all checks are green there, and the demo script works end to end.
 
 | Gate | Demo script |
 | --- | --- |
@@ -1370,13 +1383,13 @@ Both agents work in parallel inside a phase and stop at each gate for the sync r
 
 ### 8.4 Task tracks
 
-Each task: implement, test, update your sync file, merge to `dashboard-v1`. Sizes: S ≈ a few hours, M ≈ a day, L ≈ several days of agent work.
+Each task: implement, test, update your sync file, commit on your branch; the phase (or a reviewable slice of it) lands as a pull request into `master` (§8.5). Sizes: S ≈ a few hours, M ≈ a day, L ≈ several days of agent work.
 
 #### Agent A
 
 | ID | Task | Size | Depends on | Done when |
 | --- | --- | :-: | --- | --- |
-| **A0.0** | Create `dashboard-v1`; install the §2.3 dependencies in one commit; create `docs/dashboard/sync-a.md`; add `tests/helpers/workspace.ts` (create user, business, member with role, demo channels). | S | — | Both agents can branch from `dashboard-v1`. |
+| **A0.0** | Install the §2.3 dependencies in one commit; create `docs/dashboard/sync-a.md`; add `tests/helpers/workspace.ts` (create user, business, member with role, demo channels). | S | — | Both agents can branch from `master` once the Phase 0 pull request is merged. |
 | **A0.1** | Schema: all files in §4, composed in `convex/schema.ts`; regenerate `_generated`; existing tests still pass. | M | A0.0 | `tsc` clean; B notified in `sync-a.md`. **Do this first — it unblocks B.** |
 | **A0.2** | Shared libs: `errors`, `phone`, `time` (day keys, send windows), `ids` (codes, tokens), `sms` (segments), `crypto` (AES-GCM, HMAC, hashing), `rates` (cost table). Unit tests (`.test.mjs`). | S | A0.1 | Unit tests green. |
 | **A0.3** | Kernel: `core/tenancy`, `permissions`, `events` (rollups, shards, `readStats`), `usage`, `contacts`, `conversations`. Integration tests incl. tenant isolation and phone uniqueness. | L | A0.2 | §5.1, 5.2, 5.4, 5.5 implemented and tested. |
@@ -1408,7 +1421,7 @@ Each task: implement, test, update your sync file, merge to `dashboard-v1`. Size
 
 | ID | Task | Size | Depends on | Done when |
 | --- | --- | :-: | --- | --- |
-| **B0.1** | Worktree/branch from `dashboard-v1`; `docs/dashboard/sync-b.md`; add missing shadcn components. | S | A0.0 | — |
+| **B0.1** | Worktree/branch from `master`; `docs/dashboard/sync-b.md`; add missing shadcn components. | S | A0.0 | — |
 | **B0.2** | UI kit (§5.10) — pure UI, storyboard page at `/dashboard/kit-preview` (returns `notFound()` outside development). Entity pickers ship with mocked data first, wired in B1. | L | — | Components exported and documented in `sync-b.md`. |
 | **B0.3** | Shell: `dashboard/layout.tsx`, sidebar, top bar, mobile bottom nav, Create menu, banner region, `nav.ts`, `deep-links.ts`, `WorkspaceProvider`, placeholder pages for every B-owned route. | M | B0.2 | §7.0 acceptance (static). |
 | **B0.4** | Workspace backend: `bootstrap`, `current`, `setActiveBusiness`, default settings, `workspace/lib`, plan catalog + `plans/lib` (§5.3) incl. `CULIO_DEV_PLAN`. Tests. | M | A0.3 | A can import `getSettings` and entitlements. |
@@ -1441,7 +1454,7 @@ Agent A also runs a responsive/empty-state/a11y sweep on its own pages inside A4
 
 ### 8.5 Sync protocol
 
-**Branches.** Integration branch `dashboard-v1` (from `master`). Each agent works in its own git worktree on its own branch (`agent-a`, `agent-b`), commits with the prefix `[A0.3]` / `[B1.4]`, and merges into `dashboard-v1` after every completed task once checks pass. Before starting each task: merge `dashboard-v1` into your branch and read the other agent's sync file. `dashboard-v1` must never be left red; whoever breaks it fixes it before doing anything else.
+**Branches.** There is no integration branch. Each agent works in its own git worktree on a branch cut from the latest `master` for each phase (or reviewable slice of a phase), commits with the prefix `[A0.3]` / `[B1.4]`, pushes, and opens a pull request into `master` once the §9.1 checks pass. The user reviews and merges; agents never merge. Before starting each branch: update from `master` and read the other agent's sync file. Work that needs the other agent's unmerged pull request waits for that merge (code against the §5 signature meanwhile). Merging deploys to production (§0 rule 6), so each pull request must be production-safe on its own and its description says what it deploys. `master` must never be left red; whoever breaks it fixes it before doing anything else.
 
 **Sync files.** `docs/dashboard/sync-a.md` is written only by A; `sync-b.md` only by B (no merge conflicts). Fixed sections:
 
@@ -1463,7 +1476,7 @@ Agent A also runs a responsive/empty-state/a11y sweep on its own pages inside A4
 | --- | --- |
 | `package.json`, `package-lock.json` | Changed only in A0.0. Later additions: request, then a single dedicated commit by the requester after acceptance. |
 | `convex/schema.ts` | Composed once in A0.1. New tables go in the owner's `convex/schema/<domain>.ts`. |
-| `convex/_generated/**` | Never hand-merge. On conflict take either side, then regenerate with the Convex CLI and commit the result. |
+| `convex/_generated/**` | Never hand-merge. On conflict take either side, then regenerate and commit the result: `node scripts/convex-codegen-offline.mjs` rebuilds `api.d.ts` for app modules without contacting a deployment; use `npx convex codegen` against your own development deployment when a component changes. |
 | `convex/http.ts`, `convex/crons.ts` | A only. B registers crons in `convex/workspace/scheduled.ts`; A in `convex/messaging/scheduled.ts`. |
 | `src/app/dashboard/layout.tsx`, `src/lib/dashboard/nav.ts` | B only. A's routes are already listed in the nav from B0.3. |
 | `src/components/ui/**`, `src/app/globals.css` | B only; A requests additions. |
@@ -1476,7 +1489,7 @@ Agent A also runs a responsive/empty-state/a11y sweep on its own pages inside A4
 - **Two Convex development deployments.** Two agents pushing different branches to one dev deployment overwrite each other's functions. Agent B keeps the existing development deployment (it is the one the billing dev controls recognise); Agent A uses a second development deployment (or a local Convex backend — check the current Convex CLI docs for the option). Both need `SITE_URL`, `BETTER_AUTH_SECRET`, `MESSAGING_ENCRYPTION_KEY`; A sets `CULIO_DEV_PLAN=growth`.
 - **Two worktrees**, each with its own `.env.local` and its own dev port (for example 3000 and 3001; `SITE_URL` must match).
 - Most verification is through `convex-test`, which needs no deployment at all.
-- Production (`master`, Vercel, the production Convex deployment) is out of bounds until a human decides to release after G4.
+- Production (Vercel and the production Convex deployment) changes only when the user merges a pull request into `master`. Agents never deploy; anything not ready for customers stays unreachable (no nav entry, no cron, no public endpoint) until its phase completes.
 
 ---
 
@@ -1599,8 +1612,8 @@ Agents proceed with the stated default and flag the item in their sync file; non
 
 **Agent A**
 
-> You are Agent A (Engine and Outbound) building the Culio dashboard with a second agent working in parallel. Read `docs/dashboard-technical-spec.md` §0–§6 completely, then §7.4–7.7, §7.9–7.10 and §8. You own exactly the files listed for A in §3. Start with A0.0 and A0.1 immediately — Agent B is blocked until the schema lands — then continue down your track in order. After every task: run the four checks in §9.1, update `docs/dashboard/sync-a.md`, merge into `dashboard-v1`. Before every task: merge `dashboard-v1` and read `docs/dashboard/sync-b.md`. Never edit B's files, never touch `master` or production, and stop to ask the human for anything listed under "Stop and ask" in §8.5.
+> You are Agent A (Engine and Outbound) building the Culio dashboard with a second agent working in parallel. Read `docs/dashboard-technical-spec.md` §0–§6 completely, then §7.4–7.7, §7.9–7.10 and §8. You own exactly the files listed for A in §3. Start with A0.0 and A0.1 immediately — Agent B is blocked until the schema lands — then continue down your track in order. After every task: run the four checks in §9.1 and update `docs/dashboard/sync-a.md`; at the end of each phase push your branch and open a pull request into `master` for the user to merge. Before every branch: update from `master` and read `docs/dashboard/sync-b.md`. Never edit B's files, never merge to `master` or deploy, and stop to ask the human for anything listed under "Stop and ask" in §8.5.
 
 **Agent B**
 
-> You are Agent B (Workspace and Conversations) building the Culio dashboard with a second agent working in parallel. Read `docs/dashboard-technical-spec.md` §0–§6 completely, then §7.0–7.3, §7.8, §7.11–7.16 and §8. You own exactly the files listed for B in §3. Start with B0.1–B0.3 (UI kit and shell need no backend); when `docs/dashboard/sync-a.md` reports A0.3 landed, do B0.4–B0.7. Code against the §5 signatures when a dependency from A is not merged yet — never re-implement it. After every task: run the four checks in §9.1, update `docs/dashboard/sync-b.md`, merge into `dashboard-v1`. Before every task: merge `dashboard-v1` and read `docs/dashboard/sync-a.md`. Never edit A's files, never touch `master` or production, and stop to ask the human for anything listed under "Stop and ask" in §8.5.
+> You are Agent B (Workspace and Conversations) building the Culio dashboard with a second agent working in parallel. Read `docs/dashboard-technical-spec.md` §0–§6 completely, then §7.0–7.3, §7.8, §7.11–7.16 and §8. You own exactly the files listed for B in §3. Start with B0.1–B0.3 (UI kit and shell need no backend); when `docs/dashboard/sync-a.md` reports A0.3 landed, do B0.4–B0.7. Code against the §5 signatures when a dependency from A is not merged yet — never re-implement it. After every task: run the four checks in §9.1 and update `docs/dashboard/sync-b.md`; at the end of each phase push your branch and open a pull request into `master` for the user to merge. Before every branch: update from `master` and read `docs/dashboard/sync-a.md`. Never edit A's files, never merge to `master` or deploy, and stop to ask the human for anything listed under "Stop and ask" in §8.5.

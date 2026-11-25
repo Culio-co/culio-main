@@ -36,4 +36,14 @@ http.route({ path: "/bachs/webhook", method: "POST", handler: httpAction(async (
         return new Response("Please retry", { status: 500 });
     }
 }) });
+
+// Dashboard routes (docs/dashboard-technical-spec.md §6) are registered below as their tasks land:
+//   /whatsapp/webhook (GET verify, POST)  A4.1
+//   /sms/webhook/<provider>               A4.3
+//   /hooks/lead/<publicKey>               A3.6
+//   /api/v1/*                             A3.6
+// The router has no path parameters: register `pathPrefix` routes and parse the suffix in the
+// handler. Verify signatures on the raw body, reject bodies over 256 KB (as /bachs/webhook does)
+// and make every handler idempotent.
+
 export default http;
