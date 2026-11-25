@@ -44,5 +44,6 @@ export const campaignsTables = {
     repliedAt: v.optional(v.number()), convertedAt: v.optional(v.number()), optedOutAt: v.optional(v.number()),
     updatedAt: v.number(),
   }).index("by_campaign_status", ["campaignId", "status"]).index("by_campaign_contact", ["campaignId", "contactId"])
-    .index("by_contact", ["contactId", "updatedAt"]).index("by_message", ["messageId"]),
+    .index("by_contact", ["contactId", "updatedAt"]).index("by_message", ["messageId"])
+    .index("by_fallback_message", ["fallbackMessageId"]).index("by_campaign_fallback", ["campaignId", "fallbackDueAt"]),
 };

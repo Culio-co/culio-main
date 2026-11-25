@@ -24,9 +24,12 @@ export type TestConvex = ReturnType<typeof setupConvex>;
 export type TestUser = { id: string; email: string; name: string; as: ReturnType<TestConvex["withIdentity"]> };
 export type Role = Doc<"businessMembers">["role"];
 
-/** convex-test instance with the app schema, all app modules and the Better Auth component. */
+/**
+ * convex-test instance with the app schema, all app modules and the Better Auth component.
+ * Convex's per-transaction limits (reads, writes, index ranges, scheduled functions) are enforced.
+ */
 export function setupConvex() {
-  const t = convexTest(schema, modules);
+  const t = convexTest({ schema, modules, transactionLimits: true });
   t.registerComponent("betterAuth", authSchema, authModules);
   return t;
 }
@@ -39,7 +42,7 @@ export async function createUser(t: TestConvex, email: string, options: { verifi
     model: "user", data: { name, email, emailVerified: options.verified ?? true, createdAt: now, updatedAt: now },
   } });
   const session = await t.mutation(components.betterAuth.adapter.create, { input: {
-    model: "session", data: { userId: record._id, token: `session-${email}`, expiresAt: now + 3_600_000, createdAt: now, updatedAt: now },
+    model: "session", data: { userId: record._id, token: `session-${email}`, expiresAt: now + 30 * 86_400_000, createdAt: now, updatedAt: now },
   } });
   return { id: record._id, email, name, as: t.withIdentity({ subject: record._id, sessionId: session._id }) };
 }

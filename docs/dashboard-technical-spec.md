@@ -1150,6 +1150,19 @@ Preview refreshes 400 ms after the last change. Trial/Starter are limited to 2 r
 
 **Backend summary.** Queries `[contacts.view]` + campaign read: `list`, `get`, `estimate`, `recipients` (paginated by status), `replies`, `conversions`, `funnel`, `timeline`, `listForPicker`. Mutations: `create`, `update`, `sendTest`, `submitForApproval`, `approve`, `reject`, `launch`, `schedule`, `cancel`, `duplicate`, `remove`, `createDraftForContacts`, `saveAudienceAsSegment`, `createFollowUp`, `sendFallbackNow`, `retryFailed`. `seedDemo` helper creates two completed sample campaigns with realistic stats.
 
+**Implementation notes (CC-A-12).**
+- **No crons.** Scheduled launches use `scheduler.runAt(scheduledAt, launchScheduled)`, which re-validates. Each dispatch batch schedules its own `fallbackSweep` at the batch's fallback deadline. `completeCheck` reschedules itself until nothing is pending, queued or awaiting a fallback.
+- **Fallback.** After a fallback the recipient's `channel` becomes the second channel and `fallbackMessageId` is the message it follows; receipts for the superseded first message are ignored. A first message still `queued` is cancelled. Additive indexes `campaignRecipients.by_fallback_message` and `by_campaign_fallback` support this.
+- **Launch requirements.**
+  - Any strategy that includes WhatsApp needs an approved template.
+  - The test send must come after the last message or channel edit; an edit clears `campaign.test`. The test is sent as an agent test message and is not counted in campaign stats.
+  - SMS marketing must contain opt-out language (STOP, unsubscribe or opt out).
+- **Estimate.** Plans up to 1,000 audience contacts. For larger audiences the total comes from the segment's fresh recount, else it is extrapolated.
+- **Approval.** `approve` sends immediately, or schedules when the requested time is still ahead. `reject` returns the campaign to draft with the reason in `failureDetail`.
+- **Contacts audience.** "Contacts" audiences are capped at 1,000 (`createDraftForContacts`, `update({ contactIds })`).
+- **Entity stat keys.** `queued`, `skipped`, `sent`, `delivered`, `read`, `failed`, `fallbacks`, `replies`, `opt_outs`, `conversions`, `credits_used`. Credits used are tracked so unused reservations are released at completion or cancellation.
+- **Deferred to A2.5 (detail-page actions).** `saveAudienceAsSegment`, `createFollowUp` (needs `tasks/lib`), `sendFallbackNow`, `retryFailed`. `convertedAt` comes with B's `recordConversion`.
+
 **Acceptance.** No contact receives the same campaign twice (unique `by_campaign_contact`, test with concurrent dispatch); opted-out, no-consent and invalid contacts are never messaged and are counted in exclusions; a 5,000-recipient demo campaign completes without transaction-limit errors; list and detail counters match `campaignRecipients` counts exactly at completion; cancelling mid-send stops further sends within one batch; estimate cost matches the final cost for SMS within the segments calculation.
 
 ### 7.6 Automations — Owner A

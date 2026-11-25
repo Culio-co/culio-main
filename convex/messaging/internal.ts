@@ -8,6 +8,7 @@ import { addPeriodUsage, debitSmsCredits } from "../core/usage";
 import { RATE_CURRENCY, smsCredits, whatsappCostMinor } from "../lib/rates";
 import { failureReason } from "../schema/_shared";
 import { scheduleDemoLifecycle } from "./demo";
+import { CHANNEL_ACTIVITY_THROTTLE_MS } from "./lib";
 import { getAdapter, isDemoProvider } from "./providers";
 import type { SendInput, SendResult } from "./providers/types";
 import { advanceRecipient, markMessageFailed } from "./status";
@@ -74,10 +75,14 @@ async function chargeSms(ctx: MutationCtx, message: Doc<"messages">, business: D
   if (credits <= 0) return;
   const campaign = message.campaignId ? await ctx.db.get(message.campaignId) : null;
   const usage = await ctx.db.query("businessUsage").withIndex("by_business", q => q.eq("businessId", business._id)).first();
-  const fromReservation = (campaign?.creditsReserved ?? 0) > 0 && (usage?.smsCreditsReserved ?? 0) >= credits;
+  // Only a running campaign still holds its reservation (completion and cancellation release it).
+  const fromReservation = campaign?.status === "running" && campaign.creditsReserved > 0 && (usage?.smsCreditsReserved ?? 0) >= credits;
   await debitSmsCredits(ctx, {
     businessId: business._id, amount: credits, messageId: message._id, campaignId: message.campaignId, fromReservation, allowOverdraft: true,
   });
+  if (fromReservation && campaign) {
+    await bumpEntityStat(ctx, { businessId: business._id, entityType: "campaign", entityId: campaign._id, counts: { credits_used: credits } });
+  }
 }
 
 /** Records the adapter result: sent (+ credits, usage, cost, events, demo lifecycle), a retry, or failure. */
@@ -115,7 +120,7 @@ export const report = internalMutation({
       if (message.channelType === "sms") await chargeSms(ctx, message, business, contact);
       await addPeriodUsage(ctx, business._id, message.channelType === "sms" ? { smsSegments: message.smsSegments ?? 1 } : { whatsappMessages: 1 });
     }
-    if (channel) await ctx.db.patch(channel._id, { lastActivityAt: now });
+    if (channel && now - (channel.lastActivityAt ?? 0) > CHANNEL_ACTIVITY_THROTTLE_MS) await ctx.db.patch(channel._id, { lastActivityAt: now });
     await advanceRecipient(ctx, messageId, "sent");
     for (const [entityType, entityId] of [["campaign", message.campaignId], ["automation", message.automationId], ["template", message.templateId]] as const) {
       if (entityId) await bumpEntityStat(ctx, { businessId: business._id, entityType, entityId, counts: { sent: 1 } });

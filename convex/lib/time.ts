@@ -1,6 +1,7 @@
 // Spec §2.4: timestamps are epoch ms; calendar days are "YYYY-MM-DD" strings in the business
 // time zone, derived with Intl.DateTimeFormat("en-CA", { timeZone }).
 
+export const SECOND = 1_000;
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
 export const DAY = 24 * HOUR;
