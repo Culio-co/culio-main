@@ -2,9 +2,16 @@
 
 ## Status
 
-Phase 0 merged into `master`. G0 ran on `f9184cf` and again after the Agent A capture and WhatsApp merges on `143a849`. B1.1 through B1.3 are merged. B1.4 is on `agent-b/b1-4-contact-import`.
+Phase 0 merged into `master`. G0 ran on `f9184cf` and again after the Agent A capture and WhatsApp merges on `143a849`. B1.1 through B1.4 are merged. B1.5 is on `agent-b/b1-5-inbox-backend`.
 
-## B1.4 for review
+## B1.5 for review
+
+- `inbox.queries.list` paginates workspace conversations and supports queues, channel, lead and name/phone filters. `counts` supplies live badge data. `messages` shows newest-first thread items, author and source labels, and attachment URLs. `contactPanel` supplies composer channels and contact context.
+- `inbox.mutations.startConversation`, `sendMessage`, `addNote`, `markRead` and `simulateInbound` support the B1.6 Inbox. Sends use the engine, optionally deduplicate a client request ID, record first response once, and stop active automation runs under the workspace policy. Pass `lastSeenMessageId` from the visible thread to avoid clearing a newly arrived reply. Reuse `messaging.mutations.retry` for failed sends.
+- `inbox.media.upload` accepts JPEG, PNG, WebP or PDF up to 5 MB and returns a thread-bound attachment ID for one send. Demo inbound runs only when the workspace has no connected live channel.
+- Shared assignment, status, attribution and task helpers now write real workflow data. Follow-up tasks maintain the earliest open due date on the conversation. B1.6 owns the screen and live nav badge wiring. B2.1 owns the workflow UI, saved replies and SLA/task sweeps.
+
+## B1.4
 
 - `/dashboard/contacts/import` and the Create menu open the CSV wizard. It supports drag and drop, suggested mappings, five sample values per column, plan-aware duplicate and consent review, and per-file and per-row tags.
 - Import jobs resume by URL and keep running after leaving the page. The workspace history links back to each job. Completed imports notify the uploader and provide a short-lived error CSV when rows were skipped.
@@ -54,11 +61,12 @@ None.
 
 - REQ-A-1 implemented, including the three approved engine hooks. Trial/Starter retain basic segments. Growth and above may use more than two rules.
 - REQ-A-2 implemented. Workspace creation calls `getUsage`, `ensureDemoChannels`, and `seedSystemSegments` in the same transaction. B1.7 will call `templates/lib.seedDemo`.
-- REQ-A-3 accepted for B1.5/B2.1. A should keep its assignment hooks until the Phase 1 workflow implementation is ready.
+- REQ-A-3 implemented. Existing capture and automation assignment hooks now call Inbox. Missing or ineligible configured assignees are skipped.
 - REQ-A-4 accepted. `notify` supports `enquiry.new` and normalizes `template.rejected` to the template rejection preference. Agent A can narrow `TeamNotification.type` to the emitted literals and connect its notification hook.
 
 ## Contract changes
 
+- CC-B-4 (applied, additive). The conversation kernel accepts an optional preview-preserving system line, and the badge query uses additive assignee and SLA indexes. The existing REQ-A-3 hooks now delegate to Inbox.
 - CC-B-3 (applied, unilateral). Manual opt-outs can pass a consent source to the kernel. The Contacts job uses additive segment membership and campaign draft helpers from §7.3. The owning agent can review the shared helpers at G1. `contactExports` tracks the requesting member and short-lived file for a bulk export.
 - CC-B-2 (applied with Agent A approval in REQ-A-1). The three plan hooks in `core/hooks.ts` delegate to the workspace plan guards. `features.segment_builder` denotes the full builder. Trial and Starter can create segments with up to two rules without that flag.
 - CC-B-1 (applied, additive). The Home checklist uses the `contacts.by_business_setup` index to find the first live non-sample contact without scanning contacts. Optional `notificationPrefs.readThrough` and `emailDigest` support marking all notifications read in one write and batching email per business and user. Older preference records keep the default behaviour.

@@ -250,7 +250,7 @@ describe("runtime", () => {
     expect(blocked).toMatchObject({ status: "stopped", endReason: "opted_out" });
   });
 
-  test("tags, tag_added triggers (not from automations), conversions skipped until Inbox lands, quiet hours defer", async () => {
+  test("tags, tag_added triggers (not from automations), conversions recorded, quiet hours defer", async () => {
     const { t, owner, businessId } = await setup();
     const tag = await t.run(ctx => ctx.db.insert("tags", { businessId, name: "VIP", color: "orange", contactCount: 0, createdAt: 0 }));
     const tagger = await activeAutomation(t, businessId, owner.id, linearGraph([
@@ -267,7 +267,9 @@ describe("runtime", () => {
     await settle(t);
     expect((await t.run(ctx => ctx.db.get(a)))?.tagIds).toEqual([tag]);
     const [run] = await runsOf(t, tagger);
-    expect((await stepsOf(t, run._id)).find(step => step.nodeId === "conv")?.detail).toBe("Skipped: Conversion recording is not available yet.");
+    expect((await stepsOf(t, run._id)).find(step => step.nodeId === "conv")?.detail).toBe("Conversion recorded");
+    const conversions = await t.run(ctx => ctx.db.query("conversions").withIndex("by_contact", q => q.eq("contactId", a)).collect());
+    expect(conversions).toMatchObject([{ type: "booking", markedBy: "automation" }]);
     expect(await runsOf(t, listener)).toHaveLength(0); // added by an automation: no loop
     await owner.as.mutation(api.automations.mutations.stopRun, { businessId, runId: run._id }); // no-op on a finished run
 
