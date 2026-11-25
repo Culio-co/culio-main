@@ -68,5 +68,6 @@ export const messagingTables = {
     shortcut: v.optional(v.string()), createdBy: userId, createdAt: v.number(),
   }).index("by_business", ["businessId"]),
   webhookEvents: defineTable({ provider: v.string(), eventId: v.string(), receivedAt: v.number() })
-    .index("by_event", ["provider", "eventId"]), // idempotency, like billingEvents
+    .index("by_event", ["provider", "eventId"]) // idempotency, like billingEvents
+    .index("by_received", ["receivedAt"]), // additive (A4.4): retention cleanup
 };

@@ -75,15 +75,13 @@ async function chargeSms(ctx: MutationCtx, message: Doc<"messages">, business: D
   const credits = smsCredits(message.smsSegments ?? 1, contact?.phoneCountry, business.country);
   if (credits <= 0) return;
   const campaign = message.campaignId ? await ctx.db.get(message.campaignId) : null;
-  const usage = await ctx.db.query("businessUsage").withIndex("by_business", q => q.eq("businessId", business._id)).first();
-  // Only a running campaign still holds its reservation (completion and cancellation release it).
-  const fromReservation = campaign?.status === "running" && campaign.creditsReserved > 0 && (usage?.smsCreditsReserved ?? 0) >= credits;
-  await debitSmsCredits(ctx, {
-    businessId: business._id, amount: credits, messageId: message._id, campaignId: message.campaignId, fromReservation, allowOverdraft: true,
-  });
-  if (fromReservation && campaign) {
+  // A running campaign pays from its reservation: count it on the sharded campaign stats and
+  // settle once when the campaign ends (never write businessUsage per message, K9).
+  if (campaign?.status === "running" && campaign.creditsReserved > 0) {
     await bumpEntityStat(ctx, { businessId: business._id, entityType: "campaign", entityId: campaign._id, counts: { credits_used: credits } });
+    return;
   }
+  await debitSmsCredits(ctx, { businessId: business._id, amount: credits, messageId: message._id, campaignId: message.campaignId, allowOverdraft: true });
 }
 
 /** Records the adapter result: sent (+ credits, usage, cost, events, demo lifecycle), a retry, or failure. */

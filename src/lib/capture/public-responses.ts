@@ -34,5 +34,6 @@ export function widgetScript(origin: string, code: string | null, label: string 
   const text = (label ?? "Chat with us").replace(/[\u0000-\u001f]/g, "").slice(0, 40) || "Chat with us";
   const config = JSON.stringify({ href: `${origin}/l/${code}`, id: `culio-chat-${code}`, text }).replace(/</g, "\\u003c");
   const script = `(function(){var c=${config};if(document.getElementById(c.id))return;function add(){var a=document.createElement("a");a.id=c.id;a.href=c.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent=c.text;a.setAttribute("aria-label",c.text+" on WhatsApp");a.style.cssText="position:fixed;right:20px;bottom:20px;z-index:2147483000;background:#25d366;color:#fff;font:600 15px/1 system-ui,sans-serif;padding:14px 18px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.2);text-decoration:none";document.body.appendChild(a)}if(document.body)add();else document.addEventListener("DOMContentLoaded",add)})();\n`;
-  return new Response(script, { status: 200, headers: { ...headers, "Cache-Control": "public, max-age=300" } });
+  // Served from the CDN cache (A4.4): repeated requests don't reach the server.
+  return new Response(script, { status: 200, headers: { ...headers, "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400" } });
 }

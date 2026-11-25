@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, type MutationCtx } from "../_generated/server";
-import { findActiveMember, requirePermission } from "../core/tenancy";
+import { audit, findActiveMember, requirePermission } from "../core/tenancy";
 import { fail } from "../lib/errors";
 import { isDemoProvider } from "../messaging/providers";
 import { requireFeature } from "../plans/lib";
@@ -95,9 +95,10 @@ export const archive = mutation({
   args: { businessId: v.id("businesses"), linkId: v.id("captureLinks") },
   returns: v.null(),
   handler: async (ctx, { businessId, linkId }) => {
-    await requirePermission(ctx, businessId, "channels.manage");
-    await requireLink(ctx, businessId, linkId);
+    const { user } = await requirePermission(ctx, businessId, "channels.manage");
+    const link = await requireLink(ctx, businessId, linkId);
     await ctx.db.patch(linkId, { archivedAt: Date.now() });
+    await audit(ctx, { businessId, actorType: "user", actorUserId: user._id, action: "capture_link.archived", entityType: "captureLink", entityId: linkId, summary: `Archived “${link.name}”.` });
     return null;
   },
 });

@@ -49,8 +49,10 @@ export const connectDemo = mutation({
   args: { businessId: v.id("businesses") },
   returns: v.object({ whatsapp: v.id("channels"), sms: v.id("channels") }),
   handler: async (ctx, { businessId }) => {
-    await requirePermission(ctx, businessId, "channels.manage");
-    return ensureDemoChannels(ctx, businessId);
+    const { user } = await requirePermission(ctx, businessId, "channels.manage");
+    const result = await ensureDemoChannels(ctx, businessId);
+    await audit(ctx, { businessId, actorType: "user", actorUserId: user._id, action: "channel.demo_connected", entityType: "channel", entityId: result.whatsapp, summary: "Connected the demo channels." });
+    return result;
   },
 });
 
@@ -59,10 +61,11 @@ export const setDefault = mutation({
   args: { businessId: v.id("businesses"), channelId: v.id("channels") },
   returns: v.null(),
   handler: async (ctx, { businessId, channelId }) => {
-    await requirePermission(ctx, businessId, "channels.manage");
+    const { user } = await requirePermission(ctx, businessId, "channels.manage");
     const channel = await ctx.db.get(channelId);
     if (!channel || channel.businessId !== businessId) fail("NOT_FOUND", "This channel no longer exists.");
     if (channel.status !== "connected") fail("CHANNEL_NOT_READY", "Only connected channels can be the default.");
+    if (!channel.isDefault) await audit(ctx, { businessId, actorType: "user", actorUserId: user._id, action: "channel.default_changed", entityType: "channel", entityId: channel._id, summary: `Made ${channel.displayName} the default ${channel.type === "sms" ? "SMS" : "WhatsApp"} channel.` });
     const sameType = await ctx.db.query("channels").withIndex("by_business_type", q => q.eq("businessId", businessId).eq("type", channel.type)).take(50);
     for (const row of sameType) if (row.isDefault !== (row._id === channelId)) await ctx.db.patch(row._id, { isDefault: row._id === channelId, updatedAt: Date.now() });
     return null;

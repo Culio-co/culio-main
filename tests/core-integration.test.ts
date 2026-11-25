@@ -10,7 +10,7 @@ import {
 import { can, PERMISSIONS, ROLES, type Permission, type Role } from "../convex/core/permissions";
 import { audit, requireMember, requirePermission, requireUser, type Actor } from "../convex/core/tenancy";
 import {
-  debitSmsCredits, getUsage, grantSmsCredits, readUsage, releaseSmsCredits, reserveSmsCredits,
+  debitSmsCredits, getUsage, grantSmsCredits, readUsage, releaseSmsCredits, reserveSmsCredits, settleReservation,
 } from "../convex/core/usage";
 import { addMember, createUser, createWorkspace, expectAppError, setupConvex } from "./helpers/workspace";
 
@@ -459,24 +459,29 @@ describe("events and rollups", () => {
 });
 
 describe("usage", () => {
-  test("credits: grant, reserve, spend from reservation, release; ledger sums to available", async () => {
+  test("credits: grant, reserve, settle a campaign, direct sends; ledger sums to available", async () => {
     const { t, owner, businessId } = await workspace();
     const campaignId = await insertCampaign(t, businessId, owner.id);
+    const second = await insertCampaign(t, businessId, owner.id);
     await t.run(ctx => grantSmsCredits(ctx, { businessId, amount: 100, reason: "purchase", paymentRef: "pay_1" }));
     await t.run(ctx => reserveSmsCredits(ctx, { businessId, amount: 60, campaignId }));
     await expectAppError(t.run(ctx => reserveSmsCredits(ctx, { businessId, amount: 41 })), "INSUFFICIENT_CREDITS");
     await expectAppError(t.run(ctx => debitSmsCredits(ctx, { businessId, amount: 41 })), "INSUFFICIENT_CREDITS");
-    for (let index = 0; index < 10; index++) await t.run(ctx => debitSmsCredits(ctx, { businessId, amount: 2, campaignId, fromReservation: true }));
     await t.run(ctx => debitSmsCredits(ctx, { businessId, amount: 5 }));
-    expect(await t.run(ctx => releaseSmsCredits(ctx, { businessId, amount: 100, campaignId }))).toBe(40);
+    // The campaign used 20 of its 60: one write charges 20 and releases 40.
+    expect(await t.run(ctx => settleReservation(ctx, { businessId, campaignId, reserved: 60, used: 20 }))).toBe(40);
     expect(await t.run(ctx => releaseSmsCredits(ctx, { businessId, amount: 1 }))).toBe(0);
-    const usage = await t.run(ctx => readUsage(ctx, businessId));
+    let usage = await t.run(ctx => readUsage(ctx, businessId));
     expect(usage).toMatchObject({ smsCreditBalance: 75, smsCreditsReserved: 0 });
+    // Using more than reserved records the overdraft as a send.
+    await t.run(ctx => reserveSmsCredits(ctx, { businessId, amount: 10, campaignId: second }));
+    expect(await t.run(ctx => settleReservation(ctx, { businessId, campaignId: second, reserved: 10, used: 12 }))).toBe(0);
+    usage = await t.run(ctx => readUsage(ctx, businessId));
+    expect(usage).toMatchObject({ smsCreditBalance: 63, smsCreditsReserved: 0 });
     const ledger = await t.run(ctx => ctx.db.query("smsCreditLedger").withIndex("by_business", q => q.eq("businessId", businessId)).collect());
-    expect(ledger.map(row => [row.reason, row.delta])).toEqual([["purchase", 100], ["reserve", -60], ["send", -5], ["release", 40]]);
+    expect(ledger.map(row => [row.reason, row.delta])).toEqual([["purchase", 100], ["reserve", -60], ["send", -5], ["release", 40], ["reserve", -10], ["send", -2]]);
     expect(ledger.reduce((sum, row) => sum + row.delta, 0)).toBe(usage.smsCreditBalance - usage.smsCreditsReserved);
     await expectAppError(t.run(ctx => grantSmsCredits(ctx, { businessId, amount: 1.5 })), "VALIDATION");
-    await expectAppError(t.run(ctx => debitSmsCredits(ctx, { businessId, amount: 1, fromReservation: true })), "INSUFFICIENT_CREDITS");
   });
 
   test("the usage row is created lazily and rolls over each month in the business time zone", async () => {

@@ -1,9 +1,16 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { fail } from "../lib/errors";
-import { monthKey } from "../lib/time";
+import { dayKey, monthKey } from "../lib/time";
+import { bumpStat, readStats } from "./events";
 
 // Spec §5.5. One businessUsage row per business.
+//
+// Hot-document rule (K9, A4.4): live sends never write this row. Period usage goes to sharded
+// `statsDaily` rollups (`live_whatsapp_messages`, `live_sms_segments`), which readUsage adds to
+// the row's own counters (those now only hold usage recorded before A4.4 in the current period).
+// Campaign SMS sends consume their reservation without touching the row; settleReservation
+// charges what was used when the campaign ends.
 //
 // SMS credits: `smsCreditBalance` is every credit the business owns; `smsCreditsReserved` is
 // the part held for running campaigns, so available = balance − reserved. Ledger deltas
@@ -47,13 +54,33 @@ export async function getUsage(ctx: MutationCtx, businessId: Id<"businesses">): 
   return row;
 }
 
-/** Query-safe read: the stored row, or zeroed defaults when it does not exist yet (period counters reset if stale). */
-export async function readUsage(ctx: QueryCtx | MutationCtx, businessId: Id<"businesses">): Promise<UsageView> {
+export const LIVE_WHATSAPP_METRIC = "live_whatsapp_messages";
+export const LIVE_SMS_METRIC = "live_sms_segments";
+
+/**
+ * Query-safe read: the stored row, or zeroed defaults when it does not exist yet (period counters
+ * reset if stale). With `period` (default) the counters include this month's sharded rollups;
+ * engine paths that only need credits or the contact count pass `{ period: false }` so they never
+ * read rows that concurrent sends write.
+ */
+export async function readUsage(ctx: QueryCtx | MutationCtx, businessId: Id<"businesses">, options: { period?: boolean } = {}): Promise<UsageView> {
   const now = Date.now();
-  const period = await businessPeriod(ctx, businessId, now);
+  const business = await ctx.db.get(businessId);
+  if (!business) fail("NOT_FOUND", "This workspace no longer exists.");
+  const period = monthKey(now, business.timezone);
   const row = await findUsage(ctx, businessId);
-  if (!row) return defaults(businessId, period, now);
-  return row.period === period ? row : { ...row, period, periodSmsSegments: 0, periodWhatsappMessages: 0 };
+  const base: UsageView = !row ? defaults(businessId, period, now)
+    : row.period === period ? row : { ...row, period, periodSmsSegments: 0, periodWhatsappMessages: 0 };
+  if (options.period === false) return base;
+  const range = { businessId, dim: "all", fromDay: `${period}-01`, toDay: dayKey(now, business.timezone) };
+  const [whatsapp, sms] = await Promise.all([
+    readStats(ctx, { ...range, metric: LIVE_WHATSAPP_METRIC }), readStats(ctx, { ...range, metric: LIVE_SMS_METRIC }),
+  ]);
+  return {
+    ...base,
+    periodWhatsappMessages: base.periodWhatsappMessages + whatsapp.reduce((total, day) => total + day.count, 0),
+    periodSmsSegments: base.periodSmsSegments + sms.reduce((total, day) => total + day.sum, 0),
+  };
 }
 
 export async function adjustContactCount(ctx: MutationCtx, businessId: Id<"businesses">, delta: number): Promise<void> {
@@ -62,14 +89,10 @@ export async function adjustContactCount(ctx: MutationCtx, businessId: Id<"busin
   await ctx.db.patch(usage._id, { contactCount: Math.max(0, usage.contactCount + delta), updatedAt: Date.now() });
 }
 
-/** Counts live messages against the current period (demo-channel messages are not counted by callers). */
+/** Counts live messages against the current period (sharded; demo-channel messages are not counted by callers). */
 export async function addPeriodUsage(ctx: MutationCtx, businessId: Id<"businesses">, usage: { smsSegments?: number; whatsappMessages?: number }) {
-  const row = await getUsage(ctx, businessId);
-  await ctx.db.patch(row._id, {
-    periodSmsSegments: row.periodSmsSegments + (usage.smsSegments ?? 0),
-    periodWhatsappMessages: row.periodWhatsappMessages + (usage.whatsappMessages ?? 0),
-    updatedAt: Date.now(),
-  });
+  if (usage.whatsappMessages) await bumpStat(ctx, { businessId, metric: LIVE_WHATSAPP_METRIC, dims: [], count: usage.whatsappMessages });
+  if (usage.smsSegments) await bumpStat(ctx, { businessId, metric: LIVE_SMS_METRIC, dims: [], count: 1, sum: usage.smsSegments });
 }
 
 export function availableCredits(usage: Pick<UsageView, "smsCreditBalance" | "smsCreditsReserved">): number {
@@ -96,33 +119,45 @@ export async function grantSmsCredits(ctx: MutationCtx, args: {
 }
 
 /**
- * Spends credits for one message. With `fromReservation` (campaign sends) the credits come
- * out of the reservation; otherwise they must be available. Throws INSUFFICIENT_CREDITS,
- * except with `allowOverdraft` (the provider already accepted the message, so the charge is
- * recorded even if it takes the balance below zero).
+ * Spends available credits for one message (single sends, automations, API, and campaign sends
+ * after the campaign ended). Throws INSUFFICIENT_CREDITS, except with `allowOverdraft` (the
+ * provider already accepted the message, so the charge is recorded even below zero).
+ * Campaign sends while the campaign runs don't call this: see settleReservation.
  */
 export async function debitSmsCredits(ctx: MutationCtx, args: {
   businessId: Id<"businesses">; amount: number; messageId?: Id<"messages">; campaignId?: Id<"campaigns">;
-  fromReservation?: boolean; allowOverdraft?: boolean; createdBy?: string;
+  allowOverdraft?: boolean; createdBy?: string;
 }): Promise<void> {
   requirePositive(args.amount);
   const usage = await getUsage(ctx, args.businessId);
   const now = Date.now();
-  if (args.fromReservation) {
-    if (usage.smsCreditsReserved < args.amount || usage.smsCreditBalance < args.amount) {
-      fail("INSUFFICIENT_CREDITS", "This campaign has used all of its reserved SMS credits.");
-    }
-    await ctx.db.patch(usage._id, {
-      smsCreditBalance: usage.smsCreditBalance - args.amount, smsCreditsReserved: usage.smsCreditsReserved - args.amount, updatedAt: now,
-    });
-    return;
-  }
   if (!args.allowOverdraft && availableCredits(usage) < args.amount) fail("INSUFFICIENT_CREDITS", "You don't have enough SMS credits. Add credits to keep sending.");
   await ctx.db.patch(usage._id, { smsCreditBalance: usage.smsCreditBalance - args.amount, updatedAt: now });
   await ctx.db.insert("smsCreditLedger", {
     businessId: args.businessId, delta: -args.amount, reason: "send",
     messageId: args.messageId, campaignId: args.campaignId, createdBy: args.createdBy, createdAt: now,
   });
+}
+
+/**
+ * Ends a campaign's reservation in one write: charges `used` credits and returns the rest.
+ * Ledger: a `release` row for what was not used, or a `send` row for any use beyond the
+ * reservation (the `reserve` row already counted the reserved part). Returns the amount released.
+ */
+export async function settleReservation(ctx: MutationCtx, args: {
+  businessId: Id<"businesses">; campaignId: Id<"campaigns">; reserved: number; used: number;
+}): Promise<number> {
+  if (args.reserved <= 0) return 0;
+  const usage = await getUsage(ctx, args.businessId);
+  const now = Date.now();
+  const used = Math.max(0, Math.round(args.used));
+  await ctx.db.patch(usage._id, {
+    smsCreditBalance: usage.smsCreditBalance - used, smsCreditsReserved: Math.max(0, usage.smsCreditsReserved - args.reserved), updatedAt: now,
+  });
+  const released = Math.max(0, args.reserved - used);
+  if (released > 0) await ctx.db.insert("smsCreditLedger", { businessId: args.businessId, delta: released, reason: "release", campaignId: args.campaignId, createdAt: now });
+  if (used > args.reserved) await ctx.db.insert("smsCreditLedger", { businessId: args.businessId, delta: args.reserved - used, reason: "send", campaignId: args.campaignId, createdAt: now });
+  return released;
 }
 
 /** Holds available credits for a campaign. Throws INSUFFICIENT_CREDITS. */
