@@ -83,7 +83,7 @@ test("all six reports read recorded activity, keep currency separate, and scope 
       await bumpStat(ctx, { businessId, metric: "sms_credits_used", dims: ["channel:sms"], sum: 3, day });
       await bumpStat(ctx, { businessId, metric: "messages_delivered", dims: ["segment:" + segmentId], count: 4, day });
       await bumpStat(ctx, { businessId, metric: "replies", dims: ["segment:" + segmentId], count: 2, day });
-      await bumpEntityStat(ctx, { businessId, entityType: "automation", entityId: automationId, counts: { entered: 4, "node:start": 2 } });
+      await bumpEntityStat(ctx, { businessId, entityType: "automation", entityId: automationId, counts: { entered: 4, "node:start": 2, "node_dropoff:start": 1 } });
       await recordSegmentSize(ctx, businessId, segmentId, 6, start - 24 * HOUR);
       await recordSegmentSize(ctx, businessId, segmentId, 9, start);
       await recordSegmentSize(ctx, businessId, segmentId, 10, start + 1);
@@ -106,6 +106,6 @@ test("all six reports read recorded activity, keep currency separate, and scope 
     });
     expect(log.page).toEqual([expect.objectContaining({ valueMinor: 3500, currency: "GHS" })]);
     expect((await owner.as.query(api.analytics.reports.segmentSize, { ...base, segmentId })).current.points.map(row => row.value)).toEqual([6, 10]);
-    expect((await owner.as.query(api.analytics.reports.stepBreakdown, { ...base, automationId })).rows[0].cells).toEqual(["Trigger", "start", 2, 50]);
+    expect((await owner.as.query(api.analytics.reports.stepBreakdown, { ...base, automationId })).rows[0].cells).toEqual(["Trigger", "start", 2, 1, 50]);
   } finally { vi.unstubAllEnvs(); }
 });

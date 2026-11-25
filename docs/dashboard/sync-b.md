@@ -8,7 +8,7 @@ Current: B3.2 Analytics reports on `agent-b/b3-2-analytics`. Next: B3.3 Billing,
 
 - Six additional Analytics views, using the B3.1 date, comparison, channel and Pro branch controls. The server applies `analytics.view` and the relevant standard or advanced feature. CSV uses the active filters and exports the paginated conversions log when applicable.
 - Additive contract: new conversation, currency-scoped conversion value, SMS credit and segment recount rollups. Older conversion rows remain valid. Historical data without the new breakdowns stays out of those breakdowns, and original conversion amounts remain in the log.
-- Inbox state is live and bounded. Larger breakdowns flag their rollup limits. Automation step reach uses lifetime counters. Lead acquisition costs appear where cost data is available.
+- Inbox state is live and bounded. Larger breakdowns flag their rollup limits. Automation step reach uses lifetime counters and records stops and failures by step going forward. Lead acquisition costs appear where cost data is available.
 
 ## B3.1 for review
 

@@ -159,7 +159,7 @@ export async function automationsReport(ctx: QueryCtx, range: HomeRange): Promis
       several("Automation conversions", [...maps[3].values()].reduce((n, row) => n + row.count, 0))],
     trend: trend("Automation entries by day", data[0]),
     tables: [{ title: "Automation performance", columns: ["Automation", "Entered", "Completed", "Replies", "Conversions"], rows }],
-    notes: [channelNote, "Step reach is shown over the automation’s lifetime. Branches and repeat visits affect visits.", ...(ids.length > shown.length ? ["Showing the 30 automations with the most entries."] : []),
+    notes: [channelNote, "Step reach uses lifetime counters. Drop-offs count recorded stops and failures at the step.", ...(ids.length > shown.length ? ["Showing the 30 automations with the most entries."] : []),
       ...(dimensions.some(row => row.partial) ? [limited] : [])],
   };
 }
@@ -169,10 +169,12 @@ export async function automationSteps(ctx: QueryCtx, automation: Doc<"automation
   const graph = automation.publishedGraph ?? automation.graph;
   const nodes = new Map(graph.nodes.map(node => [node.id, words(node.type)]));
   const entered = counters.entered ?? 0;
-  const rows = Object.entries(counters).filter(([key]) => key.startsWith("node:"))
-    .map(([key, total]) => ({ key, cells: [nodes.get(key.slice(5)) ?? "Former step", key.slice(5), total, rate(total, entered)] }))
-    .sort((a, b) => Number(b.cells[2]) - Number(a.cells[2]));
-  return { title: "Lifetime step reach", columns: ["Step", "Step ID", "Visits", "Visits per 100 entries"], rows };
+  const ids = new Set(Object.keys(counters).filter(key => /^node(_dropoff)?:/.test(key)).map(key => key.slice(key.indexOf(":") + 1)));
+  const rows = [...ids].map(key => {
+    const visits = counters["node:" + key] ?? 0;
+    return { key, cells: [nodes.get(key) ?? "Former step", key, visits, counters["node_dropoff:" + key] ?? 0, rate(visits, entered)] };
+  }).sort((a, b) => Number(b.cells[2]) - Number(a.cells[2]));
+  return { title: "Lifetime step reach and drop-offs", columns: ["Step", "Step ID", "Visits", "Recorded drop-offs", "Visits per 100 entries"], rows };
 }
 
 export async function segmentsReport(ctx: QueryCtx, range: HomeRange): Promise<Report> {
