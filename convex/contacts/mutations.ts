@@ -17,6 +17,7 @@ import {
 import * as core from "../core/contacts";
 import { requireFeature } from "../plans/lib";
 import { fail } from "../lib/errors";
+import { isDayKey } from "../lib/time";
 import { bulkArgs, bulkResult, startBulk } from "./internal";
 import { businessId, contactId } from "./lib";
 const availability = v.optional(lit("yes", "no", "unknown"));
@@ -36,6 +37,7 @@ const fields = v.object({
   customFields: v.optional(v.record(v.string(), fieldValue)),
 });
 const ids = { businessId, contactId };
+const clearable = lit("firstName", "lastName", "email", "branchId", "preferredService", "birthday", "lastVisitAt", "leadTemperature");
 const channel = lit("all", "whatsapp", "sms");
 async function editor(
   ctx: MutationCtx,
@@ -73,6 +75,10 @@ async function validate(
     fail("NOT_FOUND", "Branch unavailable.");
   if (data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email))
     fail("VALIDATION", "Enter a valid email.");
+  if (data.birthday !== undefined && !isDayKey("2000-" + data.birthday))
+    fail("VALIDATION", "Enter a valid birthday in MM-DD format.");
+  if (data.lastVisitAt !== undefined && !Number.isFinite(data.lastVisitAt))
+    fail("VALIDATION", "Enter a valid last visit date.");
   if (data.customFields) {
     await requireFeature(ctx, business, "custom_fields");
     const definitions = await ctx.db
@@ -152,7 +158,7 @@ export const create = mutation({
   },
 });
 export const update = mutation({
-  args: { ...ids, phone: v.optional(v.string()), fields },
+  args: { ...ids, phone: v.optional(v.string()), fields, clear: v.optional(v.array(clearable)) },
   returns: v.null(),
   handler: async (ctx, a) => {
     const { actor, business, contact } = await editor(
@@ -166,6 +172,7 @@ export const update = mutation({
       a.contactId,
       {
         ...a.fields,
+        ...Object.fromEntries((a.clear ?? []).map(field => [field, undefined])),
         ...(a.phone !== undefined ? { phone: a.phone } : {}),
         ...(a.fields.customFields
           ? {
@@ -191,10 +198,11 @@ export const setConsent = mutation({
   },
 });
 export const optOut = mutation({
-  args: { ...ids, channel },
+  args: { ...ids, channel, source: v.optional(v.string()) },
   returns: v.null(),
   handler: async (ctx, a) => {
     const { actor } = await editor(ctx, a.businessId, a.contactId);
+    if (a.source !== undefined && !a.source.trim()) fail("VALIDATION", "Choose a consent source.");
     await core.optOutContact(ctx, { ...a, reason: "manual", actor });
     return null;
   },

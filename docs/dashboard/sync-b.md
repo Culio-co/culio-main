@@ -4,7 +4,13 @@
 
 Phase 0 merged into `master`. G0 ran on `f9184cf` and again after the Agent A capture and WhatsApp merges on `143a849`. B1.1 contacts backend is ready for review on `agent-b/b1-1-contacts`.
 
-## B1.2 for review
+## B1.3 for review
+
+- The contact profile supports editing details and clearing optional fields, changing consent with a source, recording channel preferences, and adding or removing tags. The overview shows segment membership and plan-enabled custom fields.
+- The Conversation tab reads the existing thread for members with Inbox access. The Message contact link hands off to Inbox, whose composer is tracked in B1.5. Campaign and automation tabs show the contact’s participation and link to source records for members with access.
+- Notes and tasks supports adding and deleting notes and scheduling, reassigning, and completing follow-ups. Activity and conversation history use pagination.
+
+## B1.2
 
 - Contacts now has the workspace list, applied filters, search, persisted columns, manual creation, and tag management. Bulk actions support loaded rows and an all-matching selection, with an affected count before confirmation and a CSV download banner for queued exports.
 - The shared ContactPicker searches the workspace when called without options. TagPicker loads the workspace tags when called without options. Both continue to accept caller-provided options.
