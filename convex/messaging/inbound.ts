@@ -9,7 +9,7 @@ import type { Actor } from "../core/tenancy";
 import { findRefToken } from "../lib/ids";
 import { normalizePhone } from "../lib/phone";
 import type { LeadSource } from "../schema/_shared";
-import { enqueueMessage, readMessagingSettings } from "./lib";
+import { CHANNEL_ACTIVITY_THROTTLE_MS, enqueueMessage, readMessagingSettings } from "./lib";
 
 // Spec §5.6 inbound pipeline: dedupe → channel → contact → conversation → message →
 // WhatsApp reachability → opt-out keywords → capture-link effects → reply attribution →
@@ -87,7 +87,7 @@ export async function receiveInbound(ctx: MutationCtx, input: InboundInput): Pro
     direction: "inbound", kind: input.media ? "media" : "text", body, media: input.media, status: "received",
     sourceType: "customer", providerMessageId: input.providerMessageId, createdAt: at,
   });
-  await ctx.db.patch(channel._id, { lastActivityAt: at });
+  if (at - (channel.lastActivityAt ?? 0) > CHANNEL_ACTIVITY_THROTTLE_MS) await ctx.db.patch(channel._id, { lastActivityAt: at });
   const contact = (await ctx.db.get(contactId))!;
   if (channel.type === "whatsapp" && contact.whatsapp !== "yes") await patchContact(ctx, contactId, { whatsapp: "yes" }, customer);
   if (channel.type === "sms" && contact.sms !== "yes") await patchContact(ctx, contactId, { sms: "yes" }, customer);

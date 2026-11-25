@@ -26,7 +26,11 @@ async function bumpMessageEntities(ctx: MutationCtx, message: Doc<"messages">, c
 
 /** Moves the campaign recipient linked to `messageId` forward (never backwards, never out of failed/skipped). */
 export async function advanceRecipient(ctx: MutationCtx, messageId: Id<"messages">, status: ProgressStatus | "failed", skipReason?: FailureReason) {
-  const recipients = await ctx.db.query("campaignRecipients").withIndex("by_message", q => q.eq("messageId", messageId)).take(5);
+  // After a channel fallback the recipient follows its fallback message; late receipts for the
+  // superseded first-channel message are ignored.
+  const first = await ctx.db.query("campaignRecipients").withIndex("by_message", q => q.eq("messageId", messageId)).take(5);
+  const fallback = await ctx.db.query("campaignRecipients").withIndex("by_fallback_message", q => q.eq("fallbackMessageId", messageId)).take(5);
+  const recipients = [...first.filter(row => row.fallbackMessageId === undefined), ...fallback];
   for (const recipient of recipients) {
     const current = RECIPIENT_RANK[recipient.status];
     if (current === undefined) continue; // failed or skipped

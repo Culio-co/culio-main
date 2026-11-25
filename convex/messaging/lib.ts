@@ -12,7 +12,10 @@ import { isE164 } from "../lib/phone";
 import { renderMessage } from "../lib/render";
 import { RATE_CURRENCY, smsCredits, whatsappCostMinor } from "../lib/rates";
 import { smsSegments } from "../lib/sms";
-import { DAY, nextSendWindowStart } from "../lib/time";
+import { DAY, HOUR, MINUTE, nextSendWindowStart } from "../lib/time";
+
+/** Minimum gap between `lastActivityAt` writes on a channel (keeps fan-out off one hot document). */
+export const CHANNEL_ACTIVITY_THROTTLE_MS = MINUTE;
 import type { ChannelType, FailureReason, Purpose } from "../schema/_shared";
 import { isDemoProvider } from "./providers";
 
@@ -99,6 +102,8 @@ export async function checkSendability(ctx: QueryCtx | MutationCtx, args: {
   business: Doc<"businesses">; contact: Doc<"contacts">; channelType: ChannelType; purpose: Purpose;
   hasApprovedTemplate: boolean; hasTemplate?: boolean; isTest?: boolean; compliance?: boolean;
   conversation?: Doc<"conversations"> | null; smsBody?: string; fromReservation?: boolean; now?: number;
+  /** Prefetched per batch (campaign fan-out) to keep index reads per transaction low. */
+  settings?: MessagingSettings; channels?: Partial<Record<ChannelType, Doc<"channels"> | null>>;
 }): Promise<Sendability> {
   const { business, contact, channelType, purpose } = args;
   const now = args.now ?? Date.now();
@@ -108,7 +113,7 @@ export async function checkSendability(ctx: QueryCtx | MutationCtx, args: {
   if (contact.deletedAt !== undefined) return { ok: false, reason: "contact_deleted" };
   if (!isE164(contact.phone)) return { ok: false, reason: "invalid_number" };
 
-  const settings = await readMessagingSettings(ctx, business._id);
+  const settings = args.settings ?? await readMessagingSettings(ctx, business._id);
   if (!skipConsent) {
     // 2. Suppression list or contact.optOut[channel].
     if (await isSuppressed(ctx, contact, channelType)) return { ok: false, reason: "opted_out" };
@@ -124,7 +129,7 @@ export async function checkSendability(ctx: QueryCtx | MutationCtx, args: {
     }
   }
 
-  const channel = await findSendChannel(ctx, business._id, channelType);
+  const channel = args.channels && channelType in args.channels ? args.channels[channelType] ?? null : await findSendChannel(ctx, business._id, channelType);
   const demo = isDemoProvider(channel?.provider);
   // 4. Plan (live sends only).
   if (channel && !demo && !(await canSendLive(ctx, business))) return { ok: false, reason: "plan_limit" };
@@ -164,6 +169,8 @@ export type EnqueueArgs = {
   businessId: Id<"businesses">; contactId: Id<"contacts">;
   channel: ChannelType | "auto";
   body?: string; templateId?: Id<"templates">; templateVars?: Record<string, string>;
+  /** Fallbacks for variables that resolve to "" for this contact (campaign `variableDefaults`). */
+  variableDefaults?: Record<string, string>;
   media?: { storageId: Id<"_storage">; mimeType: string; fileName?: string };
   purpose: Purpose;
   source: SendSource;
@@ -208,7 +215,9 @@ export async function enqueueMessage(ctx: MutationCtx, args: EnqueueArgs): Promi
   const source = args.body ?? (template ? (channelType === "sms" ? template.smsBody ?? template.body : template.body) : "");
   if (!source.trim() && !args.media) fail("VALIDATION", "Write a message before sending.", { field: "body" });
   if (args.media && channelType === "sms") fail("VALIDATION", "Attachments can only be sent on WhatsApp.", { field: "media" });
-  const vars = { ...(await resolveVariables(ctx, { business, contact })), ...args.templateVars };
+  const resolved = await resolveVariables(ctx, { business, contact });
+  for (const [name, fallback] of Object.entries(args.variableDefaults ?? {})) if (!resolved[name]) resolved[name] = fallback;
+  const vars = { ...resolved, ...args.templateVars };
   const body = renderMessage(source, vars);
   if (body.length > MAX_BODY_LENGTH) fail("VALIDATION", "This message is too long.", { field: "body" });
 
@@ -252,7 +261,8 @@ export async function enqueueMessage(ctx: MutationCtx, args: EnqueueArgs): Promi
     automationId: args.source.automationId, automationRunId: args.source.automationRunId, smsSegments: segments,
     scheduledFor: deliverAt > now ? deliverAt : undefined,
   });
-  if (template) await ctx.db.patch(template._id, { lastUsedAt: now });
+  // Throttled so a campaign fan-out doesn't write the same template document for every message (K9).
+  if (template && now - (template.lastUsedAt ?? 0) > HOUR) await ctx.db.patch(template._id, { lastUsedAt: now });
   await ctx.scheduler.runAt(deliverAt, internal.messaging.internal.deliver, { messageId });
   return { ok: true, messageId, channelType, deferredUntil: sendability.deferUntil };
 }
