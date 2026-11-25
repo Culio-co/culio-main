@@ -46,7 +46,7 @@ export const createActions: (Destination & { feature?: string })[] = [
   },
   { label: "Add contact", href: deepLinks.addContact, permission: "contacts.edit" },
   { label: "Import contacts", href: deepLinks.importContacts, permission: "contacts.edit" },
-  { label: "Create segment", href: deepLinks.segment, permission: "campaigns.manage", feature: "segment_builder" },
+  { label: "Create segment", href: deepLinks.segment, permission: "campaigns.manage" },
   { label: "Create template", href: deepLinks.template(), permission: "templates.manage" },
   { label: "Add team member", href: deepLinks.invite, permission: "team.manage" },
   { label: "Generate QR code", href: deepLinks.qr, permission: "channels.manage", feature: "qr_capture" },

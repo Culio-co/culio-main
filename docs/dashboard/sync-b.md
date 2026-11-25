@@ -32,6 +32,7 @@ None.
 
 ## Contract changes
 
+- CC-B-2 (applied with Agent A approval in REQ-A-1). The three plan hooks in `core/hooks.ts` delegate to the workspace plan guards. `features.segment_builder` denotes the full builder. Trial and Starter can create segments with up to two rules without that flag.
 - CC-B-1 (applied, additive). The Home checklist uses the `contacts.by_business_setup` index to find the first live non-sample contact without scanning contacts. Optional `notificationPrefs.readThrough` and `emailDigest` support marking all notifications read in one write and batching email per business and user. Older preference records keep the default behaviour.
 
 ## Known issues

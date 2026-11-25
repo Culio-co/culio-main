@@ -1,7 +1,7 @@
 export const plans = ["trial", "starter", "growth", "pro", "business"] as const;
 export type PlanKey = (typeof plans)[number];
 export const TRIAL_DAYS = 14;
-const basic = ["campaign_builder", "saved_replies", "segment_builder", "automations"] as const;
+const basic = ["campaign_builder", "saved_replies", "automations"] as const;
 const growth = ["qr_capture", "review_referral_flows", "standard_analytics"] as const;
 const advanced = [
   "advanced_analytics",
@@ -13,7 +13,7 @@ const advanced = [
   "sla_tools",
   "advanced_automations",
 ] as const;
-export const features = [...basic, ...growth, ...advanced, "live_channels"] as const;
+export const features = [...basic, ...growth, ...advanced, "live_channels", "segment_builder"] as const;
 export type Feature = (typeof features)[number];
 export const limitKeys = ["contacts", "seats", "activeAutomations", "branches", "businesses"] as const;
 export type LimitKey = (typeof limitKeys)[number];
@@ -26,6 +26,7 @@ const limits = {
 } satisfies Record<PlanKey, (number | null)[]>;
 export function catalog(plan: PlanKey) {
   const enabled = new Set<Feature>(basic);
+  if (plan !== "trial" && plan !== "starter") enabled.add("segment_builder");
   if (plan !== "trial") enabled.add("live_channels");
   if (plan !== "starter") for (const key of growth) enabled.add(key);
   if (plan === "pro" || plan === "business") for (const key of advanced) enabled.add(key);

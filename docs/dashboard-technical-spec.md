@@ -702,7 +702,7 @@ requireCanSendLive(ctx, business): Promise<void>                       // trial_
 | businesses | 1 | 1 | 1 | 1 | null |
 | live_channels | – | ✓ | ✓ | ✓ | ✓ |
 | campaign_builder, saved_replies | ✓ (demo) | ✓ | ✓ | ✓ | ✓ |
-| segment_builder | basic (≤ 2 rules) | basic | ✓ | ✓ | ✓ |
+| segment_builder (full builder; basic creation allows ≤ 2 rules without this flag) | basic (≤ 2 rules) | basic | ✓ | ✓ | ✓ |
 | automations, qr_capture, review_referral_flows | demo only | 1 automation, no QR | ✓ | ✓ | ✓ |
 | standard_analytics (inbox, lead sources, automations) | ✓ (demo) | – | ✓ | ✓ | ✓ |
 | advanced_analytics, integrations, role_permissions, custom_fields, api_webhooks, multi_branch, sla_tools, advanced_automations | – | – | – | ✓ | ✓ |
