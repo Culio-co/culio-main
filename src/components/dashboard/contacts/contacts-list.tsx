@@ -163,8 +163,8 @@ function WorkspaceContacts() {
           {exportReady ? (
             <>
               <p>
-                {download.count.toLocaleString()} contacts exported. The download expires in five
-                minutes.
+                {download.count.toLocaleString()} {download.count === 1 ? "contact" : "contacts"} exported.
+                The download expires in five minutes.
               </p>
               <a
                 href={download.url ?? undefined}

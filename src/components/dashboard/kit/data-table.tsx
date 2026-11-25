@@ -143,8 +143,8 @@ export function DataTable<T extends object>({
                   >
                     {!h.isPlaceholder &&
                       (h.column.getCanSort() ? (
-                        <button onClick={h.column.getToggleSortingHandler()}>
-                          <table.FlexRender header={h} /> ↕
+                        <button className="inline-flex items-center gap-1 text-left" onClick={h.column.getToggleSortingHandler()}>
+                          <table.FlexRender header={h} /><span aria-hidden>↕</span>
                         </button>
                       ) : (
                         <table.FlexRender header={h} />
