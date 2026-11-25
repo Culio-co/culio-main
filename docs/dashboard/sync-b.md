@@ -2,7 +2,7 @@
 
 ## Status
 
-Phase 0 on `agent-b/phase-0`, based on the Agent A foundation merge. The next gate is G0.
+Phase 0 on `agent-b/phase-0`, updated through the Agent A Phase 1 merge (`1d541c5`). Human review and the post-merge G0 run precede B1.1.
 
 ## Landed
 
@@ -27,8 +27,10 @@ None.
 
 ## Responses
 
-- REQ-A-1 implemented on this branch. A1.1 can use the published plan and workspace signatures after merge.
-- REQ-A-2 implemented. Bootstrap calls `core/usage.getUsage`. A1.3 owns idempotent demo channel creation.
+- REQ-A-1 implemented, including the three approved engine hooks. Trial/Starter retain basic segments. Growth and above may use more than two rules.
+- REQ-A-2 implemented. Workspace creation calls `getUsage`, `ensureDemoChannels`, and `seedSystemSegments` in the same transaction. B1.7 will call `templates/lib.seedDemo`.
+- REQ-A-3 accepted for B1.5/B2.1. A should keep its assignment hooks until the Phase 1 workflow implementation is ready.
+- REQ-A-4 accepted. `notify` supports `enquiry.new` and normalizes `template.rejected` to the template rejection preference. Agent A can narrow `TeamNotification.type` to the emitted literals and connect its notification hook.
 
 ## Contract changes
 

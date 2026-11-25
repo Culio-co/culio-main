@@ -5,6 +5,7 @@ import { getEntitlements, requireFeature, requireWithinLimit, requireCanSendLive
 import { getSettings, nextSendWindow } from "../convex/workspace/lib";
 import { notify } from "../convex/notifications/lib";
 import { createTask } from "../convex/tasks/lib";
+import { canSendLive, requireContactCapacity, requireSegmentRuleAllowance } from "../convex/core/hooks";
 import { catalog } from "../convex/lib/plans";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -24,6 +25,8 @@ describe("workspace foundation", () => {
     expect(await user.as.mutation(api.workspace.mutations.bootstrap, {})).toBe(businessId);
     const current = await user.as.query(api.workspace.queries.current, {});
     expect(current.businesses).toHaveLength(1);
+    expect(current.active?.channelsSummary.map(c => c.type).sort()).toEqual(["sms", "whatsapp"]);
+    expect(await t.run(ctx => ctx.db.query("segments").withIndex("by_business", q => q.eq("businessId", businessId)).first())).toBeTruthy();
     expect(current.active).toMatchObject({
       business: { name: "Studio", timezone: "Africa/Accra" },
       member: { role: "owner" },
@@ -115,6 +118,10 @@ describe("workspace foundation", () => {
     vi.stubEnv("CONVEX_CLOUD_URL", "https://production.example.org");
     await t.run(async (ctx) => {
       const business = (await ctx.db.get(businessId))!;
+      expect(await canSendLive(ctx, business)).toBe(false);
+      await expectAppError(requireContactCapacity(ctx, business, 101), "PLAN_LIMIT");
+      await requireSegmentRuleAllowance(ctx, business, 2);
+      await expectAppError(requireSegmentRuleAllowance(ctx, business, 3), "PLAN_LIMIT");
       expect(await getEntitlements(ctx, business)).toMatchObject({ plan: "trial", status: "trial_expired" });
       await expectAppError(requireCanSendLive(ctx, business), "PLAN_LIMIT");
       expect(await expectAppError(requireWithinLimit(ctx, business, "contacts", 101), "PLAN_LIMIT")).toMatchObject(
@@ -144,7 +151,12 @@ describe("workspace foundation", () => {
       cancelAtPeriodEnd: false, eventCreatedAt: Date.now(), updatedAt: Date.now(),
     }));
     expect((await viewer.as.query(api.workspace.queries.current, {})).active?.entitlements.plan).toBe("growth");
-    await t.run(ctx => ctx.db.patch(id, { plan: "enterprise" }));
+    await t.run(async ctx => {
+      const business = (await ctx.db.get(businessId))!;
+      expect(await canSendLive(ctx, business)).toBe(true);
+      await requireSegmentRuleAllowance(ctx, business, 3);
+      await ctx.db.patch(id, { plan: "enterprise" });
+    });
     await expectAppError(viewer.as.mutation(api.workspace.mutations.addBusiness, { businessId, name: "West" }), "FORBIDDEN");
     const west = await owner.as.mutation(api.workspace.mutations.addBusiness, { businessId, name: "West" });
     expect((await owner.as.query(api.workspace.queries.current, {})).active).toMatchObject({

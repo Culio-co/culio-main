@@ -2,6 +2,8 @@ import { v } from "convex/values";
 import { mutation, type MutationCtx } from "../_generated/server";
 import type { Doc, Id } from "../_generated/dataModel";
 import { requireUser, requireMember, requirePermission, type AuthUser } from "../core/tenancy";
+import { ensureDemoChannels } from "../channels/lib";
+import { seedSystemSegments } from "../segments/lib";
 import { getUsage } from "../core/usage";
 import { requireWithinLimit } from "../plans/lib";
 import { fail } from "../lib/errors";
@@ -98,6 +100,8 @@ async function createWorkspace(ctx: MutationCtx, user: AuthUser, profile: Busine
   });
   await getSettings(ctx, businessId);
   await getUsage(ctx, businessId);
+  await ensureDemoChannels(ctx, businessId);
+  await seedSystemSegments(ctx, businessId);
   await setActive(ctx, user._id, businessId);
   return businessId;
 }

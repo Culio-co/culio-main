@@ -6,6 +6,8 @@ import { listActiveMembers } from "../workspace/lib";
 import { fail } from "../lib/errors";
 
 export type NotificationType =
+  | "enquiry.new"
+  | "template.rejected"
   | "hot_lead"
   | "conversation_assigned"
   | "sla_breached"
@@ -47,7 +49,8 @@ export async function notify(
     severity?: Doc<"notifications">["severity"];
   },
 ): Promise<void> {
-  const { businessId, to, type, title, body, href, severity = "info" } = args;
+  const { businessId, to, title, body, href, severity = "info" } = args;
+  const type = args.type === "template.rejected" ? "template_rejected" : args.type;
   if (!/^\/dashboard(?:[/?#]|$)/.test(href) || href.includes("\\"))
     fail("VALIDATION", "Choose a dashboard notification link.");
   for (const member of await listActiveMembers(ctx, businessId)) {
