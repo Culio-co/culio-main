@@ -25,7 +25,7 @@ export const get = query({
 function webAddress(input: string) {
   const value = input.trim();
   if (!value) return undefined;
-  if (value.length <= 500) {
+  if (value.length <= 2048) {
     try {
       const url = new URL(value);
       if ((url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password) return url.toString();
@@ -45,7 +45,7 @@ export const updateBusiness = mutation({
     const country = values.country.trim().toUpperCase();
     const currency = values.currency.trim().toUpperCase();
     const timezone = values.timezone.trim();
-    if (!name || name.length > 120 || !city || city.length > 120 || industry.length > 100)
+    if (!name || name.length > 120 || !city || city.length > 120 || industry.length > 120)
       fail("VALIDATION", "Enter a business name and city, each up to 120 characters.");
     if (!/^[A-Z]{2}$/.test(country) || !/^[A-Z]{3}$/.test(currency))
       fail("VALIDATION", "Use two letters for the country and three for the currency.");

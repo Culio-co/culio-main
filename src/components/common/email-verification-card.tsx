@@ -56,7 +56,7 @@ export default function EmailVerificationCard({ email, next }: { email: string; 
                     <p className="mt-2 text-center text-xs leading-relaxed text-[#888]">{email ? <>We have sent the 6 digit OTP code.<br />Please check your inbox and spam folder.</> : "Return to signup or login to request a verification code."}</p>
                     {email && <>
                         <p className="mt-2 break-all text-center text-[11px] text-[#888]">{email}</p>
-                        <form onSubmit={submit} className="mt-6 space-y-4">
+                        <form method="post" onSubmit={submit} className="mt-6 space-y-4">
                             <div className="rounded-xl border border-[#e8e8e8] px-3 py-2 focus-within:border-[#ff7633]">
                                 <label htmlFor="email-otp" className="block text-xs">OTP Code</label>
                                 <div className="flex items-center gap-2">

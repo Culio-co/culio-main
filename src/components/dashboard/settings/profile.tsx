@@ -14,7 +14,10 @@ export function ProfileSettings() {
   const save = useMutation(api.workspace.settings.updateBusiness)
   if (!data) return <p role="status">Loading business profile…</p>
   const { business, logo } = data
-  const socialKeys = [...new Set([...Object.keys(business.socials ?? {}), "instagram", "facebook", "linkedin", "tiktok"])].slice(0, 12)
+  const socialKeys = Object.keys(business.socials ?? {})
+  for (const key of ["Instagram", "Facebook", "LinkedIn", "TikTok", "X"]) {
+    if (socialKeys.length < 12 && !socialKeys.some(existing => existing.toLowerCase() === key.toLowerCase())) socialKeys.push(key)
+  }
   return <div className="space-y-4">
     <PageHeader title="Business profile" />
     <SaveForm key={businessId} save={form => save({
@@ -25,7 +28,7 @@ export function ProfileSettings() {
     })}>
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField label="Business name" name="name" required maxLength={120} defaultValue={business.name} />
-        <TextField label="Industry" name="industry" maxLength={100} defaultValue={business.industry} />
+        <TextField label="Industry" name="industry" maxLength={120} defaultValue={business.industry} />
         <TextField label="Country code" name="country" required maxLength={2} placeholder="GH" defaultValue={business.country} />
         <TextField label="City" name="city" required defaultValue={business.city} />
         <TextField label="Time zone" name="timezone" required placeholder="Africa/Accra" defaultValue={business.timezone} />

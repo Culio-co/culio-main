@@ -6,7 +6,7 @@ import type { FunctionReturnType } from "convex/server"
 import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
 import { can, PERMISSIONS, ROLE_LABELS, ROLES, type Role } from "../../../../convex/core/permissions"
-import { PageHeader, useRunAction, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { ConfirmDialog, PageHeader, useRunAction, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import { field, panel, SaveForm, selectClass, TextField } from "./forms"
 
@@ -51,6 +51,7 @@ function Team({ owner, members, branches, invites }: {
   const [showInvite, setShowInvite] = useState(false)
   const [selected, setSelected] = useState<Member["_id"]>()
   const [removing, setRemoving] = useState<Member["_id"]>()
+  const [transferring, setTransferring] = useState(false)
   const submit = useMutation(api.workspace.team.invite)
   const resend = useMutation(api.workspace.team.resendInvite)
   const revoke = useMutation(api.workspace.team.revokeInvite)
@@ -75,7 +76,7 @@ function Team({ owner, members, branches, invites }: {
               <td className="p-2">{row.name}</td><td className="p-2">{row.email}</td><td className="p-2">{ROLE_LABELS[row.role]}</td>
               <td className="p-2">{branchNames(row.branchIds)}</td><td className="p-2 capitalize">{row.status}</td>
               <td className="p-2">{row.status === "active" && row.role !== "owner" && (owner || row.role !== "admin") &&
-                <Button size="sm" variant="ghost" aria-label={"Manage " + row.name} onClick={() => { setSelected(row._id); setRemoving(undefined) }}>Manage</Button>}
+                <Button size="sm" variant="ghost" aria-label={"Manage " + row.name} onClick={() => { setSelected(row._id); setRemoving(undefined); setTransferring(false) }}>Manage</Button>}
               </td>
             </tr>
           ))}</tbody>
@@ -103,22 +104,23 @@ function Team({ owner, members, branches, invites }: {
         </SaveForm>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => setRemoving(target._id)}>Remove member</Button>
-          {owner && <Button variant="outline" onClick={() => {
-            if (window.confirm("Transfer workspace ownership to " + target.name + "? You will become an admin. Billing entitlements follow the new owner’s account.")) {
-              void run(async () => { await transfer({ businessId, memberId: target._id }); setSelected(undefined) })
-            }
-          }}>Transfer ownership</Button>}
+          {owner && <Button variant="outline" onClick={() => setTransferring(true)}>Transfer ownership</Button>}
         </div>
-        {removing === target._id && <section aria-label="Confirm member removal" className={panel}>
-          <h3 className="font-semibold">Remove {target.name}?</h3>
-          <p className="text-sm">{impact ? `${impact.capped ? "More than " : ""}${impact.count} assigned conversations will become unassigned.` : "Counting assigned conversations…"}</p>
-          <div className="flex gap-2">
-            <Button variant="destructive" disabled={!impact} onClick={() => run(async () => {
-              await remove({ businessId, memberId: target._id }); setRemoving(undefined); setSelected(undefined)
-            })}>Confirm removal</Button>
-            <Button variant="ghost" onClick={() => setRemoving(undefined)}>Cancel</Button>
-          </div>
-        </section>}
+        <ConfirmDialog open={transferring} onOpenChange={setTransferring} title="Transfer workspace ownership?"
+          consequence={`Transfer ownership to ${target.name}. You will become an admin. Billing entitlements follow the new owner’s account.`}
+          confirmLabel="Transfer ownership" destructive onConfirm={async () => {
+            await transfer({ businessId, memberId: target._id })
+            setSelected(undefined)
+          }} />
+        {removing === target._id && !impact && <p role="status" className="text-sm">Counting assigned conversations…</p>}
+        {removing === target._id && impact && <ConfirmDialog open onOpenChange={open => { if (!open) setRemoving(undefined) }}
+          title={`Remove ${target.name}?`}
+          consequence={`${impact.capped ? "More than " : ""}${impact.count} assigned conversations will become unassigned.`}
+          confirmLabel="Remove member" destructive onConfirm={async () => {
+            await remove({ businessId, memberId: target._id })
+            setRemoving(undefined)
+            setSelected(undefined)
+          }} />}
       </section>}
     <section className={panel}>
       <h2 className="font-semibold">Invitations</h2>

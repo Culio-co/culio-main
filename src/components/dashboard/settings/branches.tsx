@@ -5,7 +5,7 @@ import { useMutation } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
 import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
-import { PageHeader, useRunAction, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { ConfirmDialog, PageHeader, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import { field, SaveForm, selectClass, TextField } from "./forms"
 
@@ -46,7 +46,7 @@ function BranchForm({ data, branch, onSaved, onArchived }: {
   const { businessId } = useWorkspace()
   const save = useMutation(api.workspace.branchSettings.save)
   const archive = useMutation(api.workspace.branchSettings.archive)
-  const run = useRunAction()
+  const [confirmArchive, setConfirmArchive] = useState(false)
   function senderOptions(type: "whatsapp" | "sms") {
     return data.channels.filter(row => row.type === type && (!row.branchId || row.branchId === branch?._id))
   }
@@ -96,11 +96,14 @@ function BranchForm({ data, branch, onSaved, onArchived }: {
         </label>)}
       </fieldset>
     </SaveForm>
-    {branch && !branch.isDefault && <Button variant="outline" onClick={() => {
-      if (window.confirm("Archive this branch? Its past activity will remain available.")) void run(async () => {
-        await archive({ businessId, branchId: branch._id })
-        onArchived()
-      })
-    }}>Archive branch</Button>}
+    {branch && !branch.isDefault && <>
+      <Button variant="outline" onClick={() => setConfirmArchive(true)}>Archive branch</Button>
+      <ConfirmDialog open={confirmArchive} onOpenChange={setConfirmArchive} title="Archive this branch?"
+        consequence="The branch will be removed from active settings. Its past activity will remain available."
+        confirmLabel="Archive branch" destructive onConfirm={async () => {
+          await archive({ businessId, branchId: branch._id })
+          onArchived()
+        }} />
+    </>}
   </>
 }

@@ -32,7 +32,7 @@ export function SaveForm({ children, save, label = "Save changes", success = "Se
       if (await run(async () => { await save(data); return true })) toast.success(success)
     } finally { setBusy(false) }
   }
-  return <form className={panel} onSubmit={submit}>
+  return <form className={panel} method="post" onSubmit={submit}>
     <fieldset disabled={busy} className="contents">{children}</fieldset>
     <div><Button type="submit" loading={busy}>{label}</Button></div>
   </form>
