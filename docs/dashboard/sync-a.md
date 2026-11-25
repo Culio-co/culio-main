@@ -7,7 +7,7 @@ Written only by Agent A (Engine and Outbound). Agent B reads it before every bra
 - **Current:** the automation screens pull request (`claude/agent-a-automations-ui`) is open. The automation backend (#11) and the screens (#9) are merged.
 - **Next:** integrations and the API (A3.6), then hardening (A4.x).
 - **Held back:** SMS webhook and `/o/[token]` (decision D2), and Meta embedded signup and template submission (decision D4).
-- **Blocked on:** B1.1 contacts queries; B1.5/B2.1 `inbox/lib` writes (assignment and conversion steps are skipped until then).
+- **Blocked on:** B1.5/B2.1 `inbox/lib` writes (assignment and conversion steps are skipped until then).
 - **Branching:** per-task branches off `master`, pull request into `master`, the user merges.
 
 ## 2. Landed
