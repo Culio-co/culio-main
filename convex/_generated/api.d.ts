@@ -22,6 +22,8 @@ import type * as core_tenancy from "../core/tenancy.js";
 import type * as core_usage from "../core/usage.js";
 import type * as crons from "../crons.js";
 import type * as freeCheckout from "../freeCheckout.js";
+import type * as home_mutations from "../home/mutations.js";
+import type * as home_queries from "../home/queries.js";
 import type * as http from "../http.js";
 import type * as inbox_lib from "../inbox/lib.js";
 import type * as lib_billing from "../lib/billing.js";
@@ -90,6 +92,8 @@ declare const fullApi: ApiFromModules<{
   "core/usage": typeof core_usage;
   crons: typeof crons;
   freeCheckout: typeof freeCheckout;
+  "home/mutations": typeof home_mutations;
+  "home/queries": typeof home_queries;
   http: typeof http;
   "inbox/lib": typeof inbox_lib;
   "lib/billing": typeof lib_billing;

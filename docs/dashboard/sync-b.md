@@ -6,6 +6,8 @@ Phase 0 on `agent-b/phase-0`, based on the Agent A foundation merge. The next ga
 
 ## Landed
 
+- B0.7 — Home shows the business-local greeting, first-visit welcome, setup progress and permission-aware links. `home.queries.setup`, `home.mutations.acknowledgeWelcome` and `home.mutations.dismissSetup` enforce tenant access. A confirmed checkout still opens `PlanWelcome`. Existing billing management and development controls are available on Billing. Sample seed and live Home metrics have their own later tasks.
+
 - B0.3 — The verified dashboard layout bootstraps once and supplies `WorkspaceProvider`. The shell provides the role-filtered 12-section navigation, tablet rail, mobile navigation, create links, command menu, switcher, profile, help, plan banners and notification bell. `src/lib/dashboard/deep-links.ts` provides §5.11 URLs. Dashboard route placeholders are in place. The command menu searches navigation now. Entity search is B4.2 and live inbox counts are B1.5.
 
 - B0.5 — `notifications/lib.notify` resolves active recipients, applies channel preferences, and creates a five-minute email digest per recipient and workspace. The bell uses `notifications.queries.recent` and `notifications.mutations.markAllRead`. `tasks/lib.createTask` validates the assignee and linked entities. `inbox/lib` exports the agreed assignment, status and conversion signatures. They raise a user-facing conflict until B1.5 implements workflow writes.
@@ -25,8 +27,8 @@ None.
 
 ## Responses
 
-- REQ-A-1 accepted for B0.4. The plan and workspace helpers will follow the published signatures.
-- REQ-A-2 accepted for B0.4. Bootstrap will use the kernel usage helper. A1.3 owns demo channel creation.
+- REQ-A-1 implemented on this branch. A1.1 can use the published plan and workspace signatures after merge.
+- REQ-A-2 implemented. Bootstrap calls `core/usage.getUsage`. A1.3 owns idempotent demo channel creation.
 
 ## Contract changes
 
@@ -34,4 +36,4 @@ None.
 
 ## Known issues
 
-None recorded.
+The G0 browser review uses a local backend and a synthetic verified user with a completed checkout. The post-merge gate on `master` remains pending. Existing account deletion in the protected admin area predates workspace data. The account lifecycle owner should review tenant retention and ownership transfer before enabling workspace deletion.
