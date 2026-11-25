@@ -1,25 +1,36 @@
 "use client"
 
+import { useState } from "react"
 import Link from "next/link"
-import { IconArrowLeft } from "@tabler/icons-react"
+import { IconArrowLeft, IconCalendarPlus, IconMessage, IconSpeakerphone } from "@tabler/icons-react"
 import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
 import {
-  ConsentBadge,
   LifecycleBadge,
   PageBody,
   PageHeader,
-  RelativeTime,
-  TagChip,
-  useWorkspacePaginatedQuery,
+  useWorkspace,
   useWorkspaceQuery,
 } from "@/components/dashboard/kit"
-import { buttonVariants } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { deepLinks } from "@/lib/dashboard/deep-links"
+import { ProfileDetails } from "./profile-details"
+import { Activity, Conversation, History } from "./profile-history"
+import { NotesAndTasks, ScheduleFollowUp } from "./profile-tasks"
 
 export function ContactOverview({ contactId }: { contactId: Id<"contacts"> }) {
+  const { businessId } = useWorkspace()
+  return <WorkspaceContact key={`${businessId}:${contactId}`} contactId={contactId} />
+}
+
+function WorkspaceContact({ contactId }: { contactId: Id<"contacts"> }) {
+  const { can } = useWorkspace()
   const profile = useWorkspaceQuery(api.contacts.queries.get, { contactId })
-  const activity = useWorkspacePaginatedQuery(api.contacts.queries.timeline, { contactId }, 10)
+  const options = useWorkspaceQuery(api.contacts.queries.filterOptions, {})
+  const settings = useWorkspaceQuery(api.contacts.profile.settings, {})
+  const [tab, setTab] = useState("overview")
+  const [scheduling, setScheduling] = useState(false)
   const back = (
     <Link
       href="/dashboard/contacts"
@@ -28,6 +39,15 @@ export function ContactOverview({ contactId }: { contactId: Id<"contacts"> }) {
       <IconArrowLeft size={16} aria-hidden /> Contacts
     </Link>
   )
+  const tabs = [
+    { id: "overview", label: "Overview" },
+    ...(can("inbox.manage") ? [{ id: "conversation", label: "Conversation" }] : []),
+    { id: "campaigns", label: "Campaigns" },
+    { id: "automations", label: "Automations" },
+    { id: "notes", label: "Notes and tasks" },
+    { id: "activity", label: "Activity" },
+  ]
+
   if (!profile)
     return (
       <PageBody>
@@ -35,88 +55,96 @@ export function ContactOverview({ contactId }: { contactId: Id<"contacts"> }) {
         <p role="status">Loading contact…</p>
       </PageBody>
     )
-  const { contact, tags, notes } = profile
+  const { contact } = profile
   const name = [contact.firstName, contact.lastName].filter(Boolean).join(" ") || contact.phone
+  const owner = options?.members.find((member) => member.userId === contact.ownerUserId)?.name
 
   return (
     <PageBody>
-      <PageHeader
-        title={name}
-        breadcrumb={back}
-        description={contact.phone}
-        actions={
-          <Link
-            href={
-              profile.conversationId
-                ? deepLinks.conversation(profile.conversationId)
-                : deepLinks.message(contactId)
-            }
-            className={buttonVariants()}
-          >
-            Open in Inbox
-          </Link>
-        }
-      />
-      <section className="grid gap-4 rounded-lg border bg-card p-4">
-        <h2 className="text-lg font-semibold">Contact details</h2>
-        <dl className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <dt className="mb-1 text-muted-foreground">Email</dt>
-            <dd className="break-all">{contact.email ?? "—"}</dd>
-          </div>
-          <div>
-            <dt className="mb-1 text-muted-foreground">Consent</dt>
-            <dd>
-              <ConsentBadge status={contact.consent.status} />
-            </dd>
-          </div>
-          <div>
-            <dt className="mb-1 text-muted-foreground">Lifecycle stage</dt>
-            <dd>
-              <LifecycleBadge status={contact.lifecycleStage} />
-            </dd>
-          </div>
-          <div>
-            <dt className="mb-1 text-muted-foreground">Preferred service</dt>
-            <dd>{contact.preferredService ?? "—"}</dd>
-          </div>
-        </dl>
-        {!!tags.length && (
-          <div className="flex flex-wrap gap-2">
-            {tags.map((tag) => (
-              <TagChip key={tag._id} label={tag.name} />
+      <div className="grid gap-3">
+        <PageHeader
+          title={name}
+          breadcrumb={back}
+          description={name !== contact.phone ? contact.phone : undefined}
+          actions={
+            <div className="flex flex-wrap items-center gap-2">
+              {can("inbox.manage") && (
+                <Link
+                  href={
+                    profile.conversationId
+                      ? deepLinks.conversation(profile.conversationId)
+                      : deepLinks.message(contactId)
+                  }
+                  className={buttonVariants()}
+                >
+                  <IconMessage size={16} aria-hidden /> Message contact
+                </Link>
+              )}
+              {can("campaigns.manage") && (
+                <Link
+                  href={deepLinks.campaign({ contactIds: [contactId] })}
+                  className={buttonVariants({ variant: "outline" })}
+                >
+                  <IconSpeakerphone size={16} aria-hidden /> Add to campaign
+                </Link>
+              )}
+              {can("contacts.edit") && (
+                <Button variant="outline" onClick={() => setScheduling(true)}>
+                  <IconCalendarPlus size={16} aria-hidden /> Schedule follow-up
+                </Button>
+              )}
+            </div>
+          }
+        />
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <LifecycleBadge status={contact.lifecycleStage} />
+          <span className="text-muted-foreground">
+            Owner · {owner ?? (contact.ownerUserId ? "Inactive member" : "Unassigned")}
+          </span>
+        </div>
+      </div>
+
+      <Tabs value={tab} onValueChange={(value) => setTab(String(value))} className="min-w-0 gap-4">
+        <div className="overflow-x-auto border-b">
+          <TabsList variant="line" aria-label="Contact profile">
+            {tabs.map((item) => (
+              <TabsTrigger key={item.id} value={item.id} className="px-3 text-sm">
+                {item.label}
+              </TabsTrigger>
             ))}
-          </div>
+          </TabsList>
+        </div>
+        <TabsContent value="overview">
+          <ProfileDetails profile={profile} options={options} settings={settings} />
+        </TabsContent>
+        {can("inbox.manage") && (
+          <TabsContent value="conversation">
+            <Conversation profile={profile} />
+          </TabsContent>
         )}
-      </section>
-      <section className="grid gap-3 rounded-lg border bg-card p-4">
-        <h2 className="text-lg font-semibold">Recent activity</h2>
-        {activity.results.length ? (
-          <ul className="grid divide-y text-sm">
-            {activity.results.map((event) => (
-              <li key={event._id} className="flex flex-wrap justify-between gap-2 py-2">
-                <span>{event.summary}</span>
-                <RelativeTime at={event.at} />
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            {activity.status === "LoadingFirstPage" ? "Loading activity…" : "No activity yet."}
-          </p>
-        )}
-      </section>
-      {!!notes.length && (
-        <section className="grid gap-3 rounded-lg border bg-card p-4">
-          <h2 className="text-lg font-semibold">Notes</h2>
-          <ul className="grid gap-3 text-sm">
-            {notes.map((note) => (
-              <li key={note._id} className="whitespace-pre-wrap">
-                {note.body}
-              </li>
-            ))}
-          </ul>
-        </section>
+        <TabsContent value="campaigns">
+          <History profile={profile} type="campaigns" />
+        </TabsContent>
+        <TabsContent value="automations">
+          <History profile={profile} type="automations" />
+        </TabsContent>
+        <TabsContent value="notes">
+          <NotesAndTasks
+            profile={profile}
+            members={options?.members ?? []}
+            onSchedule={() => setScheduling(true)}
+          />
+        </TabsContent>
+        <TabsContent value="activity">
+          <Activity contactId={contactId} />
+        </TabsContent>
+      </Tabs>
+      {scheduling && can("contacts.edit") && (
+        <ScheduleFollowUp
+          profile={profile}
+          members={options?.members ?? []}
+          onClose={() => setScheduling(false)}
+        />
       )}
     </PageBody>
   )

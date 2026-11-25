@@ -19,6 +19,125 @@ async function setup() {
 }
 afterEach(() => vi.useRealTimers());
 describe("contacts workspace API", () => {
+  test("profile edits clear optional details and record channel consent sources", async () => {
+    const { owner, businessId } = await setup();
+    const contactId = await owner.as.mutation(api.contacts.mutations.create, {
+      businessId,
+      phone: "+233241234567",
+      fields: { email: "old@example.com", firstName: "Esi" },
+    });
+    const args = { businessId, contactId };
+    await owner.as.mutation(api.contacts.mutations.update, {
+      ...args,
+      fields: { firstName: "Ama" },
+      clear: ["email"],
+    });
+    await owner.as.mutation(api.contacts.mutations.optOut, {
+      ...args,
+      channel: "sms",
+      source: "in_person",
+    });
+    const profile = await owner.as.query(api.contacts.queries.get, args);
+    expect(profile.contact.firstName).toBe("Ama");
+    expect(profile.contact.email).toBeUndefined();
+    expect(profile.consentHistory[0]).toMatchObject({
+      channel: "sms",
+      source: "in_person",
+    });
+  }, 15_000);
+
+  test("profile tasks respect tenant and role boundaries and retain completed follow-ups", async () => {
+    const { t, owner, other, agent, businessId } = await setup();
+    const analyst = await createUser(t, "analyst@example.com");
+    await addMember(t, businessId, analyst, "analyst");
+    const contactId = await owner.as.mutation(api.contacts.mutations.create, {
+      businessId,
+      phone: "+233241234567",
+    });
+    const draft = {
+      businessId,
+      contactId,
+      title: "Call back",
+      note: "Confirm time",
+      type: "follow_up" as const,
+      dueAt: Date.now() + 60_000,
+      assigneeUserId: agent.id,
+    };
+    await expectAppError(
+      analyst.as.mutation(api.tasks.mutations.create, draft),
+      "FORBIDDEN",
+    );
+    const taskId = await owner.as.mutation(api.tasks.mutations.create, draft);
+    await expectAppError(
+      other.as.mutation(api.tasks.mutations.complete, { businessId, taskId }),
+      "NOT_FOUND",
+    );
+    await agent.as.mutation(api.tasks.mutations.reassign, {
+      businessId,
+      taskId,
+      assigneeUserId: owner.id,
+    });
+    await agent.as.mutation(api.tasks.mutations.complete, {
+      businessId,
+      taskId,
+    });
+    const page = {
+      businessId,
+      contactId,
+      paginationOpts: { cursor: null, numItems: 20 },
+    };
+    expect(
+      (await analyst.as.query(api.contacts.profile.tasks, page)).page,
+    ).toMatchObject([
+      {
+        _id: taskId,
+        status: "done",
+        note: "Confirm time",
+        assigneeUserId: owner.id,
+      },
+    ]);
+    await expectAppError(
+      analyst.as.query(api.contacts.profile.messages, page),
+      "FORBIDDEN",
+    );
+
+    const createdAt = Date.now();
+    await t.run(async (ctx) => {
+      const conversationId = await ctx.db.insert("conversations", {
+        businessId,
+        contactId,
+        status: "open",
+        assigneeUserId: null,
+        lastMessageAt: createdAt,
+        lastMessagePreview: "Hello",
+        lastMessageDirection: "inbound",
+        lastChannel: "sms",
+        unreadCount: 1,
+        needsReply: true,
+        createdAt,
+      });
+      await ctx.db.insert("messages", {
+        businessId,
+        contactId,
+        conversationId,
+        channelType: "sms",
+        direction: "inbound",
+        kind: "text",
+        body: "Hello",
+        status: "received",
+        attempts: 0,
+        sourceType: "customer",
+        createdAt,
+      });
+    });
+    expect(
+      (await agent.as.query(api.contacts.profile.messages, page)).page,
+    ).toMatchObject([{ body: "Hello" }]);
+    await expectAppError(
+      other.as.query(api.contacts.profile.messages, page),
+      "NOT_FOUND",
+    );
+  });
   test("updates rebuild search and combine filters across pages", async () => {
     const { owner, businessId } = await setup();
     const contactId = await owner.as.mutation(api.contacts.mutations.create, {
@@ -121,7 +240,12 @@ describe("contacts workspace API", () => {
           phone: "+23324000" + String(i).padStart(4, "0"),
         });
     });
-    expect(await owner.as.action(api.contacts.actions.countMatches, { businessId, filters: { source: "manual" } })).toBe(201);
+    expect(
+      await owner.as.action(api.contacts.actions.countMatches, {
+        businessId,
+        filters: { source: "manual" },
+      }),
+    ).toBe(201);
     const tagId = await owner.as.mutation(api.contacts.tags.create, {
       businessId,
       name: "Returning",
@@ -183,7 +307,9 @@ describe("contacts workspace API", () => {
       other.as.query(api.contacts.exportData.status, args),
       "NOT_FOUND",
     );
-    expect(await other.as.query(api.contacts.exportData.download, args)).toBeNull();
+    expect(
+      await other.as.query(api.contacts.exportData.download, args),
+    ).toBeNull();
     vi.advanceTimersByTime(1);
     await t.finishInProgressScheduledFunctions();
     expect(
