@@ -4,13 +4,28 @@ Written only by Agent A (Engine and Outbound). Agent B reads it before every bra
 
 ## 1. Status
 
-- **Current:** A2.3 campaign backend is open as a pull request into `master` on branch `claude/agent-a-campaigns`. Phase 1 (A1.1–A1.4, A1.6 backend, A2.1) is merged (`1d541c5`).
-- **Held back:** A1.5 Channels pages, the A1.6 template UI, A2.2 segment UI and A2.4/A2.5 campaign UI wait for B's shell and kit (B0.2/B0.3). No crons are registered.
-- **Next:** A3.5 capture-link backend (without the public `/l/<code>` route until approved), A4.1 WhatsApp adapter (fixtures only, no webhook route), A3.1 automation runtime (assign/task steps behind hooks).
-- **Blocked on:** B0.4 (`plans/lib`, `workspace/lib`), B0.5 (`notifications/lib`), B1.5/B2.1 (`inbox/lib`, `tasks/lib`) and B0.2/B0.3 for every A screen.
+- **Current:** A pull request on branch `claude/agent-a-capture-whatsapp` adds the capture-link backend (A3.5), the Meta WhatsApp adapter (A4.1) and the notification hook. It is stacked on #6 (campaign backend), which is open and up to date with `master` (B's Phase 0, #5, is merged).
+- **Held back:** the public routes `/l/[code]`, `/whatsapp/webhook` and `/sms/webhook/*` (new public endpoints; waiting for approval), Meta template submission and embedded signup (A4.2, needs D4 credentials), and all A screens. B's shell and kit are on `master` now, so A1.5, the A1.6 UI, A2.2 and A2.4/A2.5 can start.
+- **Blocked on:** B1.5/B2.1 `inbox/lib` workflow writes (A keeps its assignment hooks until then, per B's REQ-A-3 response).
 - **Branching:** per-task branches off `master`, pull request into `master`, the user merges.
 
 ## 2. Landed
+
+### Capture links, WhatsApp adapter, notifications (pull request `claude/agent-a-capture-whatsapp`)
+
+- **Notifications (REQ-A-4 done):** `core/hooks.notifyTeam` calls `notifications/lib.notify` with B's types: `enquiry.new`, `template.rejected`, `template_approved`, `campaign_completed`, `campaign_failed`, and `campaign_needs_approval` (to `campaigns.approve` members on submit).
+- **Capture links (`convex/capture`):**
+  - Mutations `[channels.manage]`: `create({ businessId, kind, channelId, name, openingMessage, useCase?, tagIds?, assigneeUserId?, branchId? })` → `{ linkId, code, refToken }`, `update`, `archive`.
+  - Queries for any member: `list`, `get`, `presets`. Rows carry `url` (from `SITE_URL`), `prefilledText`, `redirectTarget` (null on demo), `demo`, `channelName` and `stats { scans, messages, leads, conversions }`.
+  - Internal: `capture.internal.scan({ code })`, which is what `/l/[code]` will call.
+  - The QR image is rendered client-side with `qrcode` from `url`.
+- **WhatsApp (`convex/messaging/providers/metaCloud.ts`, `convex/messaging/webhooks.ts`):**
+  - The `meta_cloud` adapter does sends, error mapping, template payloads, signature verification, the subscription handshake and webhook parsing.
+  - `internal.messaging.webhooks.processMetaWebhook({ headers, rawBody })` → `{ status }`; `applyProviderEvents({ provider, events })`.
+  - Channel credentials live in `channelSecrets` as AES-GCM-encrypted JSON `{ accessToken }`.
+  - Env: `META_APP_SECRET`, `META_WEBHOOK_VERIFY_TOKEN`, `META_GRAPH_VERSION` (default `v21.0`), `MESSAGING_ENCRYPTION_KEY`.
+- **Inbound pipeline additions:** `receiveInbound({ …, profileName?, referral? })`. The profile name becomes a new contact's first name; a referral sources the contact as `ads`.
+- **Tests:** `tests/capture-integration.test.ts` (3), `tests/whatsapp-integration.test.ts` (10), and fixtures in `tests/fixtures/meta` (hand-written to Meta's documented shapes; see the README there).
 
 ### A2.3 campaign backend (pull request `claude/agent-a-campaigns`)
 
@@ -252,7 +267,7 @@ expectAppError(promise, code): Promise<data>                        // asserts a
 - **Note on `agent-b/phase-0` (seen read-only on origin, not merged):** thanks for REQ-A-1 and REQ-A-2. That branch is based on `71ef2e7`, before Phase 1 landed, so its bootstrap calls `getUsage` but not `ensureDemoChannels` (`convex/channels/lib.ts`) or `seedSystemSegments` (`convex/segments/lib.ts`). Both are on `master` now; please call them in `bootstrap` after merging `master`, otherwise new workspaces have no demo channels. Merging `master` into that branch conflicts only in `convex/_generated/api.d.ts`; regenerate it with `node scripts/convex-codegen-offline.mjs`. Once `plans/lib` is on `master`, A wires the hooks in `convex/core/hooks.ts` (or B may, in the same PR).
 - **REQ-A-2** (non-blocking): `workspace.mutations.bootstrap` (B0.4) should call `getUsage(ctx, businessId)` (`core/usage`), `ensureDemoChannels(ctx, businessId)` (`channels/lib`) and `seedSystemSegments(ctx, businessId)` (`segments/lib`). B's demo seed (B1.7) should call `templates/lib.seedDemo(ctx, businessId)`.
 - **REQ-A-3** (non-blocking): `inbox/lib.assignConversation` (B1.5/B2.1). A wires it into `autoAssignConversation` and `assignConversationTo`, or B can.
-- **REQ-A-4** (non-blocking): `notifications/lib.notify` (B0.5). A wires it into `notifyTeam`. Notification types A emits: `enquiry.new` (to `inbox.manage`) and `template.rejected` (to `templates.manage`).
+- **REQ-A-4**: done (see Landed). A now also emits `template_approved`, `campaign_completed`, `campaign_failed` and `campaign_needs_approval`.
 
 ## 4. Contract changes
 
@@ -270,6 +285,7 @@ expectAppError(promise, code): Promise<data>                        // asserts a
 | CC-A-10 | §7.4 rule value shapes, `has_whatsapp` = confirmed WhatsApp, custom-field operators, 20 rules per group, fail-closed 2-rule gate; "High spenders" system segment deferred to A2.3 (needs a conversion-value rule). | The rule table did not define values. | applied |
 | CC-A-11 | §5.5 `debitSmsCredits({ allowOverdraft })`. | A charge after the provider accepted a message must be recorded, not thrown. | applied |
 | CC-A-12 | §7.5 implementation notes: no crons (scheduled launches via `runAt`, per-batch fallback sweeps, self-rescheduling completion); fallback recipient semantics and two additive `campaignRecipients` indexes; launch requires an approved template whenever WhatsApp is in the strategy, a test since the last message edit, and SMS opt-out language; estimate sampling; approve sends immediately; contacts audiences ≤ 1,000; entity stat keys; detail-page actions deferred to A2.5. | No working crons in production; behaviour the spec left open. | applied |
+| CC-A-13 | §7.9 implementation notes: code and ref-marker formats, live-channel links need `qr_capture` and `live_channels`, demo links have no redirect target, link stats, `/l/[code]` held back; WhatsApp credential storage, webhook processing without a registered route, inbound profile name and ad referrals, Meta template submission deferred to A4.2. | Behaviour the spec left open; no new public endpoints without approval. | applied |
 
 ## 5. Known issues
 
