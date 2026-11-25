@@ -1,4 +1,5 @@
-import { Placeholder } from "@/components/dashboard/shell/placeholder"
+import { AnalyticsOverview } from "@/components/dashboard/analytics/overview"
+
 export default function Page() {
-  return <Placeholder title="Analytics" />
+  return <AnalyticsOverview />
 }
