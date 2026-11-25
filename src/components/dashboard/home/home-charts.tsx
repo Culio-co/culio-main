@@ -68,10 +68,10 @@ export function HomeCharts({ data, scope }: { data: Data; scope: Scope }) {
       <div className="grid min-w-0 gap-3 md:grid-cols-2 [&>section]:min-w-0 [&>section]:content-start">
         <ChartCard title="Replies over time" insight={<Hint text="See how the number of replies changes over the selected period. Review busy days to see which conversations need a response." action={inbox} />}>
           {data.replies.some(point => point.count > 0) ? (
-            <ChartContainer className="aspect-auto h-56 w-full min-w-0" config={line} aria-label="Replies by day">
+            <ChartContainer className="aspect-auto h-44 w-full min-w-0 md:h-56" config={line} aria-label="Replies by day">
               <LineChart data={data.replies} accessibilityLayer margin={{ top: 10, right: 15, left: 0, bottom: 5 }}>
                 <CartesianGrid vertical={false} />
-                <XAxis dataKey="day" tickFormatter={formatDay} minTickGap={24} tickLine={false} axisLine={false} />
+                <XAxis dataKey="day" tickFormatter={formatDay} minTickGap={32} tickLine={false} axisLine={false} />
                 <YAxis width={33} allowDecimals={false} tickLine={false} axisLine={false} />
                 <ChartTooltip content={<ChartTooltipContent labelFormatter={value => formatDay(String(value))} />} />
                 <Line type="linear" dataKey="count" name="count" stroke="var(--color-count)" strokeWidth={2} dot={data.replies.length <= 7} isAnimationActive={false} />
@@ -89,14 +89,14 @@ export function HomeCharts({ data, scope }: { data: Data; scope: Scope }) {
         </ChartCard>
         <ChartCard title="Channel performance" insight={<Hint text="Delivery and reply rates compare the totals in this period with messages sent. Use the channel filter to see each channel on its own." action={campaigns} />}>
           {!data.channels.some(row => row.sent > 0 || row.delivered > 0 || row.replies > 0) ? <NoData>No message activity in this selection.</NoData>
-            : <table className="w-full text-left text-sm">
-              <thead className="text-xs text-muted-foreground"><tr><th scope="col" className="pb-2">Channel</th><th scope="col" className="pb-2 text-right">Sent</th><th scope="col" className="pb-2 text-right">Delivered</th><th scope="col" className="pb-2 text-right">Reply rate</th></tr></thead>
-              <tbody className="divide-y border-t">{data.channels.map(row => (
-                <tr key={row.channel}>
-                  <th scope="row" className="py-2 font-medium">{row.channel === "sms" ? "SMS" : "WhatsApp"}</th>
-                  <td className="text-right tabular-nums">{row.sent.toLocaleString()}</td>
-                  <td className="text-right tabular-nums">{percentage(row.delivered, row.sent)}</td>
-                  <td className="text-right tabular-nums">{percentage(row.replies, row.sent)}</td>
+            : <table role="table" data-responsive-table className="w-full text-left text-sm">
+              <thead role="rowgroup" className="text-xs text-muted-foreground"><tr role="row"><th role="columnheader" scope="col" className="pb-2">Channel</th><th role="columnheader" scope="col" className="pb-2 text-right">Sent</th><th role="columnheader" scope="col" className="pb-2 text-right">Delivered</th><th role="columnheader" scope="col" className="pb-2 text-right">Reply rate</th></tr></thead>
+              <tbody role="rowgroup" className="md:divide-y md:border-t">{data.channels.map(row => (
+                <tr key={row.channel} role="row">
+                  <th role="rowheader" data-card-title scope="row" className="py-2 font-medium">{row.channel === "sms" ? "SMS" : "WhatsApp"}</th>
+                  <td role="cell" data-label="Sent" className="text-right tabular-nums">{row.sent.toLocaleString()}</td>
+                  <td role="cell" data-label="Delivered" className="text-right tabular-nums">{percentage(row.delivered, row.sent)}</td>
+                  <td role="cell" data-label="Reply rate" className="text-right tabular-nums">{percentage(row.replies, row.sent)}</td>
                 </tr>
               ))}</tbody>
             </table>}

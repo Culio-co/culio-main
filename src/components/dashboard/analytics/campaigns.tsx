@@ -120,6 +120,10 @@ export function CampaignPerformance() {
     } finally { setExporting(false) }
   }
 
+  function sortBy(index: number) {
+    setSort({ column: index, ascending: sort.column === index ? !sort.ascending : index === 0 })
+  }
+
   return <div className="space-y-4">
     <PageHeader title="Campaign performance" />
     {scope.channel && <p className="text-sm text-muted-foreground">Older activity can appear in the all-channels report if a campaign channel breakdown was unavailable at the time.</p>}
@@ -132,21 +136,31 @@ export function CampaignPerformance() {
       </div>
       {report.status === "LoadingFirstPage" ? <p role="status" className="text-sm">Loading campaigns…</p>
         : !sorted.length ? <p className="text-sm text-muted-foreground">{more ? "No matching campaigns on this page." : "No matching campaign activity in this range."}</p>
-        : <div className="overflow-x-auto">
-          <table className="w-full whitespace-nowrap text-left text-sm">
-            <thead><tr className="border-b">{columns.map((column, index) => <th key={column.label} scope="col"
+        : <div className="min-w-0 overflow-x-auto">
+          <div className="mb-3 flex flex-wrap items-center gap-2 text-sm md:hidden">
+            <label className="flex min-w-0 items-center gap-2">Sort by
+              <select className="h-9 min-w-0 rounded border bg-background px-2" value={sort.column}
+                onChange={event => sortBy(Number(event.target.value))}>
+                {columns.map((column, index) => <option key={column.label} value={index}>{column.label}</option>)}
+              </select>
+            </label>
+            <Button size="sm" variant="outline" onClick={() => sortBy(sort.column)}>{sort.ascending ? "Ascending" : "Descending"}</Button>
+          </div>
+          <table role="table" data-responsive-table className="w-full whitespace-nowrap text-left text-sm">
+            <thead role="rowgroup"><tr role="row" className="border-b">{columns.map((column, index) => <th key={column.label} role="columnheader" scope="col"
               aria-sort={sort.column === index ? sort.ascending ? "ascending" : "descending" : undefined}>
-              <button type="button" className="px-3 py-2 text-left font-medium hover:underline"
-                onClick={() => setSort({ column: index, ascending: sort.column === index ? !sort.ascending : index === 0 })}>
+              <span className="md:hidden">{column.label}</span>
+              <button type="button" className="hidden px-3 py-2 text-left font-medium hover:underline md:inline-flex"
+                onClick={() => sortBy(index)}>
                 {column.label}{sort.column === index && <span aria-hidden> {sort.ascending ? "↑" : "↓"}</span>}
               </button>
             </th>)}</tr></thead>
-            <tbody>{sorted.map(row => <tr key={row.id} className="border-b last:border-0">
-              <th scope="row" className="p-3 font-medium">{can("campaigns.manage")
+            <tbody role="rowgroup">{sorted.map(row => <tr key={row.id} role="row" className="border-b last:border-0">
+              <th role="rowheader" data-card-title scope="row" className="p-3 font-medium">{can("campaigns.manage")
                 ? <Link className="underline-offset-4 hover:underline" href={`/dashboard/campaigns/${row.id}`}>{row.name}</Link> : row.name}</th>
               {columns.slice(1).map(column => {
                 const value = column.value(row)
-                return <td className="p-3 tabular-nums" key={column.label}>{typeof value === "number" ? (column.format ?? number)(value) : value ?? "—"}</td>
+                return <td role="cell" data-label={column.label} className="p-3 tabular-nums" key={column.label}>{typeof value === "number" ? (column.format ?? number)(value) : value ?? "—"}</td>
               })}
             </tr>)}</tbody>
           </table>

@@ -2,7 +2,8 @@
 
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { useEffect, useRef, useState, useSyncExternalStore } from "react"
+import { useEffect, useRef, useState } from "react"
+import { IconArrowLeft } from "@tabler/icons-react"
 import { useMutation } from "convex/react"
 import { useVirtualizer } from "@tanstack/react-virtual"
 import { api } from "../../../../convex/_generated/api"
@@ -12,7 +13,8 @@ import { ChannelGlyph } from "@/components/dashboard/messaging/channel-icon"
 import { MessageBubble } from "@/components/dashboard/messaging/message-bubble"
 import { Button } from "@/components/ui/button"
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable"
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
+import { useMediaQuery } from "@/components/dashboard/kit/use-media-query"
 import { deepLinks } from "@/lib/dashboard/deep-links"
 import { Composer, type ContactPanel } from "./composer"
 import { ConversationList, inboxUrl } from "./conversation-list"
@@ -21,19 +23,7 @@ import { ContextTools, OpenTasks, ThreadActions, WorkflowDialog, type WorkflowAc
 import type { InboxMember } from "./follow-up-dialog"
 
 const tablet = "(min-width: 768px)"
-const desktop = "(min-width: 1280px)"
-
-function useMedia(query: string) {
-  return useSyncExternalStore(
-    notify => {
-      const media = window.matchMedia(query)
-      media.addEventListener("change", notify)
-      return () => media.removeEventListener("change", notify)
-    },
-    () => window.matchMedia(query).matches,
-    () => false,
-  )
-}
+const desktop = "(min-width: 1024px)"
 
 export function Inbox({ conversationId }: { conversationId?: Id<"conversations"> }) {
   const { businessId, can } = useWorkspace()
@@ -44,22 +34,27 @@ export function Inbox({ conversationId }: { conversationId?: Id<"conversations">
 function WorkspaceInbox({ conversationId }: { conversationId?: Id<"conversations"> }) {
   const params = useSearchParams()
   const contactId = params.get("contactId") as Id<"contacts"> | null
-  const hasRoom = useMedia(tablet)
+  const showListPane = useMediaQuery(tablet)
+  const showContextPane = useMediaQuery(desktop)
   const list = <ConversationList selected={conversationId} />
-  const main = conversationId ? <Thread key={conversationId} conversationId={conversationId} /> : (
+  const mainMinSize = showContextPane && conversationId ? "512px" : showListPane ? "280px" : "0%"
+  const main = conversationId ? <Thread key={conversationId} conversationId={conversationId}
+    tabletOrLarger={showListPane} desktopContext={showContextPane} /> : (
     <section className="grid h-full flex-1 place-content-center p-6 text-center">
       {contactId ? <StartConversation key={contactId} contactId={contactId} /> : <p className="text-sm text-muted-foreground">Choose a conversation to see its messages.</p>}
     </section>
   )
   return (
-    <div className="h-[max(30rem,calc(100dvh-10rem))] min-w-0 overflow-hidden border-b bg-background">
-      {hasRoom ? (
-        <ResizablePanelGroup orientation="horizontal">
-          <ResizablePanel id="conversation-list" defaultSize="320px" minSize="225px" maxSize="480px" groupResizeBehavior="preserve-pixel-size">{list}</ResizablePanel>
-          <ResizableHandle />
-          <ResizablePanel id="conversation-main" minSize="300px">{main}</ResizablePanel>
-        </ResizablePanelGroup>
-      ) : conversationId || contactId ? main : list}
+    <div className="min-h-0 min-w-0 flex-1 overflow-hidden border-b bg-background">
+      <ResizablePanelGroup orientation="horizontal">
+        {showListPane && (
+          <ResizablePanel id="conversation-list" defaultSize="30%" minSize="215px" maxSize="480px">{list}</ResizablePanel>
+        )}
+        {showListPane && <ResizableHandle />}
+        <ResizablePanel id="conversation-main" minSize={mainMinSize}>
+          {showListPane || conversationId || contactId ? main : list}
+        </ResizablePanel>
+      </ResizablePanelGroup>
     </div>
   )
 }
@@ -84,14 +79,18 @@ function StartConversation({ contactId }: { contactId: Id<"contacts"> }) {
         }
       }}>{busy ? "Opening…" : "Start conversation"}</Button>
       <Link className="block text-sm underline" href={deepLinks.contact(contactId)}>Back to contact</Link>
+      <Link className="block text-sm underline md:hidden" href={inboxUrl("/dashboard/inbox", new URLSearchParams(params))}>Back to Inbox</Link>
     </div>
   )
 }
 
-function Thread({ conversationId }: { conversationId: Id<"conversations"> }) {
+function Thread({ conversationId, tabletOrLarger, desktopContext }: {
+  conversationId: Id<"conversations">
+  tabletOrLarger: boolean
+  desktopContext: boolean
+}) {
   const { businessId, business } = useWorkspace()
   const params = useSearchParams()
-  const desktopContext = useMedia(desktop)
   const [contextOpen, setContextOpen] = useState(true)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [action, setAction] = useState<WorkflowAction>()
@@ -156,21 +155,27 @@ function Thread({ conversationId }: { conversationId: Id<"conversations"> }) {
   const date = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: business.timezone })
   const thread = (
     <section aria-label="Conversation" className="flex h-full min-w-0 flex-col">
-      <header className="flex flex-wrap items-center gap-2 border-b px-3 py-2.5">
-        <Link href={inboxUrl("/dashboard/inbox", new URLSearchParams(params))} className="text-sm underline md:hidden">Inbox</Link>
-        <div className="min-w-0 flex-1 basis-[calc(100%-3rem)] sm:basis-auto">
+      <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b px-3 py-1.5 md:py-2.5">
+        <Link href={inboxUrl("/dashboard/inbox", new URLSearchParams(params))} aria-label="Back to Inbox"
+          className="grid size-10 shrink-0 place-items-center rounded-md hover:bg-muted md:hidden">
+          <IconArrowLeft size={19} aria-hidden />
+        </Link>
+        <div className="min-w-0 flex-1 basis-[calc(100%-3rem)] md:basis-full xl:basis-auto">
           <h2 className="truncate font-semibold">{name ?? "Conversation"}{contact?.isSample && <span className="ml-2 text-xs font-normal text-muted-foreground">(Sample)</span>}</h2>
           {panel && <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <ChannelGlyph channel={panel.conversation.lastChannel} />
             {name !== panel.contact.phone && <span>{panel.contact.phone}</span>}<StatusBadge status={panel.conversation.status} />
           </div>}
         </div>
-        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+        <div className="flex flex-wrap items-center gap-2">
           <SimulateMessage channels={channels} conversationId={conversationId} defaultChannel={panel?.conversation.lastChannel} sampleContact={contact?.isSample} />
-          {panel && <Button variant="outline" size="sm" aria-expanded={desktopContext ? contextOpen : sheetOpen}
-            onClick={() => desktopContext ? setContextOpen(value => !value) : setSheetOpen(true)}>
-            {desktopContext && contextOpen ? "Hide details" : "Contact details"}
-          </Button>}
+          {panel && (desktopContext ? (
+            <Button variant="outline" size="sm" aria-expanded={contextOpen} onClick={() => setContextOpen(value => !value)}>
+              {contextOpen ? "Hide details" : "Contact details"}
+            </Button>
+          ) : (
+            <SheetTrigger render={<Button variant="outline" size="sm" />}>Contact details</SheetTrigger>
+          ))}
         </div>
         {panel && <ThreadActions panel={panel} members={members} onOpen={setAction} />}
       </header>
@@ -179,7 +184,7 @@ function Thread({ conversationId }: { conversationId: Id<"conversations"> }) {
           <Button variant="ghost" size="xs" disabled={status === "LoadingMore"} onClick={() => loadMore(40)}>Load older messages</Button>
         </div>
       )}
-      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto bg-muted/25 px-4 [overflow-anchor:none]" aria-label="Messages">
+      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-muted/25 px-3 [overflow-anchor:none] [overflow-wrap:anywhere] md:px-4" aria-label="Messages">
         {status === "LoadingFirstPage" && <p className="py-4 text-sm" role="status">Loading messages…</p>}
         {status === "Exhausted" && !results.length && <p className="py-4 text-sm text-muted-foreground">No messages yet.</p>}
         <div className="relative" style={{ height: virtual.getTotalSize() }}>
@@ -210,35 +215,32 @@ function Thread({ conversationId }: { conversationId: Id<"conversations"> }) {
           })}
         </div>
       </div>
-      {panel && <div className="max-h-[48%] shrink-0 overflow-y-auto"><Composer panel={panel} members={members} /></div>}
+      {panel && <div className="max-h-[55%] shrink-0 overflow-y-auto overscroll-contain md:max-h-[48%]"><Composer panel={panel} members={members} /></div>}
     </section>
   )
   return (
-    <>
-      {desktopContext ? (
-        <ResizablePanelGroup orientation="horizontal">
-          <ResizablePanel id="thread" minSize="320px">{thread}</ResizablePanel>
-          {panel && contextOpen && <ResizableHandle />}
-          {panel && contextOpen && (
-            <ResizablePanel id="contact-context" defaultSize="340px" minSize="230px" maxSize="460px" groupResizeBehavior="preserve-pixel-size">
-              <aside aria-label="Contact context" className="h-full overflow-y-auto p-4">
-                <h2 className="mb-3 font-semibold">Contact details</h2>
-                <ContextDetails panel={panel} members={members} onOpen={value => { setSheetOpen(false); setAction(value) }} />
-              </aside>
-            </ResizablePanel>
-          )}
-        </ResizablePanelGroup>
-      ) : thread}
+    <Sheet open={!desktopContext && sheetOpen} onOpenChange={setSheetOpen}>
+      <ResizablePanelGroup orientation="horizontal">
+        <ResizablePanel id="thread" minSize={desktopContext ? "280px" : "0%"}>{thread}</ResizablePanel>
+        {panel && desktopContext && contextOpen && <ResizableHandle />}
+        {panel && desktopContext && contextOpen && (
+          <ResizablePanel id="contact-context" defaultSize="44%" minSize="230px" maxSize="460px">
+            <aside aria-label="Contact context" className="h-full overflow-y-auto overscroll-contain p-4 [overflow-wrap:anywhere]">
+              <h2 className="mb-3 font-semibold">Contact details</h2>
+              <ContextDetails panel={panel} members={members} onOpen={setAction} />
+            </aside>
+          </ResizablePanel>
+        )}
+      </ResizablePanelGroup>
       {panel && !desktopContext && (
-        <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-          <SheetContent className="overflow-y-auto p-4">
-            <SheetTitle className="pr-10">Contact details</SheetTitle>
-            <ContextDetails panel={panel} members={members} onOpen={value => { setSheetOpen(false); setAction(value) }} />
-          </SheetContent>
-        </Sheet>
+        <SheetContent side={tabletOrLarger ? "bottom" : "right"}
+          className="max-h-dvh overflow-y-auto overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))] [overflow-wrap:anywhere] data-[side=bottom]:max-h-[80dvh] data-[side=bottom]:px-[max(1rem,calc((100vw-40rem)/2))] data-[side=right]:w-[min(90%,24rem)]">
+          <SheetTitle className="pr-10">Contact details</SheetTitle>
+          <ContextDetails panel={panel} members={members} onOpen={value => { setSheetOpen(false); setAction(value) }} />
+        </SheetContent>
       )}
       {panel && action && <WorkflowDialog key={action} panel={panel} members={members} action={action} onClose={() => setAction(undefined)} />}
-    </>
+    </Sheet>
   )
 }
 

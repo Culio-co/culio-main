@@ -7,6 +7,7 @@ import { useEffect, useState, type ReactNode } from "react"
 import { useConvexAuth, useQuery, useMutation, useConvexConnectionState } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
 import { IconSearch, IconPlus, IconDots, IconHelp, IconLock, IconMenu2 } from "@tabler/icons-react"
+import { cn } from "@/lib/utils"
 import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
 import { navigation, createActions, isActive } from "@/lib/dashboard/nav"
@@ -16,7 +17,7 @@ import { SystemBanner } from "../kit/presentation"
 import { BillingNotices } from "../billing/notices"
 import { Sidebar, SidebarProvider, SidebarContent } from "@/components/ui/sidebar"
 import { Button } from "@/components/ui/button"
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import {
   Command,
   CommandInput,
@@ -114,6 +115,7 @@ function Shell({
   const items = navigation.filter((item) => !item.permission || can(item.permission))
   const section = navigation.find((item) => isActive(path, item.href))
   const allowed = !section?.permission || can(section.permission)
+  const inboxPage = allowed && isActive(path, "/dashboard/inbox")
   const actions = createActions.filter((action) => !action.permission || can(action.permission))
   const navLink = (item: (typeof items)[number], compact = false) => (
     <Link
@@ -160,12 +162,15 @@ function Shell({
       </SystemBanner>,
     )
   return (
-    <div className="min-h-dvh select-text bg-background text-foreground">
+    <div data-dashboard-shell className="min-h-dvh select-text bg-background text-foreground">
       <a className="sr-only focus:not-sr-only" href="#workspace-main">
         Skip to content
       </a>
       <SidebarProvider
-        className={wide ? "[--sidebar-width:14rem]!" : "[--sidebar-width:3.75rem]! lg:[--sidebar-width:14rem]!"}
+        className={cn(
+          wide ? "[--sidebar-width:14rem]!" : "[--sidebar-width:3.75rem]! lg:[--sidebar-width:14rem]!",
+          inboxPage && "h-dvh",
+        )}
       >
         <Sidebar>
           <SidebarContent className="p-2">
@@ -175,11 +180,15 @@ function Shell({
             <nav aria-label="Workspace">{items.map((i) => navLink(i, true))}</nav>
           </SidebarContent>
         </Sidebar>
-        <div className="min-w-0 flex-1 pb-20 md:pb-0">
-          <header className="flex min-h-14 flex-wrap items-center gap-1 border-b px-2 sm:gap-3 sm:px-5">
+        <div className={cn(
+          "min-w-0 flex-1 pb-[calc(var(--dashboard-nav-height)+1px+env(safe-area-inset-bottom))] md:pb-0",
+          inboxPage && "flex flex-col overflow-y-auto [&>*]:shrink-0",
+        )}>
+          <header className="flex min-h-14 items-center gap-1 border-b px-2 sm:gap-3 sm:px-5">
             <button
               aria-label="Toggle sidebar labels"
-              className="hidden md:block lg:hidden"
+              aria-expanded={wide}
+              className="hidden size-10 shrink-0 place-items-center rounded-md hover:bg-muted md:grid lg:hidden"
               onClick={() => setWide(!wide)}
             >
               <IconMenu2 />
@@ -188,7 +197,7 @@ function Shell({
               <span className="sr-only">Active business</span>
               <select
                 value={businessId}
-                className="max-w-full truncate bg-background font-medium"
+                className="min-h-11 max-w-full truncate bg-background font-medium"
                 onChange={(e) => {
                   const id = e.target.value
                   if (id === "new") {
@@ -217,14 +226,14 @@ function Shell({
             <button
               aria-label="Search workspace"
               title="Search (Ctrl or ⌘ K)"
-              className="p-2"
+              className="grid size-10 shrink-0 place-items-center rounded-md hover:bg-muted md:size-9"
               onClick={() => setSearch(true)}
             >
               <IconSearch size={19} />
             </button>
             {!!actions.length && (
               <Popover>
-                <PopoverTrigger render={<Button variant="bevel" aria-label="Create" />}>
+                <PopoverTrigger render={<Button variant="bevel" className="min-h-10 shrink-0 md:min-h-0" aria-label="Create" />}>
                   <IconPlus size={16} />
                   <span className="hidden sm:inline">Create</span>
                 </PopoverTrigger>
@@ -250,7 +259,7 @@ function Shell({
             )}
             <NotificationBell />
             <Popover>
-              <PopoverTrigger aria-label="Help">
+              <PopoverTrigger aria-label="Help" className="grid size-10 shrink-0 place-items-center rounded-md hover:bg-muted md:size-9">
                 <IconHelp size={19} />
               </PopoverTrigger>
               <PopoverContent>
@@ -264,7 +273,7 @@ function Shell({
             <Popover>
               <PopoverTrigger
                 aria-label="User menu"
-                className="grid size-8 place-items-center rounded-full bg-muted"
+                className="grid size-10 shrink-0 place-items-center rounded-full bg-muted md:size-8"
               >
                 {member.name.charAt(0).toUpperCase()}
               </PopoverTrigger>
@@ -301,36 +310,39 @@ function Shell({
             <Link href="/dashboard/templates" className="underline underline-offset-4">View templates</Link>
           </SystemBanner>}
           <Toaster />
-          <div id="workspace-main" tabIndex={-1}>
+          <main id="workspace-main" tabIndex={-1} className={inboxPage ? "flex min-h-80 flex-1 flex-col" : undefined}>
             {allowed ? children : <p className="p-6">Your role does not have access to {section?.label}.</p>}
-          </div>
+          </main>
         </div>
       </SidebarProvider>
-      <nav
-        aria-label="Mobile workspace"
-        className="fixed inset-x-0 bottom-0 z-10 flex items-center justify-around border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
-      >
-        {main.map((i) => (
-          <Link
-            key={i.href}
-            href={i.href}
-            aria-current={isActive(path, i.href) ? "page" : undefined}
-            className="grid justify-items-center gap-1 p-2 text-xs aria-[current=page]:text-primary"
-          >
-            <span className="relative">
-              <i.icon size={19} aria-hidden />
-              {i.href === "/dashboard/inbox" && <span className="absolute -top-2 -right-3">{inboxBadge}</span>}
-            </span>
-            {i.label}
-          </Link>
-        ))}
-        <button className="grid justify-items-center p-2 text-xs" onClick={() => setMore(true)}>
-          <IconDots size={19} />
-          More
-        </button>
-      </nav>
       <Sheet open={more} onOpenChange={setMore}>
-        <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto p-4">
+        <nav
+          aria-label="Mobile workspace"
+          className="fixed inset-x-0 bottom-0 z-20 flex items-stretch border-t bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
+        >
+          {main.map((i) => (
+            <Link
+              key={i.href}
+              href={i.href}
+              aria-current={isActive(path, i.href) ? "page" : undefined}
+              aria-label={i.href === "/dashboard/inbox" ? inboxLabel : undefined}
+              className="flex min-h-(--dashboard-nav-height) min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 py-2 text-xs aria-[current=page]:font-semibold aria-[current=page]:text-primary"
+            >
+              <span className="relative">
+                <i.icon size={19} aria-hidden />
+                {i.href === "/dashboard/inbox" && <span className="absolute -top-2 -right-3">{inboxBadge}</span>}
+              </span>
+              {i.label}
+            </Link>
+          ))}
+          <SheetTrigger
+            className="flex min-h-(--dashboard-nav-height) min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 py-2 text-xs"
+          >
+            <IconDots size={19} aria-hidden />
+            More
+          </SheetTrigger>
+        </nav>
+        <SheetContent side="bottom" className="max-h-[85dvh] overflow-y-auto overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <SheetTitle>More sections</SheetTitle>
           {items.filter((i) => !main.includes(i)).map((i) => navLink(i))}
         </SheetContent>

@@ -86,31 +86,33 @@ export function NotificationSettings() {
           )}
         </section>
 
-        <div className="overflow-x-auto rounded-md border">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50">
-              <tr>
-                <th scope="col" className="px-3 py-2 text-left font-medium">Activity</th>
-                {channels.map(([channel, label]) => <th key={channel} scope="col" className="px-2 py-2 font-medium">{label}</th>)}
+        <div className="min-w-0 overflow-x-auto md:rounded-md md:border">
+          <table role="table" data-responsive-table className="w-full text-sm">
+            <thead role="rowgroup" className="bg-muted/50">
+              <tr role="row">
+                <th role="columnheader" scope="col" className="px-3 py-2 text-left font-medium">Activity</th>
+                {channels.map(([channel, label]) => <th key={channel} role="columnheader" scope="col" className="px-2 py-2 font-medium">{label}</th>)}
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <tbody role="rowgroup" className="md:divide-y">
               {data.choices.map(choice => (
-                <tr key={choice.kind}>
-                  <th scope="row" className="px-3 py-2 text-left font-normal">{notificationLabels[choice.kind]}</th>
+                <tr key={choice.kind} role="row">
+                  <th role="rowheader" data-card-title scope="row" className="px-3 py-2 text-left font-normal">{notificationLabels[choice.kind]}</th>
                   {channels.map(([channel, label]) => (
-                    <td key={channel} className="px-2 py-2 text-center">
-                      <input
-                        type="checkbox"
-                        className="size-4 accent-primary"
-                        aria-label={`${notificationLabels[choice.kind]}, ${label}`}
-                        checked={choice[channel]}
-                        disabled={channel === "whatsapp" && !data.whatsapp}
-                        onChange={event => {
-                          const enabled = event.target.checked
-                          void run(() => set({ businessId, kind: choice.kind, channel, enabled }))
-                        }}
-                      />
+                    <td key={channel} role="cell" data-label={label} className="px-2 py-2 text-center">
+                      <label className="inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center md:min-h-0 md:min-w-0">
+                        <input
+                          type="checkbox"
+                          className="size-4 accent-primary"
+                          aria-label={`${notificationLabels[choice.kind]}, ${label}`}
+                          checked={choice[channel]}
+                          disabled={channel === "whatsapp" && !data.whatsapp}
+                          onChange={event => {
+                            const enabled = event.target.checked
+                            void run(() => set({ businessId, kind: choice.kind, channel, enabled }))
+                          }}
+                        />
+                      </label>
                     </td>
                   ))}
                 </tr>

@@ -2,7 +2,12 @@
 
 ## Status
 
-Current: B3.5 Settings II on `agent-b/b3-5-settings`. B3.4 merged in PR #29. Next: B4.1 responsive dashboard pass.
+Current: B4.1 responsive dashboard pass on `agent-b/b4-1-responsive`. B3.5 merged in PR #30. Next: B4.2 global search and keyboard shortcuts.
+
+## B4.1 for review
+
+- Phone layouts use bottom navigation, full-screen dialogs and card layouts for wide dashboard tables. The Inbox uses the list → conversation → contact drawer flow, and Analytics displays one series with comparison values available under Daily values.
+- Tablet layouts use an expandable sidebar rail, two Inbox panes and a bottom sheet for contact details. At 1024 px and wider the Inbox adds the resizable desktop context pane. Changing the viewport keeps the active reply draft.
 
 ## B3.5 for review
 

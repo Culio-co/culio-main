@@ -20,9 +20,9 @@ export function NotificationBell() {
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger aria-label={`Notifications, ${count} unread`} className="flex items-center gap-1 rounded p-2">
+      <PopoverTrigger aria-label={`Notifications, ${count} unread`} className="relative grid size-10 shrink-0 place-items-center rounded-md hover:bg-muted md:size-9">
         <IconBell size={19} aria-hidden />
-        {!!data?.unread && <span>{count}</span>}
+        {!!data?.unread && <span aria-hidden className="absolute top-0 right-0 rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">{count}</span>}
       </PopoverTrigger>
       <PopoverContent align="end" className="max-h-[70dvh] w-[min(24rem,calc(100vw-2rem))] overflow-y-auto text-sm">
         <div className="flex items-center justify-between gap-2">

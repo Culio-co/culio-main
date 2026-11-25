@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 
 export function PageBody({ children }: { children: ReactNode }) {
-  return <div className="mx-auto grid w-full max-w-7xl content-start gap-6 p-4 md:p-8">{children}</div>
+  return <div className="mx-auto grid w-full min-w-0 max-w-7xl grid-cols-[minmax(0,1fr)] content-start gap-5 p-4 md:gap-6 md:p-6 lg:p-8">{children}</div>
 }
 
 export function PageHeader({
@@ -24,8 +24,8 @@ export function PageHeader({
     <header>
       {breadcrumb}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
+        <div className="min-w-0 [overflow-wrap:anywhere]">
+          <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{title}</h1>
           {description && <p className="mt-2 text-muted-foreground">{description}</p>}
         </div>
         {actions}
@@ -42,7 +42,7 @@ export function PageTabs({ tabs, active }: { tabs: { label: string; href: string
           key={tab.href}
           href={tab.href}
           aria-current={active === tab.href ? "page" : undefined}
-          className="py-2 aria-[current=page]:border-b-2 aria-[current=page]:border-primary"
+          className="shrink-0 py-2 aria-[current=page]:border-b-2 aria-[current=page]:border-primary"
         >
           {tab.label}
         </Link>
@@ -84,9 +84,9 @@ export function StatCard({
   split?: ReactNode
 }) {
   return (
-    <section className="rounded-xl border bg-card p-5">
+    <section className="min-w-0 rounded-xl border bg-card p-4 [overflow-wrap:anywhere] md:p-5">
       <h2 className="text-sm text-muted-foreground">{label}</h2>
-      <p className="my-2 text-3xl font-semibold tabular-nums">{value}</p>
+      <p className="my-2 text-2xl font-semibold tabular-nums md:text-3xl">{value}</p>
       {comparison && <p>{comparison}</p>}
       {split}
     </section>
@@ -110,7 +110,7 @@ export function ChartCard({
   insight?: ReactNode
 }) {
   return (
-    <section className="grid gap-4 rounded-xl border bg-card p-5">
+    <section className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 rounded-xl border bg-card p-4 md:p-5">
       <h2 className="font-semibold">{title}</h2>
       {children}
       {insight && <InsightHint>{insight}</InsightHint>}
