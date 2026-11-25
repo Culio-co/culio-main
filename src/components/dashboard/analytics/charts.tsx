@@ -32,7 +32,7 @@ export function Trend({ title, current, previous }: { title: string; current: Po
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <h2 className="font-semibold">{title}</h2>
       <label className="flex items-center gap-2 text-sm">Metric
-        <select className="rounded-md border bg-background px-2 py-1" value={metric} onChange={event => setMetric(event.target.value as Metric)}>
+        <select aria-label="Metric" className="rounded-md border bg-background px-2 py-1" value={metric} onChange={event => setMetric(event.target.value as Metric)}>
           {Object.entries(metrics).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>

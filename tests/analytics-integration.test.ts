@@ -2,6 +2,7 @@ import { expect, test, vi } from "vitest";
 import { api } from "../convex/_generated/api";
 import { recordEvent, type EventInput } from "../convex/core/events";
 import { addDays, dayKey, MINUTE, startOfDay } from "../convex/lib/time";
+import { receiveInbound } from "../convex/messaging/inbound";
 import { addMember, createUser, createWorkspace, expectAppError, setupConvex } from "./helpers/workspace";
 
 test("overview matches an independent recount across local midnight, channel, branch, and equal prior periods", async () => {
@@ -16,7 +17,7 @@ test("overview matches an independent recount across local midnight, channel, br
     const agent = await createUser(t, "analytics-agent@example.invalid");
     const other = await createUser(t, "analytics-outsider@example.invalid");
     const zone = "America/Los_Angeles";
-    const { businessId, branchId } = await createWorkspace(t, owner, { businessOverrides: { timezone: zone } });
+    const { businessId, branchId, smsChannelId } = await createWorkspace(t, owner, { businessOverrides: { timezone: zone } });
     await addMember(t, businessId, analyst, "analyst");
     await addMember(t, businessId, agent, "agent");
     const foreign = await createWorkspace(t, other);
@@ -64,6 +65,12 @@ test("overview matches an independent recount across local midnight, channel, br
     });
     expect(result.current.trend).toEqual([{ day, sent: 2, delivered: 1, replies: 1, conversions: 1 }]);
     expect(result.previous?.trend).toEqual([{ day: addDays(day, -1), sent: 1, delivered: 0, replies: 0, conversions: 0 }]);
+    const today = dayKey(Date.now(), zone);
+    const inboundScope = { businessId, fromDay: today, toDay: today, channel: "sms" as const };
+    const before = await analyst.as.query(query, inboundScope);
+    await t.run(ctx => receiveInbound(ctx, { channelId: smsChannelId, from: "+12025550104", body: "Can I book an appointment?" }));
+    const after = await analyst.as.query(query, inboundScope);
+    expect(after.current.totals.leads).toBe(before.current.totals.leads + 1);
   } finally { vi.unstubAllEnvs(); }
 });
 

@@ -67,17 +67,17 @@ function WorkspaceAnalytics({ children }: { children: ReactNode }) {
       {supported && <div className="space-y-2">
         <div className="flex flex-wrap items-end gap-3 text-sm">
           <label className="grid gap-1">Date range
-            <select className={control} value={period} onChange={event => { setPeriod(event.target.value); setError("") }}>
+            <select aria-label="Date range" className={control} value={period} onChange={event => { setPeriod(event.target.value); setError("") }}>
               <option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="custom">Custom dates</option>
             </select>
           </label>
           <label className="grid gap-1">Channel
-            <select className={control} value={channel ?? ""} onChange={event => setChannel((event.target.value || undefined) as Scope["channel"])}>
+            <select aria-label="Channel" className={control} value={channel ?? ""} onChange={event => setChannel((event.target.value || undefined) as Scope["channel"])}>
               <option value="">All channels</option><option value="whatsapp">WhatsApp</option><option value="sms">SMS</option>
             </select>
           </label>
           {!!options?.branches.length && <label className="grid gap-1">Branch
-            <select className={control} value={scope.branchId ?? ""} onChange={event => setBranch((event.target.value || undefined) as Scope["branchId"])}>
+            <select aria-label="Branch" className={control} value={scope.branchId ?? ""} onChange={event => setBranch((event.target.value || undefined) as Scope["branchId"])}>
               <option value="">All branches</option>
               {options.branches.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
             </select>
