@@ -90,8 +90,11 @@ export async function upsertContactByPhone(ctx: MutationCtx, args: {
 
   const defaults = args.defaults ?? {};
   validateCustomFields(defaults.customFields);
-  const usage = await ctx.db.query("businessUsage").withIndex("by_business", q => q.eq("businessId", args.businessId)).first();
-  await requireContactCapacity(ctx, business, (usage?.contactCount ?? 0) + 1);
+  const seededSample = defaults.isSample && args.source === "sample";
+  if (!seededSample) {
+    const usage = await ctx.db.query("businessUsage").withIndex("by_business", q => q.eq("businessId", args.businessId)).first();
+    await requireContactCapacity(ctx, business, (usage?.contactCount ?? 0) + 1);
+  }
 
   const now = Date.now();
   const fields = {
@@ -117,7 +120,7 @@ export async function upsertContactByPhone(ctx: MutationCtx, args: {
       ...fields, businessId: args.businessId, phone: normalized.phone, searchText, tagIds: [], optOut: {}, createdAt: now,
     });
   }
-  await adjustContactCount(ctx, args.businessId, 1);
+  if (!seededSample) await adjustContactCount(ctx, args.businessId, 1);
   const contact = (await ctx.db.get(contactId))!;
   if (contact.consent.status !== "unknown") {
     await logConsent(ctx, contact, { to: contact.consent.status, source: contact.consent.source ?? args.source, actor: args.actor });
@@ -141,6 +144,7 @@ export async function patchContact(ctx: MutationCtx, contactId: Id<"contacts">, 
     const normalized = normalizePhone(phoneInput, business.country);
     if (!normalized) fail("VALIDATION", "Enter a valid phone number, including the country code for international numbers.", { field: "phone" });
     if (normalized.phone !== contact.phone) {
+      if (contact.isSample) fail("VALIDATION", "Sample phone numbers are fixed. Add a contact to use a different phone number.", { field: "phone" });
       if (await findContactByPhone(ctx, contact.businessId, normalized.phone)) {
         fail("CONFLICT", "Another contact already uses this phone number.", { field: "phone" });
       }
@@ -318,7 +322,7 @@ export async function softDeleteContact(ctx: MutationCtx, contactId: Id<"contact
     preferredService: undefined, birthday: undefined, tagIds: [], searchText: contactSearchText({ phone: contact.phone }), updatedAt: now,
   });
   await stopOpenRuns(ctx, contactId, "contact_deleted");
-  await adjustContactCount(ctx, contact.businessId, -1);
+  if (!contact.isSample || contact.source !== "sample") await adjustContactCount(ctx, contact.businessId, -1);
   await audit(ctx, {
     businessId: contact.businessId, ...auditActor(actor), action: "contact.deleted", entityType: "contact",
     entityId: contactId, summary: `Deleted contact ${maskPhone(contact.phone)}.`,

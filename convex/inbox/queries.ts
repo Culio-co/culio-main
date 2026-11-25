@@ -12,7 +12,7 @@ import { readUsage } from "../core/usage";
 import { normalizePhone } from "../lib/phone";
 import { channelType, lit } from "../schema/_shared";
 import schema from "../schema";
-import { findSendChannel } from "../channels/lib";
+import { findDemoChannel, findSendChannel } from "../channels/lib";
 import { isDemoProvider } from "../messaging/providers";
 import { requireThread } from "./lib";
 
@@ -58,6 +58,7 @@ const contactSummary = v.object({
   name: v.string(),
   phone: v.string(),
   lifecycleStage: schema.tables.contacts.validator.fields.lifecycleStage,
+  isSample: v.boolean(),
 });
 const row = v.object({
   conversation: conversationDoc,
@@ -221,6 +222,7 @@ export const list = query({
                 : contact.phone,
             phone: contact.phone,
             lifecycleStage: contact.lifecycleStage,
+            isSample: contact.isSample,
           },
           assignee: assignment
             ? { id: assignment.userId, name: assignment.name }
@@ -420,6 +422,7 @@ export const contactPanel = query({
       args.businessId,
       args.conversationId,
     );
+    const findChannel = contact.isSample ? findDemoChannel : findSendChannel;
     const [
       tags,
       notes,
@@ -457,8 +460,8 @@ export const contactPanel = query({
       conversation.activeAutomationRunId
         ? ctx.db.get(conversation.activeAutomationRunId)
         : null,
-      findSendChannel(ctx, args.businessId, "whatsapp"),
-      findSendChannel(ctx, args.businessId, "sms"),
+      findChannel(ctx, args.businessId, "whatsapp"),
+      findChannel(ctx, args.businessId, "sms"),
       readUsage(ctx, args.businessId, { period: false }),
     ]);
     return {

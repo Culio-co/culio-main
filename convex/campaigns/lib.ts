@@ -272,7 +272,7 @@ const SAMPLE_CAMPAIGNS: Array<{ name: string; goal: CampaignGoal; strategy: Camp
  * Demo seed (§7.5): two completed sample campaigns with realistic funnel stats (entity stats only;
  * B's demo seed owns statsDaily history). Marked `createdBy: "system"`; idempotent by name.
  */
-export async function seedDemo(ctx: MutationCtx, businessId: Id<"businesses">): Promise<Id<"campaigns">[]> {
+export async function seedDemo(ctx: MutationCtx, businessId: Id<"businesses">, created?: Id<"campaigns">[]): Promise<Id<"campaigns">[]> {
   const existing = await ctx.db.query("campaigns").withIndex("by_business_created", q => q.eq("businessId", businessId)).take(500);
   const ids: Id<"campaigns">[] = [];
   const now = Date.now();
@@ -292,6 +292,7 @@ export async function seedDemo(ctx: MutationCtx, businessId: Id<"businesses">): 
     });
     await bumpEntityStat(ctx, { businessId, entityType: "campaign", entityId: id, counts: sample.stats });
     ids.push(id);
+    created?.push(id);
   }
   return ids;
 }

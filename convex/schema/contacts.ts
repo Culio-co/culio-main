@@ -23,6 +23,7 @@ export const contactsTables = {
     customFields: v.record(v.string(), fieldValue),
     isSample: v.boolean(), deletedAt: v.optional(v.number()), createdAt: v.number(), updatedAt: v.number(),
   }).index("by_business_phone", ["businessId", "phone"])
+    .index("by_business_active_created", ["businessId", "deletedAt", "createdAt"])
     .index("by_business_setup", ["businessId", "isSample", "deletedAt"])
     .index("by_business_created", ["businessId", "createdAt"])
     .index("by_business_interaction", ["businessId", "lastInteractionAt"])

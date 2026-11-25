@@ -116,7 +116,7 @@ export async function contactPage(
         .order("desc")
         .paginate(opts);
     return contacts
-      .withIndex("by_business_created", (q) => q.eq("businessId", id))
+      .withIndex("by_business_active_created", (q) => q.eq("businessId", id).eq("deletedAt", undefined))
       .order("desc")
       .paginate(opts);
   }

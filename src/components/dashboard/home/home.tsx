@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { LoadSampleData, SampleWorkspace } from "./sample-data"
 import { useConvexAuth, useMutation } from "convex/react"
 import { useEffect, useState } from "react"
 import { IconCircleCheck, IconCircle } from "@tabler/icons-react"
@@ -48,29 +49,32 @@ export function Home() {
           </button>
         </SystemBanner>
       )}
-      <EmptyState
-        title="Your growth dashboard is ready"
-        body="Connect WhatsApp, import contacts, or launch a starter campaign to see results here."
-        actions={
-          <>
-            {showSetup && (
-              <Button variant="bevel" nativeButton={false} render={<a href="#setup" />}>
-                Continue setup
-              </Button>
-            )}
-            {can("contacts.edit") && (
-              <Link className="self-center underline" href={deepLinks.importContacts}>
-                Import contacts
-              </Link>
-            )}
-            {can("channels.manage") && (
-              <Link className="self-center underline" href={deepLinks.whatsapp}>
-                Connect WhatsApp
-              </Link>
-            )}
-          </>
-        }
-      />
+      {business.sampleDataLoaded ? <SampleWorkspace /> : (
+        <EmptyState
+          title="Your growth dashboard is ready"
+          body="Connect WhatsApp, import contacts, or launch a starter campaign to see results here."
+          actions={
+            <>
+              {showSetup && (
+                <Button variant="bevel" nativeButton={false} render={<a href="#setup" />}>
+                  Continue setup
+                </Button>
+              )}
+              {can("contacts.edit") && (
+                <Link className="self-center underline" href={deepLinks.importContacts}>
+                  Import contacts
+                </Link>
+              )}
+              {can("channels.manage") && (
+                <Link className="self-center underline" href={deepLinks.whatsapp}>
+                  Connect WhatsApp
+                </Link>
+              )}
+              <LoadSampleData />
+            </>
+          }
+        />
+      )}
       {showSetup && (
         <section id="setup" className="rounded-xl border bg-card p-5">
           <div className="mb-3 flex items-center justify-between">
