@@ -84,7 +84,7 @@ export async function receiveInbound(ctx: MutationCtx, input: InboundInput): Pro
   const { contactId, created } = await upsertContactByPhone(ctx, {
     businessId: business._id, phone: input.from,
     source: captureLink ? CAPTURE_SOURCE[captureLink.kind] : input.referral ? "ads" : "inbound",
-    sourceDetail: captureLink?._id ?? input.referral?.sourceId, actor: customer,
+    sourceDetail: captureLink?._id ?? input.referral?.sourceId, sourceChannel: channel.type, actor: customer,
     defaults: { lifecycleStage: "new_lead", branchId: captureLink?.branchId ?? channel.branchId, firstName: profileName },
   });
   const conversationId = await getOrCreateConversation(ctx, { businessId: business._id, contactId, channelType: channel.type });
