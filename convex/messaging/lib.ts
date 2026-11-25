@@ -9,6 +9,7 @@ import { canSendLive } from "../core/hooks";
 import { availableCredits, readUsage } from "../core/usage";
 import { fail } from "../lib/errors";
 import { isE164 } from "../lib/phone";
+import { renderMessage } from "../lib/render";
 import { RATE_CURRENCY, smsCredits, whatsappCostMinor } from "../lib/rates";
 import { smsSegments } from "../lib/sms";
 import { DAY, nextSendWindowStart } from "../lib/time";
@@ -19,6 +20,7 @@ import { isDemoProvider } from "./providers";
 // insert an outbound message for a customer or schedule a provider call.
 
 export { smsSegments } from "../lib/sms";
+export { extractVariables, renderMessage } from "../lib/render";
 
 export const SERVICE_REPLY_WINDOW_MS = 7 * DAY; // "the contact wrote to the business in the last 7 days"
 export const MAX_BODY_LENGTH = 4_096;
@@ -46,20 +48,6 @@ export const RESTRICTIVE_SETTINGS_FALLBACK: MessagingSettings = {
 export async function readMessagingSettings(ctx: QueryCtx | MutationCtx, businessId: Id<"businesses">): Promise<MessagingSettings> {
   const row = await ctx.db.query("businessSettings").withIndex("by_business", q => q.eq("businessId", businessId)).first();
   return row ?? RESTRICTIVE_SETTINGS_FALLBACK;
-}
-
-const VARIABLE = /\{\{\s*([A-Za-z0-9_.]+)\s*\}\}/g;
-
-/** `{{first_name}}` substitution; unknown variables render as "". */
-export function renderMessage(body: string, vars: Record<string, string>): string {
-  return body.replace(VARIABLE, (_, name: string) => vars[name] ?? "");
-}
-
-/** Variable names used in a body, in order of first appearance. */
-export function extractVariables(body: string): string[] {
-  const names: string[] = [];
-  for (const match of body.matchAll(VARIABLE)) if (!names.includes(match[1])) names.push(match[1]);
-  return names;
 }
 
 function formatDate(at: number, timeZone: string) {

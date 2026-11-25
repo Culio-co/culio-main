@@ -3,7 +3,7 @@ import type { MutationCtx } from "../_generated/server";
 import { CUSTOM_FIELD_KEY } from "../core/contacts";
 import { fail } from "../lib/errors";
 import { smsSegments } from "../lib/sms";
-import { extractVariables } from "../messaging/lib";
+import { extractVariables } from "../lib/render";
 import { DEFAULT_SEED, INDUSTRY_SEED, systemTemplate, type SystemTemplate } from "./system";
 
 // Spec §7.7 template rules, shared by mutations, seeding and the editor (via validateTemplate).

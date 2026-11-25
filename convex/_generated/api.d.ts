@@ -41,6 +41,7 @@ import type * as lib_phone from "../lib/phone.js";
 import type * as lib_prepaidBilling from "../lib/prepaidBilling.js";
 import type * as lib_rates from "../lib/rates.js";
 import type * as lib_regionalPricing from "../lib/regionalPricing.js";
+import type * as lib_render from "../lib/render.js";
 import type * as lib_signupAlertsEnabled from "../lib/signupAlertsEnabled.js";
 import type * as lib_sms from "../lib/sms.js";
 import type * as lib_time from "../lib/time.js";
@@ -119,6 +120,7 @@ declare const fullApi: ApiFromModules<{
   "lib/prepaidBilling": typeof lib_prepaidBilling;
   "lib/rates": typeof lib_rates;
   "lib/regionalPricing": typeof lib_regionalPricing;
+  "lib/render": typeof lib_render;
   "lib/signupAlertsEnabled": typeof lib_signupAlertsEnabled;
   "lib/sms": typeof lib_sms;
   "lib/time": typeof lib_time;
