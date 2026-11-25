@@ -2,6 +2,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { fail } from "../lib/errors";
 import { maskPhone, normalizePhone } from "../lib/phone";
+import { CUSTOM_FIELD_KEY } from "../lib/render";
 import type { ChannelType, ConsentStatus, LeadSource } from "../schema/_shared";
 import { recordEvent } from "./events";
 import { requireContactCapacity } from "./hooks";
@@ -12,7 +13,7 @@ import { adjustContactCount } from "./usage";
 // tags or deletion state. One contact per (business, E.164 phone).
 
 export const MAX_TAG_BATCH = 200;
-export const CUSTOM_FIELD_KEY = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
+export { CUSTOM_FIELD_KEY } from "../lib/render";
 
 type ContactDoc = Doc<"contacts">;
 type Editable = Pick<ContactDoc,

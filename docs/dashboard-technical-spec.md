@@ -1285,6 +1285,11 @@ Gated sections render a blurred preview with the Upgrade CTA (`FeatureGate`). Ba
   - Inbound events carry the provider account (Meta `phone_number_id`), the sender's profile name (the first name of a new contact) and Click-to-WhatsApp ad referrals (source `ads`, `sourceDetail` = ad id).
   - Submitting templates to Meta needs an action and stays with A4.2; `templates.mutations.submit` remains demo-only.
 
+**Channel management (CC-A-15).**
+- `channels.queries.list` and `overview` are readable by any member; credentials are never returned.
+- `channels.mutations.connectDemo` ("Continue with demo channel", which also reconnects a disconnected demo channel), `setDefault`, `disconnect` (emits `channel.status_changed`, audits, notifies `channels.manage` members) and `sendTest` are `[channels.manage]`. A WhatsApp test uses the first approved template.
+- `segments.queries.ruleOptions` (tags, members, branches, custom fields, sent campaigns) feeds A's pickers until Contacts (B1.1) publishes its own.
+
 **Acceptance.** Scanning a QR (opening `/l/<code>`) and sending the prefilled message creates a tagged, assigned lead with the right source; unknown codes return 404 without leaking business data; disconnecting a channel raises the disconnected banner and blocks sends with `channel_disconnected`.
 
 ### 7.10 Integrations and API — Owner A

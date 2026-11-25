@@ -1,5 +1,8 @@
 // `{{variable}}` rendering shared by the messaging engine and client previews (no server imports).
 
+/** Custom field keys (also `{{custom.<key>}}` variables): plain ASCII identifiers. */
+export const CUSTOM_FIELD_KEY = /^[A-Za-z_][A-Za-z0-9_]{0,63}$/;
+
 const VARIABLE = /\{\{\s*([A-Za-z0-9_.]+)\s*\}\}/g;
 
 /** `{{first_name}}` substitution; unknown variables render as "". */

@@ -42,7 +42,10 @@ export const get = query({
     return {
       campaign, stats: await campaignStats(ctx, campaignId),
       segment: segment ? { _id: segment._id, name: segment.name, contactCount: segment.contactCount } : null,
-      template: template ? { _id: template._id, name: template.name, status: template.status, channel: template.channel } : null,
+      template: template ? {
+        _id: template._id, name: template.name, status: template.status, channel: template.channel,
+        body: template.body, smsBody: template.smsBody, footer: template.footer, buttons: template.buttons,
+      } : null,
     };
   },
 });
