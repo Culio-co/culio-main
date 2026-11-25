@@ -6,6 +6,8 @@ Phase 0 on `agent-b/phase-0`, based on the Agent A foundation merge. The next ga
 
 ## Landed
 
+- B0.4 — `workspace.mutations.bootstrap()` returns the active business ID or `null` for an account without onboarding or a membership. `workspace.queries.current()`, `setActiveBusiness({businessId})`, and owner-only `addBusiness({businessId,name})` power the switcher. `workspace/lib` exposes `getSettings`, `listActiveMembers`, `nextSendWindow`. `plans/lib` exposes all §5.3 guards. Plan access comes from the owner's billing summary. `CULIO_DEV_PLAN` uses the existing sandbox billing guard.
+
 - B0.6 — Existing contact and social onboarding steps now persist industry, subcategory, website, social profiles and timezone. Legacy calls with just a phone number preserve any saved profile fields. The additional onboarding columns are optional.
 
 - B0.2 — Import from `@/components/dashboard/kit`. `PageHeader({title, description?, breadcrumb?, actions?})`, `PageBody`, `PageTabs({tabs, active})`, `EmptyState({title, body, icon?, actions?})`, `StatCard({label,value,comparison?,split?})`, `ChartCard({title,insight?,children})`. Badges take `status`, tags take `label`, money takes `minor,currency`, time takes epoch `at`.

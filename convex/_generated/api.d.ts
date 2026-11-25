@@ -35,6 +35,7 @@ import type * as lib_freeCheckout from "../lib/freeCheckout.js";
 import type * as lib_ids from "../lib/ids.js";
 import type * as lib_paidCheckoutTest from "../lib/paidCheckoutTest.js";
 import type * as lib_phone from "../lib/phone.js";
+import type * as lib_plans from "../lib/plans.js";
 import type * as lib_prepaidBilling from "../lib/prepaidBilling.js";
 import type * as lib_rates from "../lib/rates.js";
 import type * as lib_regionalPricing from "../lib/regionalPricing.js";
@@ -44,6 +45,7 @@ import type * as lib_time from "../lib/time.js";
 import type * as lib_verificationEmail from "../lib/verificationEmail.js";
 import type * as messaging_scheduled from "../messaging/scheduled.js";
 import type * as onboarding from "../onboarding.js";
+import type * as plans_lib from "../plans/lib.js";
 import type * as schema__shared from "../schema/_shared.js";
 import type * as schema_analytics from "../schema/analytics.js";
 import type * as schema_automations from "../schema/automations.js";
@@ -56,6 +58,9 @@ import type * as schema_segments from "../schema/segments.js";
 import type * as schema_templates from "../schema/templates.js";
 import type * as schema_tenancy from "../schema/tenancy.js";
 import type * as signupAlerts from "../signupAlerts.js";
+import type * as workspace_lib from "../workspace/lib.js";
+import type * as workspace_mutations from "../workspace/mutations.js";
+import type * as workspace_queries from "../workspace/queries.js";
 import type * as workspace_scheduled from "../workspace/scheduled.js";
 
 import type {
@@ -92,6 +97,7 @@ declare const fullApi: ApiFromModules<{
   "lib/ids": typeof lib_ids;
   "lib/paidCheckoutTest": typeof lib_paidCheckoutTest;
   "lib/phone": typeof lib_phone;
+  "lib/plans": typeof lib_plans;
   "lib/prepaidBilling": typeof lib_prepaidBilling;
   "lib/rates": typeof lib_rates;
   "lib/regionalPricing": typeof lib_regionalPricing;
@@ -101,6 +107,7 @@ declare const fullApi: ApiFromModules<{
   "lib/verificationEmail": typeof lib_verificationEmail;
   "messaging/scheduled": typeof messaging_scheduled;
   onboarding: typeof onboarding;
+  "plans/lib": typeof plans_lib;
   "schema/_shared": typeof schema__shared;
   "schema/analytics": typeof schema_analytics;
   "schema/automations": typeof schema_automations;
@@ -113,6 +120,9 @@ declare const fullApi: ApiFromModules<{
   "schema/templates": typeof schema_templates;
   "schema/tenancy": typeof schema_tenancy;
   signupAlerts: typeof signupAlerts;
+  "workspace/lib": typeof workspace_lib;
+  "workspace/mutations": typeof workspace_mutations;
+  "workspace/queries": typeof workspace_queries;
   "workspace/scheduled": typeof workspace_scheduled;
 }>;
 
