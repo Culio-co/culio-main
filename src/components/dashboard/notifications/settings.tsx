@@ -16,7 +16,16 @@ const channels = [
 export function NotificationSettings() {
   const { businessId, business } = useWorkspace()
   const data = useWorkspaceQuery(api.notifications.queries.settings, {})
-  const set = useMutation(api.notifications.mutations.setPreference)
+  const set = useMutation(api.notifications.mutations.setPreference).withOptimisticUpdate((store, args) => {
+    const scope = { businessId: args.businessId }
+    const current = store.getQuery(api.notifications.queries.settings, scope)
+    if (current) store.setQuery(api.notifications.queries.settings, scope, {
+      ...current,
+      choices: current.choices.map(choice => choice.kind === args.kind
+        ? { ...choice, [args.channel]: args.enabled }
+        : choice),
+    })
+  })
   const verify = useMutation(api.notifications.mutations.startWhatsappVerification)
   const unlink = useMutation(api.notifications.mutations.unlinkWhatsapp)
   const run = useRunAction()
