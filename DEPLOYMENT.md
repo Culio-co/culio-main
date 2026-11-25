@@ -39,7 +39,7 @@ Public routes added for the dashboard (docs/dashboard-technical-spec.md §6):
 
 Convex environment variables for WhatsApp. None is set yet; without them, real WhatsApp is inactive and the webhook rejects every request:
 
-- `MESSAGING_ENCRYPTION_KEY`: 32 random bytes, base64. It encrypts channel credentials (`channelSecrets`). Use a different value per deployment, and never change it once credentials are stored.
+- `MESSAGING_ENCRYPTION_KEY`: 32 random bytes, base64. It encrypts channel credentials (`channelSecrets`) and outbound webhook signing secrets. Use a different value per deployment, and never change it once credentials are stored.
 - `META_APP_SECRET`: the Meta app secret, used to verify webhook signatures.
 - `META_WEBHOOK_VERIFY_TOKEN`: any random string. Enter the same value in the Meta app's webhook settings.
 - `META_GRAPH_VERSION`: optional, defaults to `v21.0`.

@@ -31,5 +31,9 @@ export const captureTables = {
     endpointId: v.id("webhookEndpoints"), businessId: v.id("businesses"), event: v.string(),
     payload: v.string(), status: lit("pending", "delivered", "failed"), attempts: v.number(),
     responseStatus: v.optional(v.number()), lastAttemptAt: v.optional(v.number()), createdAt: v.number(),
-  }).index("by_endpoint", ["endpointId", "createdAt"]),
+  }).index("by_endpoint", ["endpointId", "createdAt"]).index("by_status_created", ["status", "createdAt"]),
+  // Additive (CC-A-17): fixed-window rate limits and replay markers for the public endpoints (§7.10).
+  requestGuards: defineTable({
+    key: v.string(), windowStart: v.number(), count: v.number(), expiresAt: v.number(),
+  }).index("by_key", ["key", "windowStart"]).index("by_expires", ["expiresAt"]),
 };

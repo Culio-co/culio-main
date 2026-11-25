@@ -6,6 +6,7 @@ import { dayKey, dayRange } from "../lib/time";
 import type { ChannelType } from "../schema/_shared";
 import { withoutUndefined } from "./tenancy";
 import { matchTriggers } from "../automations/lib";
+import { enqueueWebhookDeliveries } from "../integrations/lib";
 
 // Spec §5.4 (K8, K9): every meaningful action appends to `events` and increments sharded
 // daily rollups in `statsDaily`. Analytics reads rollups, never raw messages.
@@ -122,7 +123,7 @@ async function businessTimezone(ctx: QueryCtx | MutationCtx, businessId: Id<"bus
 
 /**
  * Appends the event and applies its rollups in the same transaction.
- * Automation trigger matching (A3.1) and outbound webhook deliveries (A3.6) hook in here.
+ * Then matches automation triggers (A3.1) and queues outbound webhook deliveries (A3.6).
  */
 export async function recordEvent(ctx: MutationCtx, event: EventInput): Promise<Id<"events">> {
   const at = event.at ?? Date.now();
@@ -139,6 +140,7 @@ export async function recordEvent(ctx: MutationCtx, event: EventInput): Promise<
     await bumpStatForDay(ctx, event.businessId, rollup.metric, rollup.dims, day, rollup.count, rollup.sum);
   }
   await matchTriggers(ctx, { ...event, at });
+  await enqueueWebhookDeliveries(ctx, eventId, { ...event, at });
   return eventId;
 }
 

@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
-import { Placeholder } from "@/components/dashboard/shell/placeholder"
+import { ApiSettings } from "@/components/dashboard/integrations"
 
 export const metadata: Metadata = { title: "API and webhooks · Culio" }
 
 export default function Page() {
-    return <Placeholder title="API and webhooks" />
+    return <ApiSettings />
 }

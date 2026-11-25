@@ -4,6 +4,7 @@ import { httpAction } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { isLoopbackSite, parseCheckoutReference } from "./lib/checkoutReturn";
 import { verifySubscription } from "./messaging/providers/metaCloud";
+import { handleApi, handleLead } from "./integrations/routes";
 const http = httpRouter();
 authComponent.registerRoutes(http, createAuth);
 http.route({ path: "/bachs/return", method: "GET", handler: httpAction(async (_ctx, request) => {
@@ -39,7 +40,7 @@ http.route({ path: "/bachs/webhook", method: "POST", handler: httpAction(async (
 }) });
 
 // Dashboard routes (docs/dashboard-technical-spec.md §6). Still to come: /sms/webhook/<provider>
-// (A4.3, needs decision D2), /hooks/lead/<publicKey> and /api/v1/* (A3.6). Use `pathPrefix` routes
+// (A4.3, needs decision D2). Use `pathPrefix` routes
 // and parse the suffix in the handler; verify signatures on the raw body, reject bodies over 256 KB
 // and make every handler idempotent.
 
@@ -68,5 +69,15 @@ http.route({ path: "/whatsapp/webhook", method: "POST", handler: httpAction(asyn
         return new Response("Please retry", { status: 500 });
     }
 }) });
+
+// Website form and Zapier inbound leads (§7.10): CORS for browsers, 16 KB, 30/min per form, replay check.
+for (const method of ["POST", "OPTIONS"] as const) {
+    http.route({ pathPrefix: "/hooks/lead/", method, handler: httpAction(handleLead) });
+}
+
+// Public API (§7.10): Bearer keys with scopes, 60 requests/min per key.
+for (const method of ["GET", "POST"] as const) {
+    http.route({ pathPrefix: "/api/v1/", method, handler: httpAction(handleApi) });
+}
 
 export default http;
