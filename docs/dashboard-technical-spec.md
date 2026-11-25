@@ -314,6 +314,7 @@ contacts: defineTable({
   customFields: v.record(v.string(), fieldValue),
   isSample: v.boolean(), deletedAt: v.optional(v.number()), createdAt: v.number(), updatedAt: v.number(),
 }).index("by_business_phone", ["businessId", "phone"])
+  .index("by_business_setup", ["businessId", "isSample", "deletedAt"])
   .index("by_business_created", ["businessId", "createdAt"])
   .index("by_business_interaction", ["businessId", "lastInteractionAt"])
   .index("by_business_lifecycle", ["businessId", "lifecycleStage"])
@@ -609,6 +610,8 @@ notifications: defineTable({
   href: v.string(), severity: lit("info", "warning", "critical"), readAt: v.optional(v.number()), createdAt: v.number(),
 }).index("by_user", ["userId", "businessId", "createdAt"]),
 notificationPrefs: defineTable({ businessId: v.id("businesses"), userId,
+  readThrough: v.optional(v.number()),
+  emailDigest: v.optional(v.object({ titles: v.array(v.string()), count: v.number() })),
   prefs: v.record(v.string(), v.object({ inApp: v.boolean(), email: v.boolean(), whatsapp: v.boolean() })) })
   .index("by_user", ["userId", "businessId"]),
 

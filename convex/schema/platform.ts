@@ -10,6 +10,8 @@ export const platformTables = {
   }).index("by_user", ["userId", "businessId", "createdAt"]),
   notificationPrefs: defineTable({
     businessId: v.id("businesses"), userId,
+    readThrough: v.optional(v.number()),
+    emailDigest: v.optional(v.object({ titles: v.array(v.string()), count: v.number() })),
     prefs: v.record(v.string(), v.object({ inApp: v.boolean(), email: v.boolean(), whatsapp: v.boolean() })),
   }).index("by_user", ["userId", "businessId"]),
 

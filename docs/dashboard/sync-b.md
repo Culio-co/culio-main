@@ -22,7 +22,7 @@ None.
 
 ## Contract changes
 
-None.
+- CC-B-1 (applied, additive). The Home checklist uses the `contacts.by_business_setup` index to find the first live non-sample contact without scanning contacts. Optional `notificationPrefs.readThrough` and `emailDigest` support marking all notifications read in one write and batching email per business and user. Older preference records keep the default behaviour.
 
 ## Known issues
 
