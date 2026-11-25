@@ -2,7 +2,13 @@
 
 ## Status
 
-Current: B3.2 Analytics reports on `agent-b/b3-2-analytics`. Next: B3.3 Billing, usage meters, and SMS credits.
+Current: B3.3 Billing overview, usage meters and SMS credits on `agent-b/b3-3-billing`. B3.2 merged in PR #27. Next: B3.4 Pricing and upgrades.
+
+## B3.3 for review
+
+- Billing overview reads owner-account status, usage meters and balances, workspace SMS ledger entries, and prepaid GHS invoices through `billing.view` queries. Dashboard portal access rechecks `billing.manage` and the workspace owner on the server. Existing personal checkout and portal flows are preserved.
+- SMS packs are examples with contact-to-purchase until D5 defines pricing. Test credits use the existing sandbox guard and an idempotent ledger reference. Live checkout for packs stays disabled.
+- Live banners and the hourly sweep share usage thresholds, including credits charged over the last 30 days. SMS balances and usage counters retain their existing accounting semantics. The dashboard shows stronger critical and warning states and allows dismissing 70% notices.
 
 ## B3.2 for review
 

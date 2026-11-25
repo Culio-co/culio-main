@@ -30,6 +30,7 @@ const active = v.object({
   }),
   usage: v.object({ ...platformTables.businessUsage.validator.fields, _id: v.optional(v.id("businessUsage")) }),
   settingsSummary: v.object({ requireCampaignApproval: v.boolean() }),
+  billingNoticesAvailable: v.optional(v.boolean()),
   channelsSummary: v.array(v.object({ type: channelType, provider: v.string(), status: v.string() })),
 });
 export const current = query({
@@ -71,6 +72,7 @@ export const current = query({
           updatedAt: usage.updatedAt,
         },
         settingsSummary: { requireCampaignApproval: settings.messaging.requireCampaignApproval },
+        billingNoticesAvailable: true,
         channelsSummary: channels.map(({ type, provider, status }) => ({ type, provider, status })),
       },
     };

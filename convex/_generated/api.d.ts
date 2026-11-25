@@ -126,6 +126,9 @@ import type * as notifications_whatsappLink from "../notifications/whatsappLink.
 import type * as onboarding from "../onboarding.js";
 import type * as plans_internal from "../plans/internal.js";
 import type * as plans_lib from "../plans/lib.js";
+import type * as plans_mutations from "../plans/mutations.js";
+import type * as plans_queries from "../plans/queries.js";
+import type * as plans_usage from "../plans/usage.js";
 import type * as schema__shared from "../schema/_shared.js";
 import type * as schema_analytics from "../schema/analytics.js";
 import type * as schema_automations from "../schema/automations.js";
@@ -288,6 +291,9 @@ declare const fullApi: ApiFromModules<{
   onboarding: typeof onboarding;
   "plans/internal": typeof plans_internal;
   "plans/lib": typeof plans_lib;
+  "plans/mutations": typeof plans_mutations;
+  "plans/queries": typeof plans_queries;
+  "plans/usage": typeof plans_usage;
   "schema/_shared": typeof schema__shared;
   "schema/analytics": typeof schema_analytics;
   "schema/automations": typeof schema_automations;

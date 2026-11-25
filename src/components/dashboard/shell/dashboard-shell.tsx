@@ -11,8 +11,9 @@ import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
 import { navigation, createActions, isActive } from "@/lib/dashboard/nav"
 import { authClient } from "@/lib/auth-client"
-import { WorkspaceProvider, useWorkspace, useUpgradeGate, useRunAction, useWorkspaceQuery } from "../kit/workspace"
-import { SystemBanner, UsageBanner } from "../kit/presentation"
+import { WorkspaceProvider, useWorkspace, useUpgradeGate, useRunAction, useWorkspacePaginatedQuery, useWorkspaceQuery } from "../kit/workspace"
+import { SystemBanner } from "../kit/presentation"
+import { BillingNotices } from "../billing/notices"
 import { Sidebar, SidebarProvider, SidebarContent } from "@/components/ui/sidebar"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
@@ -55,7 +56,7 @@ export function DashboardShell({
     )
   return (
     <WorkspaceProvider key={data.active.business._id} workspace={data.active} initialTime={initialTime}>
-      <Shell businesses={data.businesses} channels={data.active.channelsSummary}>
+      <Shell businesses={data.businesses} channels={data.active.channelsSummary} billingNoticesAvailable={data.active.billingNoticesAvailable}>
         {children}
       </Shell>
     </WorkspaceProvider>
@@ -65,14 +66,16 @@ export function DashboardShell({
 function Shell({
   businesses,
   channels,
+  billingNoticesAvailable,
   children,
 }: {
   businesses: Current["businesses"]
   channels: NonNullable<Current["active"]>["channelsSummary"]
+  billingNoticesAvailable?: boolean
   children: ReactNode
 }) {
   const workspace = useWorkspace()
-  const { business, businessId, can, member, entitlements, usage } = workspace
+  const { business, businessId, can, member, entitlements } = workspace
   const router = useRouter()
   const path = usePathname()
   const upgrade = useUpgradeGate()
@@ -131,21 +134,14 @@ function Shell({
   )
   const main = items.filter((i) => ["Home", "Inbox", "Contacts", "Campaigns"].includes(i.label))
   const banners: ReactNode[] = []
-  if (entitlements.status === "past_due")
-    banners.push(
-      <SystemBanner key="billing" severity="critical">
-        Payment failed. Contact your workspace owner to update billing.
-      </SystemBanner>,
-    )
+  const pendingTemplates = useWorkspacePaginatedQuery(api.templates.queries.list,
+    isActive(path, "/dashboard/campaigns") && can("templates.manage") ? { status: "submitted" } : "skip", 1)
   if (channels.some((c) => c.status === "disconnected"))
     banners.push(
       <SystemBanner key="channel" severity="critical">
         A channel is disconnected. {can("channels.manage") && <Link href="/dashboard/channels">View setup</Link>}
       </SystemBanner>,
     )
-  const limit = entitlements.limits.contacts
-  if (limit && usage.contactCount >= limit * 0.7)
-    banners.push(<UsageBanner key="usage" used={usage.contactCount} max={limit} label="Contacts" />)
   if (entitlements.plan === "trial" && (entitlements.trialEndsAt ?? Infinity) - workspace.now <= 3 * 86400000)
     banners.push(
       <SystemBanner key="trial" severity="warning">
@@ -295,7 +291,12 @@ function Shell({
           {!connection.isWebSocketConnected && connection.hasEverConnected && (
             <SystemBanner>Reconnecting…</SystemBanner>
           )}
+          <BillingNotices ready={billingNoticesAvailable === true} />
           {banners.slice(0, 2)}
+          {pendingTemplates.results.length > 0 && <SystemBanner>
+            Your WhatsApp template is pending approval.{" "}
+            <Link href="/dashboard/templates" className="underline underline-offset-4">View templates</Link>
+          </SystemBanner>}
           <Toaster />
           <div id="workspace-main" tabIndex={-1}>
             {allowed ? children : <p className="p-6">Your role does not have access to {section?.label}.</p>}

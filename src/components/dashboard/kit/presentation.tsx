@@ -189,7 +189,7 @@ export function SystemBanner({
       role="status"
       className={cn(
         "border-l-2 bg-muted px-4 py-2 text-sm",
-        severity === "critical" ? "border-destructive" : "border-primary",
+        severity === "critical" ? "border-destructive bg-destructive/10" : severity === "warning" ? "border-primary bg-primary/10" : "border-primary",
       )}
     >
       {children}
