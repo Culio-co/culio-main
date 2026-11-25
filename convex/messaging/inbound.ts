@@ -7,6 +7,7 @@ import { bumpEntityStat, recordEvent } from "../core/events";
 import { assignConversationTo, autoAssignConversation, notifyTeam } from "../core/hooks";
 import type { Actor } from "../core/tenancy";
 import { findRefToken } from "../lib/ids";
+import { consumeAlertCommand } from "../notifications/whatsappLink";
 import { normalizePhone } from "../lib/phone";
 import type { LeadSource } from "../schema/_shared";
 import { CHANNEL_ACTIVITY_THROTTLE_MS, enqueueMessage, readMessagingSettings } from "./lib";
@@ -63,8 +64,11 @@ export async function receiveInbound(ctx: MutationCtx, input: InboundInput): Pro
   }
   const business = await ctx.db.get(channel.businessId);
   if (!business) return { status: "ignored", reason: "unknown_business" };
-  if (!normalizePhone(input.from, business.country)) return { status: "ignored", reason: "invalid_number" };
+  const normalized = normalizePhone(input.from, business.country);
+  if (!normalized) return { status: "ignored", reason: "invalid_number" };
   const at = input.at ?? Date.now();
+  if (await consumeAlertCommand(ctx, channel, normalized.phone, input.body, at))
+    return { status: "ignored", reason: "notification_command" };
   const customer: Actor = { type: "customer" };
 
   // 2. Capture link marker.

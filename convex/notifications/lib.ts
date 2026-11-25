@@ -5,33 +5,10 @@ import { can, type Permission } from "../core/permissions";
 import { listActiveMembers } from "../workspace/lib";
 import { fail } from "../lib/errors";
 
-export type NotificationType =
-  | "enquiry.new"
-  | "template.rejected"
-  | "hot_lead"
-  | "conversation_assigned"
-  | "sla_breached"
-  | "follow_up_due"
-  | "campaign_completed"
-  | "campaign_failed"
-  | "campaign_needs_approval"
-  | "template_rejected"
-  | "template_approved"
-  | "billing_issue"
-  | "low_sms_credits"
-  | "usage_limit"
-  | "automation_failure"
-  | "channel_disconnected"
-  | "import_completed"
-  | "export_ready"
-  | "contacts_bulk_completed"
-  | "member_joined";
-const emailDefaults = new Set<NotificationType>([
-  "billing_issue",
-  "template_rejected",
-  "automation_failure",
-  "low_sms_credits",
-]);
+import { defaultNotificationChoices, type NotificationKind } from "../lib/notificationPreferences";
+
+export type NotificationType = NotificationKind | "template.rejected";
+
 export function preferences(ctx: QueryCtx, businessId: Id<"businesses">, userId: string) {
   return ctx.db
     .query("notificationPrefs")
@@ -54,12 +31,13 @@ export async function notify(
   const type = args.type === "template.rejected" ? "template_rejected" : args.type;
   if (!/^\/dashboard(?:[/?#]|$)/.test(href) || href.includes("\\"))
     fail("VALIDATION", "Choose a dashboard notification link.");
+  const now = Date.now();
   for (const member of await listActiveMembers(ctx, businessId)) {
     if (!(to.userIds?.includes(member.userId) || (to.permission && can(member.role, to.permission)))) continue;
     const { userId } = member;
     const prefs = await preferences(ctx, businessId, userId);
-    const choice = prefs?.prefs[type];
-    if (choice?.inApp ?? true)
+    const choice = prefs?.prefs[type] ?? defaultNotificationChoices(type);
+    if (choice.inApp)
       await ctx.db.insert("notifications", {
         businessId,
         userId,
@@ -68,9 +46,14 @@ export async function notify(
         body,
         href,
         severity,
-        createdAt: Date.now(),
+        createdAt: now,
       });
-    if (!(choice?.email ?? emailDefaults.has(type))) continue;
+    if (choice.whatsapp && prefs?.whatsappLink && prefs.whatsappLink.windowEndsAt > now) {
+      await ctx.scheduler.runAfter(0, internal.notifications.whatsapp.deliver, {
+        businessId, userId, type,
+      });
+    }
+    if (!choice.email) continue;
     const digest = prefs?.emailDigest;
     const titles = digest?.titles ?? [];
     const emailDigest = {

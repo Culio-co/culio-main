@@ -1,64 +1,44 @@
 "use client"
 
+import { useState } from "react"
 import Link from "next/link"
 import { useMutation } from "convex/react"
 import { IconBell } from "@tabler/icons-react"
 import { api } from "../../../../convex/_generated/api"
 import { useWorkspace, useWorkspaceQuery, useRunAction } from "../kit/workspace"
+import { NotificationFeed } from "../notifications/feed"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Button } from "@/components/ui/button"
 
 export function NotificationBell() {
-  const { businessId, business } = useWorkspace()
+  const [open, setOpen] = useState(false)
+  const { businessId } = useWorkspace()
   const data = useWorkspaceQuery(api.notifications.queries.recent, {})
   const mark = useMutation(api.notifications.mutations.markAllRead)
   const run = useRunAction()
-  const days = new Map<string, NonNullable<typeof data>["items"]>()
-  for (const n of data?.items ?? []) {
-    const day = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: business.timezone }).format(
-      n.createdAt,
-    )
-    days.set(day, [...(days.get(day) ?? []), n])
-  }
+  const count = data?.capped ? "100+" : String(data?.unread ?? 0)
+
   return (
-    <Popover>
-      <PopoverTrigger
-        aria-label={`Notifications, ${data?.unread ?? 0} unread`}
-        className="flex items-center gap-1 rounded p-2"
-      >
-        <IconBell size={19} />
-        {!!data?.unread && (
-          <span>
-            {data.unread}
-            {data.capped && "+"}
-          </span>
-        )}
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger aria-label={`Notifications, ${count} unread`} className="flex items-center gap-1 rounded p-2">
+        <IconBell size={19} aria-hidden />
+        {!!data?.unread && <span>{count}</span>}
       </PopoverTrigger>
-      <PopoverContent className="max-h-[70dvh] w-72 overflow-y-auto">
-        <h2 className="font-semibold">Notifications</h2>
-        {!data ? (
-          <p>Loading…</p>
-        ) : !data.items.length ? (
-          <p>No notifications yet.</p>
-        ) : (
-          <>
-            <Button variant="outline" disabled={!data.unread} onClick={() => run(() => mark({ businessId }))}>
-              Mark all read
-            </Button>
-            {[...days].map(([day, items]) => (
-              <section key={day}>
-                <h3 className="my-2 text-xs text-muted-foreground">{day}</h3>
-                {items.map((n) => (
-                  <Link key={n._id} href={n.href} className="block border-t py-2">
-                    {!n.readAt && n.createdAt > data.readThrough && <span className="sr-only">Unread. </span>}
-                    {n.title}
-                    {n.body && <small className="block">{n.body}</small>}
-                  </Link>
-                ))}
-              </section>
-            ))}
-          </>
-        )}
+      <PopoverContent align="end" className="max-h-[70dvh] w-[min(24rem,calc(100vw-2rem))] overflow-y-auto text-sm">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-semibold">Notifications</h2>
+          <Button size="sm" variant="ghost" disabled={!data?.unread} onClick={() => run(() => mark({ businessId }))}>
+            Mark all read
+          </Button>
+        </div>
+        {!data && <p className="py-2 text-muted-foreground">Loading…</p>}
+        {data && !data.items.length && <p className="py-2 text-muted-foreground">No notifications yet.</p>}
+        {data && <NotificationFeed items={data.items.map(item => ({
+          ...item, unread: item.readAt === undefined && item._creationTime > data.readThrough,
+        }))} onNavigate={() => setOpen(false)} />}
+        <Link className="mt-4 inline-block font-medium underline underline-offset-4" href="/dashboard/notifications" onClick={() => setOpen(false)}>
+          View all notifications
+        </Link>
       </PopoverContent>
     </Popover>
   )

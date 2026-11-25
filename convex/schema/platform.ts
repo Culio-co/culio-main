@@ -16,13 +16,23 @@ export const platformTables = {
   notifications: defineTable({
     businessId: v.id("businesses"), userId, type: v.string(), title: v.string(), body: v.optional(v.string()),
     href: v.string(), severity: lit("info", "warning", "critical"), readAt: v.optional(v.number()), createdAt: v.number(),
-  }).index("by_user", ["userId", "businessId", "createdAt"]),
+  }).index("by_user", ["userId", "businessId", "createdAt"])
+    .index("by_user_created", ["userId", "businessId"])
+    .index("by_user_unread", ["userId", "businessId", "readAt"]),
   notificationPrefs: defineTable({
     businessId: v.id("businesses"), userId,
     readThrough: v.optional(v.number()),
     emailDigest: v.optional(v.object({ titles: v.array(v.string()), count: v.number() })),
+    whatsappLink: v.optional(v.object({
+      phone: v.string(), channelId: v.id("channels"), verifiedAt: v.number(), windowEndsAt: v.number(),
+    })),
+    whatsappChallenge: v.optional(v.object({
+      token: v.string(), phone: v.string(), channelId: v.id("channels"), expiresAt: v.number(),
+    })),
     prefs: v.record(v.string(), v.object({ inApp: v.boolean(), email: v.boolean(), whatsapp: v.boolean() })),
-  }).index("by_user", ["userId", "businessId"]),
+  }).index("by_user", ["userId", "businessId"])
+    .index("by_whatsapp_challenge", ["businessId", "whatsappChallenge.token"])
+    .index("by_whatsapp_phone", ["businessId", "whatsappLink.phone"]),
 
   businessUsage: defineTable({
     businessId: v.id("businesses"), contactCount: v.number(), smsCreditBalance: v.number(), smsCreditsReserved: v.number(),

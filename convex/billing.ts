@@ -1,5 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import { internalMutation, internalQuery, mutation, query, type QueryCtx } from "./_generated/server";
+import { notify } from "./notifications/lib";
 import { authComponent } from "./auth";
 import { effectivePaidAccess, shouldApplySubscription, type BillingSummary } from "./lib/billing";
 import { developmentBillingEnabled } from "./lib/developmentBilling";
@@ -206,6 +207,16 @@ export const applySubscription = internalMutation({
                 subscriptionCreatedAt: args.subscriptionCreatedAt, eventCreatedAt: args.eventCreatedAt, updatedAt: Date.now(),
             });
             if (attempt) await ctx.db.patch(attempt._id, { state: "completed" });
+            const paymentIssue = (status: string) => status === "past_due" || status === "unpaid";
+            if (paymentIssue(args.status) && (!sameSubscription || !paymentIssue(current.status)) &&
+                (current.prepaidUntil ?? 0) <= Date.now()) {
+                const workspaces = await ctx.db.query("businesses").withIndex("by_owner", q => q.eq("ownerUserId", userId)).collect();
+                for (const workspace of workspaces) await notify(ctx, {
+                    businessId: workspace._id, to: { permission: "billing.view" }, type: "billing_issue",
+                    title: "Payment issue", body: "Review your payment details to keep campaigns running.",
+                    href: "/dashboard/billing", severity: "critical",
+                });
+            }
         }
         await ctx.db.insert("billingEvents", { eventId: args.eventId, type: args.eventType, createdAt: args.eventCreatedAt, processedAt: Date.now() });
     },
