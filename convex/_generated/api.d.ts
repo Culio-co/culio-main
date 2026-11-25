@@ -11,6 +11,13 @@
 import type * as adminCustomers from "../adminCustomers.js";
 import type * as auth from "../auth.js";
 import type * as authEmails from "../authEmails.js";
+import type * as automations_graph from "../automations/graph.js";
+import type * as automations_internal from "../automations/internal.js";
+import type * as automations_lib from "../automations/lib.js";
+import type * as automations_mutations from "../automations/mutations.js";
+import type * as automations_queries from "../automations/queries.js";
+import type * as automations_system from "../automations/system.js";
+import type * as automations_validation from "../automations/validation.js";
 import type * as bachs from "../bachs.js";
 import type * as billing from "../billing.js";
 import type * as blog from "../blog.js";
@@ -116,6 +123,13 @@ declare const fullApi: ApiFromModules<{
   adminCustomers: typeof adminCustomers;
   auth: typeof auth;
   authEmails: typeof authEmails;
+  "automations/graph": typeof automations_graph;
+  "automations/internal": typeof automations_internal;
+  "automations/lib": typeof automations_lib;
+  "automations/mutations": typeof automations_mutations;
+  "automations/queries": typeof automations_queries;
+  "automations/system": typeof automations_system;
+  "automations/validation": typeof automations_validation;
   bachs: typeof bachs;
   billing: typeof billing;
   blog: typeof blog;

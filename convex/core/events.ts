@@ -5,6 +5,7 @@ import { fail } from "../lib/errors";
 import { dayKey, dayRange } from "../lib/time";
 import type { ChannelType } from "../schema/_shared";
 import { withoutUndefined } from "./tenancy";
+import { matchTriggers } from "../automations/lib";
 
 // Spec §5.4 (K8, K9): every meaningful action appends to `events` and increments sharded
 // daily rollups in `statsDaily`. Analytics reads rollups, never raw messages.
@@ -36,6 +37,8 @@ export type EventMetadata = {
   conversionType?: string;   // conversion.recorded: booking | quote | sale | visit | other
   reactivation?: boolean;    // conversion.recorded
   kind?: string;             // capture.scanned: captureLinks.kind
+  firstInbound?: boolean;    // message.inbound: the conversation's first inbound message (automation trigger filter)
+  resumedRun?: boolean;      // message.inbound: consumed by an automation waiting for a reply (no new trigger)
   [key: string]: Value | undefined;
 };
 
@@ -135,6 +138,7 @@ export async function recordEvent(ctx: MutationCtx, event: EventInput): Promise<
   for (const rollup of rollupsFor(event)) {
     await bumpStatForDay(ctx, event.businessId, rollup.metric, rollup.dims, day, rollup.count, rollup.sum);
   }
+  await matchTriggers(ctx, { ...event, at });
   return eventId;
 }
 

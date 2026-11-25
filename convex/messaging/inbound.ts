@@ -10,6 +10,7 @@ import { findRefToken } from "../lib/ids";
 import { normalizePhone } from "../lib/phone";
 import type { LeadSource } from "../schema/_shared";
 import { CHANNEL_ACTIVITY_THROTTLE_MS, enqueueMessage, readMessagingSettings } from "./lib";
+import { routeReply } from "../automations/lib";
 
 // Spec §5.6 inbound pipeline: dedupe → channel → contact → conversation → message →
 // WhatsApp reachability → opt-out keywords → capture-link effects → reply attribution →
@@ -86,6 +87,7 @@ export async function receiveInbound(ctx: MutationCtx, input: InboundInput): Pro
   const recent = await ctx.db.query("messages").withIndex("by_conversation", q => q.eq("conversationId", conversationId).gte("createdAt", at - ATTRIBUTION_WINDOW_MS)).order("desc").take(100);
   const lastOutbound = recent.find(message => message.direction === "outbound" && message.status !== "failed") ?? null;
   const isEnquiry = !recent.some(message => message.direction !== "internal" && message.status !== "failed");
+  const firstInbound = (await ctx.db.get(conversationId))?.firstInboundAt === undefined;
 
   // 4. Message (kernel updates unread, window, needsReply, SLA, status transitions).
   const messageId = await appendMessage(ctx, {
@@ -133,7 +135,8 @@ export async function receiveInbound(ctx: MutationCtx, input: InboundInput): Pro
   if (attributed?.automationId) await bumpEntityStat(ctx, { businessId: business._id, entityType: "automation", entityId: attributed.automationId, counts: { replies: 1 } });
   if (attributed?.templateId) await bumpEntityStat(ctx, { businessId: business._id, entityType: "template", entityId: attributed.templateId, counts: { replies: 1 } });
 
-  // 8. Automations: resuming a run waiting for a reply and trigger matching land with A3.1.
+  // 8. Automations: a run waiting for this contact's reply continues; otherwise triggers match on the event below.
+  const resumedRun = await routeReply(ctx, { contactId, body });
 
   // 9. Auto-assign when unassigned (B hook).
   if ((await ctx.db.get(conversationId))!.assigneeUserId === null) await autoAssignConversation(ctx, { conversationId, actor: { type: "system" } });
@@ -146,7 +149,7 @@ export async function receiveInbound(ctx: MutationCtx, input: InboundInput): Pro
     summary: campaignName ? `${name} replied to ${campaignName}.` : `${name} sent a message.`,
     contactId, conversationId, messageId, campaignId: attributed?.campaignId, automationId: attributed?.automationId,
     captureLinkId: captureLink?._id, channel: channel.type, source: contact.source,
-    metadata: { isReply: !!lastOutbound, segmentId },
+    metadata: { isReply: !!lastOutbound, segmentId, firstInbound, resumedRun },
   });
   if (isEnquiry) {
     await recordEvent(ctx, {
