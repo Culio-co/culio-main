@@ -89,12 +89,20 @@ export function StepWizard({
   steps,
   onSave,
   onFinish,
+  startIndex = 0,
+  stepOffset = 0,
+  totalSteps,
+  finishLabel = "Finish",
 }: {
   steps: { title: string; content: ReactNode; validate?: () => boolean | Promise<boolean> }[]
   onSave?: (step: number) => void | Promise<void>
   onFinish: () => void | Promise<void>
+  startIndex?: number
+  stepOffset?: number
+  totalSteps?: number
+  finishLabel?: string
 }) {
-  const [index, setIndex] = useState(0)
+  const [index, setIndex] = useState(startIndex)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const step = steps[index]
@@ -119,7 +127,7 @@ export function StepWizard({
   return (
     <section className="grid gap-4">
       <p>
-        Step {index + 1} of {steps.length}
+        Step {index + stepOffset + 1} of {totalSteps ?? steps.length + stepOffset}
       </p>
       <h2>{step.title}</h2>
       {step.content}
@@ -129,7 +137,7 @@ export function StepWizard({
           Back
         </Button>
         <Button variant="bevel" disabled={busy} onClick={() => move(true)}>
-          {index === steps.length - 1 ? "Finish" : "Next"}
+          {index === steps.length - 1 ? finishLabel : "Next"}
         </Button>
       </div>
     </section>

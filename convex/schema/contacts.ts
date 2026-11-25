@@ -57,6 +57,10 @@ export const contactsTables = {
     .index("by_assignee_status_due", ["businessId", "assigneeUserId", "status", "dueAt"])
     .index("by_contact", ["contactId"]).index("by_conversation", ["conversationId"]),
 
+  contactImportUploads: defineTable({
+    businessId: v.id("businesses"), createdBy: userId, size: v.number(), sha256: v.string(), expiresAt: v.number(),
+  }),
+
   imports: defineTable({
     businessId: v.id("businesses"), createdBy: userId, fileStorageId: v.id("_storage"), fileName: v.string(),
     status: lit("uploaded", "parsing", "mapping", "analyzing", "ready", "importing", "completed", "failed", "cancelled"),
@@ -70,13 +74,16 @@ export const contactsTables = {
       imported: v.number(), updated: v.number(), skipped: v.number(),
     }),
     error: v.optional(v.string()), createdAt: v.number(), completedAt: v.optional(v.number()),
-  }).index("by_business", ["businessId", "createdAt"]),
+    dateFormat: v.optional(lit("iso", "dmy", "mdy")), newContacts: v.optional(v.number()), processed: v.optional(v.number()),
+    campaignList: v.optional(v.boolean()), segmentId: v.optional(v.id("segments")),
+  }).index("by_business", ["businessId", "createdAt"]).index("by_file", ["fileStorageId"]),
   importRows: defineTable({
     importId: v.id("imports"), rowIndex: v.number(), cells: v.array(v.string()), phone: v.optional(v.string()), // cells align with imports.headers
     status: lit("pending", "valid", "invalid", "duplicate_in_file", "duplicate_existing", "opted_out", "imported", "updated", "skipped"),
-    reason: v.optional(v.string()),
+    reason: v.optional(v.string()), parseError: v.optional(v.string()),
   }).index("by_import_status", ["importId", "status"]).index("by_import_row", ["importId", "rowIndex"])
-    .index("by_import_phone", ["importId", "phone"]),
+    .index("by_import_phone", ["importId", "phone"])
+    .index("by_import_phone_row", ["importId", "phone", "rowIndex"]),
 
   consentEvents: defineTable({
     businessId: v.id("businesses"), contactId: v.optional(v.id("contacts")), phone: v.string(),

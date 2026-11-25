@@ -20,6 +20,7 @@ export const deepLinks = {
   credits: link("billing", { credits: "1" }),
   addContact: link("contacts", { new: "1" }),
   importContacts: link("contacts/import"),
+  importContactsDialog: link("contacts/import", { dialog: "1" }),
   contact: (id: string) => link("contacts/" + encodeURIComponent(id)),
   conversation: (id: string) => link("inbox/" + encodeURIComponent(id)),
   message: (contactId: string) => link("inbox", { contactId }),
