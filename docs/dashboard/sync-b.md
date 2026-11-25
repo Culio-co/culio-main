@@ -6,6 +6,8 @@ Phase 0 on `agent-b/phase-0`, based on the Agent A foundation merge. The next ga
 
 ## Landed
 
+- B0.3 — The verified dashboard layout bootstraps once and supplies `WorkspaceProvider`. The shell provides the role-filtered 12-section navigation, tablet rail, mobile navigation, create links, command menu, switcher, profile, help, plan banners and notification bell. `src/lib/dashboard/deep-links.ts` provides §5.11 URLs. Dashboard route placeholders are in place. The command menu searches navigation now. Entity search is B4.2 and live inbox counts are B1.5.
+
 - B0.5 — `notifications/lib.notify` resolves active recipients, applies channel preferences, and creates a five-minute email digest per recipient and workspace. The bell uses `notifications.queries.recent` and `notifications.mutations.markAllRead`. `tasks/lib.createTask` validates the assignee and linked entities. `inbox/lib` exports the agreed assignment, status and conversion signatures. They raise a user-facing conflict until B1.5 implements workflow writes.
 
 - B0.4 — `workspace.mutations.bootstrap()` returns the active business ID or `null` for an account without onboarding or a membership. `workspace.queries.current()`, `setActiveBusiness({businessId})`, and owner-only `addBusiness({businessId,name})` power the switcher. `workspace/lib` exposes `getSettings`, `listActiveMembers`, `nextSendWindow`. `plans/lib` exposes all §5.3 guards. Plan access comes from the owner's billing summary. `CULIO_DEV_PLAN` uses the existing sandbox billing guard.
