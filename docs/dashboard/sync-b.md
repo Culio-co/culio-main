@@ -2,9 +2,16 @@
 
 ## Status
 
-Phase 0 merged into `master`. G0 ran on `f9184cf` and again after the Agent A capture and WhatsApp merges on `143a849`. B1.1 contacts backend is ready for review on `agent-b/b1-1-contacts`.
+Phase 0 merged into `master`. G0 ran on `f9184cf` and again after the Agent A capture and WhatsApp merges on `143a849`. B1.1 through B1.3 are merged. B1.4 is on `agent-b/b1-4-contact-import`.
 
-## B1.3 for review
+## B1.4 for review
+
+- `/dashboard/contacts/import` and the Create menu open the CSV wizard. It supports drag and drop, suggested mappings, five sample values per column, plan-aware duplicate and consent review, and per-file and per-row tags.
+- Import jobs resume by URL and keep running after leaving the page. The workspace history links back to each job. Completed imports notify the uploader and provide a short-lived error CSV when rows were skipped.
+- The optional campaign-list mode creates a static segment and links to a new campaign draft. Previously opted-out contacts stay suppressed and are excluded from that segment.
+- Commit jobs scan up to 200 rows per step and use smaller write batches to stay within Convex transaction limits. Verification covers a multi-batch file, repeated imports with Skip, plan limits, file checksum validation, and approved consent sources.
+
+## B1.3
 
 - The contact profile supports editing details and clearing optional fields, changing consent with a source, recording channel preferences, and adding or removing tags. The overview shows segment membership and plan-enabled custom fields.
 - The Conversation tab reads the existing thread for members with Inbox access. The Message contact link hands off to Inbox, whose composer is tracked in B1.5. Campaign and automation tabs show the contact’s participation and link to source records for members with access.
