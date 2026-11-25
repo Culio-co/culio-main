@@ -6,6 +6,8 @@ Phase 0 on `agent-b/phase-0`, based on the Agent A foundation merge. The next ga
 
 ## Landed
 
+- B0.5 — `notifications/lib.notify` resolves active recipients, applies channel preferences, and creates a five-minute email digest per recipient and workspace. The bell uses `notifications.queries.recent` and `notifications.mutations.markAllRead`. `tasks/lib.createTask` validates the assignee and linked entities. `inbox/lib` exports the agreed assignment, status and conversion signatures. They raise a user-facing conflict until B1.5 implements workflow writes.
+
 - B0.4 — `workspace.mutations.bootstrap()` returns the active business ID or `null` for an account without onboarding or a membership. `workspace.queries.current()`, `setActiveBusiness({businessId})`, and owner-only `addBusiness({businessId,name})` power the switcher. `workspace/lib` exposes `getSettings`, `listActiveMembers`, `nextSendWindow`. `plans/lib` exposes all §5.3 guards. Plan access comes from the owner's billing summary. `CULIO_DEV_PLAN` uses the existing sandbox billing guard.
 
 - B0.6 — Existing contact and social onboarding steps now persist industry, subcategory, website, social profiles and timezone. Legacy calls with just a phone number preserve any saved profile fields. The additional onboarding columns are optional.
