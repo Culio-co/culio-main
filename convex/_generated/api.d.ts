@@ -42,6 +42,7 @@ import type * as lib_signupAlertsEnabled from "../lib/signupAlertsEnabled.js";
 import type * as lib_sms from "../lib/sms.js";
 import type * as lib_time from "../lib/time.js";
 import type * as lib_verificationEmail from "../lib/verificationEmail.js";
+import type * as messaging_scheduled from "../messaging/scheduled.js";
 import type * as onboarding from "../onboarding.js";
 import type * as schema__shared from "../schema/_shared.js";
 import type * as schema_analytics from "../schema/analytics.js";
@@ -55,6 +56,7 @@ import type * as schema_segments from "../schema/segments.js";
 import type * as schema_templates from "../schema/templates.js";
 import type * as schema_tenancy from "../schema/tenancy.js";
 import type * as signupAlerts from "../signupAlerts.js";
+import type * as workspace_scheduled from "../workspace/scheduled.js";
 
 import type {
   ApiFromModules,
@@ -97,6 +99,7 @@ declare const fullApi: ApiFromModules<{
   "lib/sms": typeof lib_sms;
   "lib/time": typeof lib_time;
   "lib/verificationEmail": typeof lib_verificationEmail;
+  "messaging/scheduled": typeof messaging_scheduled;
   onboarding: typeof onboarding;
   "schema/_shared": typeof schema__shared;
   "schema/analytics": typeof schema_analytics;
@@ -110,6 +113,7 @@ declare const fullApi: ApiFromModules<{
   "schema/templates": typeof schema_templates;
   "schema/tenancy": typeof schema_tenancy;
   signupAlerts: typeof signupAlerts;
+  "workspace/scheduled": typeof workspace_scheduled;
 }>;
 
 /**
