@@ -2,7 +2,7 @@
 
 ## Status
 
-Phase 0 merged into `master`. G0 ran on `f9184cf` and again after the Agent A capture and WhatsApp merges on `143a849`. B1.1 contacts backend is ready for review on `agent-b/b1-1-contacts`.
+Phase 0 merged into `master`. G0 passed on `f9184cf` and `143a849`. The browser gate passed again with the Agent A dashboard screens from `ddc7142`, including all 12 navigation destinations. B1.1 contacts backend is ready for review on `agent-b/b1-1-contacts`.
 
 ## B1.1 for review
 
