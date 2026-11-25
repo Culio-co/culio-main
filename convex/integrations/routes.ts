@@ -33,10 +33,10 @@ function fromError(error: unknown, headers: Record<string, string> = {}) {
   return errorResponse("INTERNAL", "Something went wrong. Please try again.", {}, headers);
 }
 
-async function readBody(request: Request, limit: number): Promise<string | Response> {
-  if (Number(request.headers.get("content-length") ?? 0) > limit) return errorResponse("PAYLOAD_TOO_LARGE", "The request body is too large.");
+async function readBody(request: Request, limit: number, headers: Record<string, string> = {}): Promise<string | Response> {
+  if (Number(request.headers.get("content-length") ?? 0) > limit) return errorResponse("PAYLOAD_TOO_LARGE", "The request body is too large.", {}, headers);
   const text = await request.text();
-  if (new TextEncoder().encode(text).length > limit) return errorResponse("PAYLOAD_TOO_LARGE", "The request body is too large.");
+  if (new TextEncoder().encode(text).length > limit) return errorResponse("PAYLOAD_TOO_LARGE", "The request body is too large.", {}, headers);
   return text;
 }
 
@@ -63,8 +63,8 @@ export async function handleLead(ctx: ActionCtx, request: Request): Promise<Resp
   if (!contentType.includes("application/json") && !contentType.includes("application/x-www-form-urlencoded")) {
     return errorResponse("UNSUPPORTED_MEDIA_TYPE", "Send JSON or a URL-encoded form.", {}, CORS);
   }
-  const text = await readBody(request, LEAD_BODY_LIMIT);
-  if (text instanceof Response) return new Response(text.body, { status: text.status, headers: { ...Object.fromEntries(text.headers), ...CORS } });
+  const text = await readBody(request, LEAD_BODY_LIMIT, CORS);
+  if (text instanceof Response) return text;
   const body = parseObject(text, contentType);
   if (!body) return errorResponse("BAD_REQUEST", "The request body is not valid.", {}, CORS);
 
