@@ -4,13 +4,32 @@ Written only by Agent A (Engine and Outbound). Agent B reads it before every bra
 
 ## 1. Status
 
-- **Current:** two open pull requests. `claude/agent-a-capture-whatsapp` (#7) has capture links, the WhatsApp adapter and notifications. `claude/agent-a-public-routes` is stacked on #7 and adds `/l/[code]`, `/widget.js` and `/whatsapp/webhook`, approved by the user.
-- **Next:** the A screens on B's shell and kit: Channels and QR (A1.5, A3.5 UI), templates (A1.6 UI), segments (A2.2), campaigns (A2.4/A2.5).
+- **Current:** three stacked pull requests, to merge in order: #7 (capture links, WhatsApp adapter, notifications) → #8 (public routes) → `claude/agent-a-screens` (A's dashboard screens).
+- **Next:** automations (A3.1–A3.4), integrations and the API (A3.6), and the campaign-detail actions deferred from A2.5.
 - **Held back:** `/sms/webhook/*` and `/o/[token]` (A4.3; needs decision D2, the SMS provider), and Meta template submission and embedded signup (A4.2; needs decision D4, Meta credentials).
-- **Blocked on:** B1.5/B2.1 `inbox/lib` workflow writes (assignment hooks stay no-ops).
+- **Blocked on:** B1.1 (contacts queries, for a real ContactPicker in the campaign audience step), and B1.5/B2.1 `inbox/lib` writes (assignment hooks).
 - **Branching:** per-task branches off `master`, pull request into `master`, the user merges.
 
 ## 2. Landed
+
+### Screens (pull request `claude/agent-a-screens`)
+
+- **Routes, built on B's kit:**
+  - `/dashboard/channels`, `/channels/whatsapp`, `/channels/sms`, `/channels/qr`, `/channels/qr/[linkId]`
+  - `/dashboard/templates`, `/templates/new?channel=&category=`, `/templates/[templateId]`
+  - `/dashboard/segments`, `/segments/new`, `/segments/[segmentId]`
+  - `/dashboard/campaigns?tab=`, `/campaigns/new?goal=&segmentId=&templateId=&contactIds=`, `/campaigns/[campaignId]`, `/campaigns/[campaignId]/edit`
+- **Exports (§5.10):**
+  - `SegmentPicker` (`components/dashboard/segments`) and `TemplatePicker({ channel, value, onChange, approvedOnly? })` (`components/dashboard/templates`).
+  - `ChannelPicker` (`components/dashboard/channels`, re-exported from `messaging`).
+  - `MessageBubble`, `PhonePreview`, `DeliveryState` (`components/dashboard/messaging`).
+- **Backend added for the screens:**
+  - `channels.queries.list/overview`
+  - `channels.mutations.connectDemo/setDefault/disconnect/sendTest`
+  - `segments.queries.ruleOptions`
+  - `campaigns.queries.get` now includes template body fields
+- **Client-safe modules:** `convex/templates/rules.ts`, `convex/segments/rules.ts`, `convex/lib/render.ts` (`CUSTOM_FIELD_KEY`), `convex/core/permissions.ts`.
+- **For B:** the campaign audience step links to `/dashboard/contacts` for "Choose contacts instead". Contacts bulk "Send campaign" should deep-link `/dashboard/campaigns/new?contactIds=…` (≤ 50) or call `campaigns.mutations.createDraftForContacts` (≤ 1,000).
 
 ### Public routes (pull request `claude/agent-a-public-routes`)
 
@@ -295,6 +314,7 @@ expectAppError(promise, code): Promise<data>                        // asserts a
 | CC-A-12 | §7.5 implementation notes: no crons (scheduled launches via `runAt`, per-batch fallback sweeps, self-rescheduling completion); fallback recipient semantics and two additive `campaignRecipients` indexes; launch requires an approved template whenever WhatsApp is in the strategy, a test since the last message edit, and SMS opt-out language; estimate sampling; approve sends immediately; contacts audiences ≤ 1,000; entity stat keys; detail-page actions deferred to A2.5. | No working crons in production; behaviour the spec left open. | applied |
 | CC-A-13 | §7.9 implementation notes: code and ref-marker formats, live-channel links need `qr_capture` and `live_channels`, demo links have no redirect target, link stats, `/l/[code]` held back; WhatsApp credential storage, webhook processing without a registered route, inbound profile name and ad referrals, Meta template submission deferred to A4.2. | Behaviour the spec left open; no new public endpoints without approval. | applied |
 | CC-A-14 | §6/§7.9: `/l/[code]` uses the public anonymous mutation `capture.redirects.scan` (documented exception to `requireMember`); demo links render an explanation page; `/widget.js` doesn't call Convex; `/whatsapp/webhook` is registered with GET handshake, POST signature check and a 256 KB limit. | Public routes approved by the user. | applied |
+| CC-A-15 | §7.9 channel management functions (`connectDemo`, `setDefault`, `disconnect`, `sendTest`, `list`, `overview`) and `segments.queries.ruleOptions` for A's pickers. | Needed by the Channels, QR and segment builder screens. | applied |
 
 ## 5. Known issues
 
