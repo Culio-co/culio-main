@@ -1,16 +1,9 @@
 import type { Metadata } from "next"
-import { requireVerifiedUser } from "@/lib/require-verified-user"
+import { Suspense } from "react"
+import { TemplatesLibrary } from "@/components/dashboard/templates"
 
-// Placeholder (A0.4) until the module lands; renders inside Agent B's dashboard layout once it exists.
-export const metadata: Metadata = { title: "Templates · Culio", robots: { index: false, follow: false } }
+export const metadata: Metadata = { title: "Templates · Culio" }
 
-export default async function Page() {
-    await requireVerifiedUser()
-    return (
-        <main className="mx-auto w-full max-w-5xl px-4 py-10 select-text sm:px-6">
-            <h1 className="text-2xl font-semibold tracking-tight">Templates</h1>
-            <p className="mt-1 text-sm text-muted-foreground">Reusable WhatsApp and SMS messages.</p>
-            <p className="mt-6 rounded-lg border border-dashed border-border p-6 text-sm text-muted-foreground">Coming soon.</p>
-        </main>
-    )
+export default function Page() {
+    return <Suspense><TemplatesLibrary /></Suspense>
 }

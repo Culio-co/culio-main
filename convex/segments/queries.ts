@@ -137,3 +137,25 @@ export const preview = query({
     return { scanned: live.length, matched, estimatedCount, exact, channel, sample, warnings, summary: describeRules(rules, await labelsFor(ctx, businessId, rules)) };
   },
 });
+
+/** Options for rule values and capture-link fields: tags, active members, branches, custom fields, sent campaigns. */
+export const ruleOptions = query({
+  args: { businessId: v.id("businesses") },
+  handler: async (ctx, { businessId }) => {
+    await requirePermission(ctx, businessId, "contacts.view");
+    const [tags, members, branches, customFields, campaigns] = await Promise.all([
+      ctx.db.query("tags").withIndex("by_business_name", q => q.eq("businessId", businessId)).take(500),
+      ctx.db.query("businessMembers").withIndex("by_business", q => q.eq("businessId", businessId).eq("status", "active")).take(200),
+      ctx.db.query("branches").withIndex("by_business", q => q.eq("businessId", businessId)).take(100),
+      ctx.db.query("customFields").withIndex("by_business", q => q.eq("businessId", businessId)).take(200),
+      ctx.db.query("campaigns").withIndex("by_business_created", q => q.eq("businessId", businessId)).order("desc").take(200),
+    ]);
+    return {
+      tags: tags.map(tag => ({ _id: tag._id, name: tag.name })),
+      members: members.map(member => ({ userId: member.userId, name: member.name })),
+      branches: branches.filter(branch => branch.archivedAt === undefined).map(branch => ({ _id: branch._id, name: branch.name })),
+      customFields: customFields.filter(field => field.archivedAt === undefined).map(field => ({ key: field.key, label: field.label, type: field.type, options: field.options })),
+      campaigns: campaigns.filter(campaign => campaign.launchedAt !== undefined).slice(0, 100).map(campaign => ({ _id: campaign._id, name: campaign.name })),
+    };
+  },
+});

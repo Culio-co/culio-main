@@ -1,5 +1,5 @@
 import type { Doc } from "../_generated/dataModel";
-import { CUSTOM_FIELD_KEY } from "../core/contacts";
+import { CUSTOM_FIELD_KEY } from "../lib/render";
 import { addDays, DAY, dayKey, isDayKey, startOfDay } from "../lib/time";
 
 // Spec §7.4 rule model, evaluated without database access. Facts that need indexed lookups
