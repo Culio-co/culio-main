@@ -38,20 +38,24 @@ export async function findActiveMember(ctx: QueryCtx | MutationCtx, businessId: 
 }
 
 /** Active membership of the current user. Non-members get NOT_FOUND (never reveal that a business exists). */
-export async function requireMember(ctx: QueryCtx | MutationCtx, businessId: Id<"businesses">): Promise<Membership> {
+export async function requireMember(
+  ctx: QueryCtx | MutationCtx, businessId: Id<"businesses">, options?: { allowLocked?: boolean },
+): Promise<Membership> {
   const user = await requireUser(ctx);
   const member = await findActiveMember(ctx, businessId, user._id);
   if (!member) fail("NOT_FOUND", NOT_FOUND_MESSAGE);
   const business = await ctx.db.get(businessId);
   if (!business) fail("NOT_FOUND", NOT_FOUND_MESSAGE);
+  if ("scheduler" in ctx && business.deletionRequestedAt !== undefined && !options?.allowLocked)
+    fail("CONFLICT", "This workspace is read-only while support reviews its deletion request.");
   return { user, member, business };
 }
 
 /** requireMember plus the §5.2 permission check. Members without it get FORBIDDEN. */
 export async function requirePermission(
-  ctx: QueryCtx | MutationCtx, businessId: Id<"businesses">, permission: Permission,
+  ctx: QueryCtx | MutationCtx, businessId: Id<"businesses">, permission: Permission, options?: { allowLocked?: boolean },
 ): Promise<Membership> {
-  const membership = await requireMember(ctx, businessId);
+  const membership = await requireMember(ctx, businessId, options);
   if (!can(membership.member.role, permission)) {
     fail("FORBIDDEN", `Your role (${ROLE_LABELS[membership.member.role]}) can't do this. Ask an owner or admin for access.`, { permission });
   }

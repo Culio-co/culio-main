@@ -42,6 +42,8 @@ export const claim = internalMutation({
       await markMessageFailed(ctx, message, reason, detail);
       return null;
     };
+    const business = await ctx.db.get(message.businessId);
+    if (business?.deletionRequestedAt !== undefined) return fail("cancelled", "The workspace is read-only.");
     if (message.campaignId) {
       const campaign = await ctx.db.get(message.campaignId);
       if (!campaign || campaign.status === "cancelled") return fail("cancelled", "The campaign was cancelled before this message was sent.");

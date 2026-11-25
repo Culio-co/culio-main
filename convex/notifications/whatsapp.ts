@@ -19,7 +19,7 @@ export const recipient = internalQuery({
       ctx.db.get(businessId), findActiveMember(ctx, businessId, userId), preferences(ctx, businessId, userId),
     ]);
     const link = prefs?.whatsappLink;
-    if (!business || !member || !prefs?.prefs[type]?.whatsapp || !link || link.windowEndsAt <= Date.now() || !isE164(link.phone)) return null;
+    if (!business || business.deletionRequestedAt !== undefined || !member || !prefs?.prefs[type]?.whatsapp || !link || link.windowEndsAt <= Date.now() || !isE164(link.phone)) return null;
     const channel = await ctx.db.get(link.channelId);
     if (!channel || channel.businessId !== businessId || channel.type !== "whatsapp" || channel.provider !== META_PROVIDER || channel.status !== "connected") return null;
     const blocked = await ctx.db.query("suppressions").withIndex("by_business_phone", q =>

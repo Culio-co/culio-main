@@ -64,6 +64,7 @@ export async function receiveInbound(ctx: MutationCtx, input: InboundInput): Pro
   }
   const business = await ctx.db.get(channel.businessId);
   if (!business) return { status: "ignored", reason: "unknown_business" };
+  if (business.deletionRequestedAt !== undefined) return { status: "ignored", reason: "workspace_read_only" };
   const normalized = normalizePhone(input.from, business.country);
   if (!normalized) return { status: "ignored", reason: "invalid_number" };
   const at = input.at ?? Date.now();
