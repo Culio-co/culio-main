@@ -38,7 +38,9 @@ export const messagingTables = {
     .index("by_business_last", ["businessId", "lastMessageAt"])
     .index("by_business_status_last", ["businessId", "status", "lastMessageAt"])
     .index("by_business_assignee_last", ["businessId", "assigneeUserId", "lastMessageAt"])
+    .index("by_business_assignee_status_unread", ["businessId", "assigneeUserId", "status", "unreadCount"])
     .index("by_business_needs_reply", ["businessId", "needsReply", "slaDueAt"])
+    .index("by_business_status_sla", ["businessId", "status", "needsReply", "slaDueAt"])
     .index("by_business_follow_up", ["businessId", "followUpAt"]),
 
   messages: defineTable({

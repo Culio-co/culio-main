@@ -55,7 +55,8 @@ export const contactsTables = {
     createdBy: v.union(userId, v.literal("automation")), completedAt: v.optional(v.number()), createdAt: v.number(),
   }).index("by_business_status_due", ["businessId", "status", "dueAt"])
     .index("by_assignee_status_due", ["businessId", "assigneeUserId", "status", "dueAt"])
-    .index("by_contact", ["contactId"]).index("by_conversation", ["conversationId"]),
+    .index("by_contact", ["contactId"]).index("by_conversation", ["conversationId"])
+    .index("by_conversation_type_status_due", ["conversationId", "type", "status", "dueAt"]),
 
   contactImportUploads: defineTable({
     businessId: v.id("businesses"), createdBy: userId, size: v.number(), sha256: v.string(), expiresAt: v.number(),

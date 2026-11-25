@@ -4,6 +4,15 @@ import { lit, userId } from "./_shared";
 
 // Spec §4.8. Owned by Agent B after G0.
 export const platformTables = {
+  inboxAttachments: defineTable({
+    businessId: v.id("businesses"), conversationId: v.id("conversations"), userId,
+    storageId: v.id("_storage"), mimeType: v.string(), fileName: v.string(), expiresAt: v.number(),
+  }),
+  inboxSendRequests: defineTable({
+    businessId: v.id("businesses"), userId, conversationId: v.id("conversations"), requestId: v.string(),
+    messageId: v.id("messages"), channel: lit("whatsapp", "sms"), deferredUntil: v.optional(v.number()),
+  }).index("by_request", ["businessId", "userId", "requestId"]),
+
   notifications: defineTable({
     businessId: v.id("businesses"), userId, type: v.string(), title: v.string(), body: v.optional(v.string()),
     href: v.string(), severity: lit("info", "warning", "critical"), readAt: v.optional(v.number()), createdAt: v.number(),

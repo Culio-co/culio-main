@@ -760,7 +760,8 @@ softDeleteContact(ctx, contactId, actor): Promise<void>  // sets deletedAt, clea
 
 // convex/core/conversations.ts
 getOrCreateConversation(ctx, { businessId, contactId, channelType }): Promise<Id<"conversations">>
-appendMessage(ctx, message: MessageInput): Promise<Id<"messages">>   // only called by messaging/* and inbox notes
+appendMessage(ctx, message: MessageInput, options?: { preservePreview?: boolean }): Promise<Id<"messages">>
+                                                         // Inbox system lines can preserve the conversation preview
                                                          // updates last*, unread, window, needsReply, slaDueAt
 
 // convex/core/usage.ts
@@ -1027,6 +1028,8 @@ Each module lists its owner, backend surface, UI, rules and acceptance criteria.
 - Filters (single select): All, Unassigned, Mine, Open, Waiting on customer, Follow-up due, Booked or converted, Closed, Spam. Channel chips: WhatsApp, SMS. Lead chips: New lead, Hot, Warm, Cold, Existing customer, VIP, At risk (`leadTemperature` or contact `lifecycleStage`). Search by name/phone. Filter state lives in the URL.
 - Index choice: Unassigned/Mine → `by_business_assignee_last`; status filters → `by_business_status_last`; Follow-up due → `by_business_follow_up`; otherwise `by_business_last`; chips are applied as post-index filters.
 - Row: name or phone, last message preview, channel icon, relative time, assignee avatar, up to 2 tags (+n), unread count, SLA warning (amber when 75% of the SLA has elapsed, red when breached; recomputed client-side every 30 s).
+
+**B1.5 backend (CC-B-4).** The Inbox badge query uses `conversations.by_business_assignee_status_unread` and `by_business_status_sla`. It caps badge values at 100 (display as 99+). The follow-up queue uses the due-date index, with the oldest due task first. Inbox system lines preserve the last message preview. The REQ-A-3 engine hooks delegate to the real Inbox assignment helper.
 
 **Thread.** Top bar: name, phone, channel, status badge, assignee picker, more actions (Close, Mark as converted, Mark as spam, Schedule follow-up, View contact, Opt out contact). Messages (`inbox.queries.messages`, paginated 40, reverse-chronological, virtualised): bubbles from A's `MessageBubble`, day separators, campaign and automation source labels, internal notes on a distinct tinted background with author, system lines (assigned, closed, converted, opted out), delivery state on outgoing messages, failed messages with reason and Retry.
 

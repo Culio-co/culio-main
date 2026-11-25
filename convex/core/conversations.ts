@@ -53,7 +53,7 @@ async function followUpSlaMinutes(ctx: MutationCtx, businessId: Id<"businesses">
  * open → waiting_on_customer. Also stamps the contact's interaction and campaign fields.
  * Only messaging/* and inbox notes call this; it never contacts a provider.
  */
-export async function appendMessage(ctx: MutationCtx, message: MessageInput): Promise<Id<"messages">> {
+export async function appendMessage(ctx: MutationCtx, message: MessageInput, options?: { preservePreview?: boolean }): Promise<Id<"messages">> {
   const conversation = await ctx.db.get(message.conversationId);
   if (!conversation || conversation.businessId !== message.businessId || conversation.contactId !== message.contactId) {
     fail("NOT_FOUND", "This conversation no longer exists.");
@@ -64,6 +64,7 @@ export async function appendMessage(ctx: MutationCtx, message: MessageInput): Pr
 
   const now = message.createdAt ?? Date.now();
   const messageId = await ctx.db.insert("messages", { ...message, attempts: message.attempts ?? 0, createdAt: now });
+  if (options?.preservePreview && message.direction === "internal" && message.kind === "system") return messageId;
 
   const patch: Partial<Doc<"conversations">> = {
     lastMessageAt: now, lastMessagePreview: messagePreview(message), lastMessageDirection: message.direction,

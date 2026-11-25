@@ -2,6 +2,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { isAppError } from "../lib/errors";
 import { notify } from "../notifications/lib";
+import { assignConversation } from "../inbox/lib";
 import { requireCanSendLive, requireFeature, requireWithinLimit } from "../plans/lib";
 import type { Actor } from "./tenancy";
 
@@ -24,18 +25,18 @@ export async function requireSegmentRuleAllowance(ctx: QueryCtx | MutationCtx, b
   if (ruleCount > 2) await requireFeature(ctx, business, "segment_builder");
 }
 
-/** Auto-assignment of an unassigned conversation after an inbound message (§5.6 inbound step).
- * NO-OP: the conversation stays unassigned. TODO(B2.1, REQ-A-3): `await assignConversation(ctx, { conversationId, assigneeUserId: "auto", actor })` */
-export async function autoAssignConversation(_ctx: MutationCtx, _args: { conversationId: Id<"conversations">; actor: Actor }): Promise<void> {
-  void _ctx;
-  void _args;
+/** Apply the workspace assignment policy to an unassigned inbound conversation. */
+export async function autoAssignConversation(ctx: MutationCtx, args: { conversationId: Id<"conversations">; actor: Actor }): Promise<void> {
+  await assignConversation(ctx, { ...args, assigneeUserId: "auto" });
 }
 
-/** Capture-link assignee on the first inbound message. NO-OP until inbox/lib lands.
- * TODO(B1.5, REQ-A-3): `await assignConversation(ctx, { conversationId, assigneeUserId: userId, actor })` */
-export async function assignConversationTo(_ctx: MutationCtx, _args: { conversationId: Id<"conversations">; userId: string; actor: Actor }): Promise<void> {
-  void _ctx;
-  void _args;
+/** A stale capture-link or automation assignee must not block the inbound message. */
+export async function assignConversationTo(ctx: MutationCtx, args: { conversationId: Id<"conversations">; userId: string; actor: Actor }): Promise<void> {
+  try {
+    await assignConversation(ctx, { conversationId: args.conversationId, assigneeUserId: args.userId, actor: args.actor });
+  } catch (error) {
+    if (!isAppError(error, "NOT_FOUND")) throw error;
+  }
 }
 
 export type TeamNotification = Parameters<typeof notify>[1];
