@@ -11,6 +11,7 @@ import type { Metric, Report, Table } from "../../../../convex/analytics/reportD
 import { analyticsSections, type AnalyticsSection } from "../../../../convex/analytics/sections"
 import { FeatureGate, PageHeader, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
+import { useMediaQuery } from "@/components/dashboard/kit/use-media-query"
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { card, number, percentage } from "./charts"
 import { useReportScope } from "./filters"
@@ -41,7 +42,7 @@ function MetricCards({ metrics, prior }: { metrics: Metric[]; prior?: Metric[] }
       const previous = prior?.find(row => row.label === metric.label)
       return <article key={metric.label} className={card}>
         <h2 className="text-sm text-muted-foreground">{metric.label}</h2>
-        <p className="mt-1 text-2xl font-semibold tabular-nums">{displayMetric(metric)}</p>
+        <p className="mt-1 text-xl font-semibold tabular-nums [overflow-wrap:anywhere] md:text-2xl">{displayMetric(metric)}</p>
         {previous && <p className="text-xs text-muted-foreground">Previous {displayMetric(previous)}</p>}
       </article>
     })}
@@ -49,6 +50,7 @@ function MetricCards({ metrics, prior }: { metrics: Metric[]; prior?: Metric[] }
 }
 
 function ReportChart({ chart, previous, snapshots = false }: { chart: Report["trend"]; previous?: Report["trend"]; snapshots?: boolean }) {
+  const wideChart = useMediaQuery("(min-width: 768px)")
   const rows = chart.points.map((point, index) => ({
     day: point.day, current: point.value, previous: previous?.points[index]?.value, priorDay: previous?.points[index]?.day,
   }))
@@ -56,12 +58,12 @@ function ReportChart({ chart, previous, snapshots = false }: { chart: Report["tr
   return <section className={card}>
     <h2 className="mb-3 font-semibold">{chart.label}</h2>
     {show ? <>
-      <ChartContainer config={seriesColors} className="aspect-auto h-52 min-w-0" aria-label={chart.label}>
+      <ChartContainer config={seriesColors} className="aspect-auto h-44 min-w-0 md:h-52" aria-label={chart.label}>
         <LineChart data={rows} accessibilityLayer margin={{ left: 0, right: 16 }}>
-          <CartesianGrid vertical={false} /><XAxis dataKey="day" tickFormatter={displayDay} minTickGap={30} /><YAxis allowDecimals={false} width={50} />
+          <CartesianGrid vertical={false} /><XAxis dataKey="day" tickFormatter={displayDay} minTickGap={wideChart ? 30 : 42} /><YAxis allowDecimals={false} width={wideChart ? 50 : 36} tickCount={wideChart ? 5 : 4} />
           <ChartTooltip labelFormatter={value => displayDay(String(value))} content={<ChartTooltipContent />} />
-          <Line dataKey="current" stroke="var(--color-current)" strokeWidth={2} dot={snapshots || rows.length === 1} connectNulls={snapshots} isAnimationActive={false} />
-          {previous && <Line dataKey="previous" stroke="var(--color-previous)" strokeDasharray="4 4" dot={snapshots || rows.length === 1} connectNulls={snapshots} isAnimationActive={false} />}
+          <Line dataKey="current" stroke="var(--color-current)" strokeWidth={2} dot={(wideChart && snapshots) || rows.length === 1} connectNulls={snapshots} isAnimationActive={false} />
+          {wideChart && previous && <Line dataKey="previous" stroke="var(--color-previous)" strokeDasharray="4 4" dot={(wideChart && snapshots) || rows.length === 1} connectNulls={snapshots} isAnimationActive={false} />}
         </LineChart>
       </ChartContainer>
       <details className="mt-2 text-sm">
@@ -82,16 +84,16 @@ function ReportTable({ table, children }: { table: Table; children?: React.React
   return <section className={card}>
     <h2 className="mb-3 font-semibold">{table.title}</h2>
     {table.rows.length ? <div className="overflow-x-auto">
-      <table className="w-full whitespace-nowrap text-left text-sm">
-        <thead><tr className="border-b">{table.columns.map(column => <th key={column} scope="col" className="px-2 py-1.5 font-medium text-muted-foreground">{column}</th>)}</tr></thead>
-        <tbody>{table.rows.map(row => <tr key={row.key} className="border-b last:border-0">
+      <table role="table" data-responsive-table className="w-full whitespace-nowrap text-left text-sm">
+        <thead role="rowgroup"><tr role="row" className="border-b">{table.columns.map(column => <th key={column} role="columnheader" scope="col" className="px-2 py-1.5 font-medium text-muted-foreground">{column}</th>)}</tr></thead>
+        <tbody role="rowgroup">{table.rows.map(row => <tr key={row.key} role="row" className="border-b last:border-0">
           {row.cells.map((cell, index) => {
             const formatted = typeof cell === "number" ? compactNumber.format(cell) : cell ?? "—"
             return index === 0
-              ? <th className="px-2 py-2 font-medium" scope="row" key={index}>
+              ? <th role="rowheader" data-card-title className="px-2 py-2 font-medium" scope="row" key={index}>
                 {row.href ? <Link href={row.href} className="underline underline-offset-4">{formatted}</Link> : formatted}
               </th>
-              : <td className="px-2 py-2 tabular-nums" key={index}>{formatted}</td>
+              : <td role="cell" data-label={table.columns[index]} className="px-2 py-2 tabular-nums" key={index}>{formatted}</td>
           })}
         </tr>)}</tbody>
       </table>
@@ -207,7 +209,7 @@ function ReportContent({ section }: { section: AnalyticsSection }) {
     {detailOptions.length > 0 && <div className="space-y-2">
       <label className="flex flex-wrap items-center gap-2 text-sm">
         {section === "automations" ? "Automation for step breakdown" : "Segment for size history"}
-        <select className="rounded-md border bg-background p-2" value={detail} onChange={event => setSelected(event.target.value)}>
+        <select className="min-w-0 max-w-full rounded-md border bg-background p-2" value={detail} onChange={event => setSelected(event.target.value)}>
           {detailOptions.map(row => <option key={row.key} value={row.key}>{row.cells[0]}</option>)}
         </select>
       </label>

@@ -193,7 +193,7 @@ function WorkspaceContacts() {
 
       <div className="grid gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="relative max-w-md flex-1 basis-64">
+          <div className="relative min-w-0 max-w-md flex-1 basis-64">
             <IconSearch
               aria-hidden
               className="pointer-events-none absolute top-2 left-3 size-4 text-muted-foreground"
@@ -230,6 +230,7 @@ function WorkspaceContacts() {
 
       <DataTable<Doc<"contacts">>
         key={`${tableVersion}:${JSON.stringify(filters)}`}
+        mobileCards
         columnStorageKey={`culio.contacts.columns.${businessId}`}
         rows={results}
         getRowId={(row) => row._id}

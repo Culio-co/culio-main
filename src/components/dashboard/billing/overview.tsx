@@ -107,14 +107,15 @@ function History({ date, canManage, hasPortal }: { date: (value: number) => stri
       : "Prepaid payments appear here once confirmed."}</p>
     {payments.status === "LoadingFirstPage" ? <p role="status" className="text-sm">Loading invoices…</p>
       : !payments.results.length ? <p className="text-sm text-muted-foreground">No prepaid payments.</p> : <div className="overflow-x-auto">
-        <table className="w-full whitespace-nowrap text-left text-sm">
-          <thead><tr className="border-b text-muted-foreground">
-            {["Paid on", "Billing period", "Amount", "Access through"].map(label => <th className="px-2 py-2 font-medium" scope="col" key={label}>{label}</th>)}
+        <table role="table" data-responsive-table className="w-full whitespace-nowrap text-left text-sm">
+          <thead role="rowgroup"><tr role="row" className="border-b text-muted-foreground">
+            {["Paid on", "Billing period", "Amount", "Access through"].map(label => <th role="columnheader" className="px-2 py-2 font-medium" scope="col" key={label}>{label}</th>)}
           </tr></thead>
-          <tbody>{payments.results.map(row => <tr className="border-b last:border-0" key={row._id}>
-            <td className="px-2 py-2">{date(row.paidAt)}</td><td className="px-2 py-2 capitalize">{row.frequency}</td>
-            <td className="px-2 py-2">{new Intl.NumberFormat(undefined, { style: "currency", currency: row.currency }).format(row.amount)}</td>
-            <td className="px-2 py-2">{date(row.accessUntil)}</td>
+          <tbody role="rowgroup">{payments.results.map(row => <tr role="row" className="border-b last:border-0" key={row._id}>
+            <td role="cell" data-label="Paid on" className="px-2 py-2">{date(row.paidAt)}</td>
+            <td role="cell" data-label="Billing period" className="px-2 py-2 capitalize">{row.frequency}</td>
+            <td role="cell" data-label="Amount" className="px-2 py-2">{new Intl.NumberFormat(undefined, { style: "currency", currency: row.currency }).format(row.amount)}</td>
+            <td role="cell" data-label="Access through" className="px-2 py-2">{date(row.accessUntil)}</td>
           </tr>)}</tbody>
         </table>
       </div>}
@@ -128,13 +129,14 @@ function CreditLedger({ date }: { date: (value: number) => string }) {
     <h2 className="font-semibold">SMS credit activity</h2>
     {ledger.status === "LoadingFirstPage" ? <p role="status" className="text-sm">Loading activity…</p>
       : !ledger.results.length ? <p className="text-sm text-muted-foreground">No credit activity yet.</p> : <div className="overflow-x-auto">
-        <table className="w-full whitespace-nowrap text-left text-sm">
-          <thead><tr className="border-b text-muted-foreground">
-            {["Date", "Activity", "Change in available credits"].map(label => <th className="px-2 py-2 font-medium" scope="col" key={label}>{label}</th>)}
+        <table role="table" data-responsive-table className="w-full whitespace-nowrap text-left text-sm">
+          <thead role="rowgroup"><tr role="row" className="border-b text-muted-foreground">
+            {["Date", "Activity", "Change in available credits"].map(label => <th role="columnheader" className="px-2 py-2 font-medium" scope="col" key={label}>{label}</th>)}
           </tr></thead>
-          <tbody>{ledger.results.map(row => <tr className="border-b last:border-0" key={row._id}>
-            <td className="px-2 py-2">{date(row.createdAt)}</td><td className="px-2 py-2">{reasons[row.reason]}</td>
-            <td className="px-2 py-2 tabular-nums">{row.delta > 0 && "+"}{number(row.delta)}</td>
+          <tbody role="rowgroup">{ledger.results.map(row => <tr role="row" className="border-b last:border-0" key={row._id}>
+            <td role="cell" data-label="Date" className="px-2 py-2">{date(row.createdAt)}</td>
+            <td role="cell" data-label="Activity" className="px-2 py-2">{reasons[row.reason]}</td>
+            <td role="cell" data-label="Change in available credits" className="px-2 py-2 tabular-nums">{row.delta > 0 && "+"}{number(row.delta)}</td>
           </tr>)}</tbody>
         </table>
       </div>}

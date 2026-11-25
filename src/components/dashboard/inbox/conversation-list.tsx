@@ -94,7 +94,7 @@ export function ConversationList({ selected }: { selected?: Id<"conversations"> 
           </select>
         </div>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {results.map(({ conversation, contact, tags, extraTags, assignee }) => {
           const sla = conversation.slaDueAt
           const span = sla && conversation.lastInboundAt ? sla - conversation.lastInboundAt : undefined

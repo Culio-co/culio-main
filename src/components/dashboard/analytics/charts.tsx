@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts"
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
+import { useMediaQuery } from "@/components/dashboard/kit/use-media-query"
 
 type Point = { day: string; sent: number; delivered: number; replies: number; conversions: number }
 const metrics = { sent: "Sent", delivered: "Delivered", replies: "Replies", conversions: "Conversions" } as const
@@ -24,6 +25,7 @@ export function percentage(value: number | null) {
 
 export function Trend({ title, current, previous }: { title: string; current: Point[]; previous: Point[] | null }) {
   const [metric, setMetric] = useState<Metric>("sent")
+  const wideChart = useMediaQuery("(min-width: 768px)")
   const chart = current.map((point, i) => ({
     day: point.day, priorDay: previous?.[i]?.day, current: point[metric], previous: previous?.[i]?.[metric],
   }))
@@ -38,17 +40,17 @@ export function Trend({ title, current, previous }: { title: string; current: Po
       </label>
     </div>
     {chart.some(row => row.current || row.previous) ? <>
-      <ChartContainer config={config} className="aspect-auto h-56 w-full min-w-0" aria-label={metrics[metric] + " by day"}>
+      <ChartContainer config={config} className="aspect-auto h-44 w-full min-w-0 md:h-56" aria-label={metrics[metric] + " by day"}>
         <LineChart data={chart} accessibilityLayer margin={{ left: 0, right: 12 }}>
           <CartesianGrid vertical={false} />
-          <XAxis dataKey="day" tickFormatter={dayLabel} minTickGap={30} />
-          <YAxis allowDecimals={false} width={42} />
+          <XAxis dataKey="day" tickFormatter={dayLabel} minTickGap={wideChart ? 30 : 42} />
+          <YAxis allowDecimals={false} width={wideChart ? 42 : 32} tickCount={wideChart ? 5 : 4} />
           <ChartTooltip labelFormatter={label => dayLabel(String(label))} content={<ChartTooltipContent />} />
           <Line dataKey="current" type="linear" stroke="var(--color-current)" strokeWidth={2} dot={chart.length === 1} isAnimationActive={false} />
-          {!!previous && <Line dataKey="previous" type="linear" stroke="var(--color-previous)" strokeDasharray="4 4" dot={chart.length === 1} isAnimationActive={false} />}
+          {wideChart && previous && <Line dataKey="previous" type="linear" stroke="var(--color-previous)" strokeDasharray="4 4" dot={chart.length === 1} isAnimationActive={false} />}
         </LineChart>
       </ChartContainer>
-      {previous && <p className="text-xs text-muted-foreground">Dashed line is the previous period, aligned by day number.</p>}
+      {previous && <p className="hidden text-xs text-muted-foreground md:block">Dashed line is the previous period, aligned by day number.</p>}
       <details className="mt-3 text-sm">
         <summary className="cursor-pointer">Daily values</summary>
         <div className="mt-2 max-h-56 overflow-auto">

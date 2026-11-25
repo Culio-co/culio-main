@@ -49,33 +49,33 @@ export function Mapping({
           <option value="mdy">MM/DD/YYYY</option>
         </select>
       </label>
-      <div className="overflow-x-auto border">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-muted/50">
-            <tr>
-              <th className="p-3" scope="col">
+      <div className="min-w-0 overflow-x-auto md:border">
+        <table role="table" data-responsive-table className="w-full text-left text-sm">
+          <thead role="rowgroup" className="bg-muted/50">
+            <tr role="row">
+              <th role="columnheader" className="p-3" scope="col">
                 CSV column
               </th>
-              <th className="p-3" scope="col">
+              <th role="columnheader" className="p-3" scope="col">
                 Contact field
               </th>
-              <th className="p-3" scope="col">
+              <th role="columnheader" className="p-3" scope="col">
                 Sample values
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y">
+          <tbody role="rowgroup" className="md:divide-y">
             {job.headers.map((header, column) => {
               const current = mapping.find((item) => item.column === column)?.field ?? ""
               return (
-                <tr key={column}>
-                  <th className="px-3 py-2 font-medium" scope="row">
+                <tr key={column} role="row">
+                  <th role="rowheader" data-card-title className="px-3 py-2 font-medium" scope="row">
                     {header}
                   </th>
-                  <td className="px-3 py-2">
+                  <td role="cell" data-label="Contact field" data-card-wide className="px-3 py-2">
                     <select
                       aria-label={`Map ${header} (column ${column + 1})`}
-                      className={selectClass}
+                      className={selectClass + " max-w-full"}
                       value={current}
                       onChange={(event) => {
                         const next = mapping.filter((item) => item.column !== column)
@@ -97,10 +97,10 @@ export function Mapping({
                       ))}
                     </select>
                   </td>
-                  <td className="max-w-64 px-3 py-2 text-muted-foreground">
+                  <td role="cell" data-label="Sample values" data-card-wide className="max-w-64 px-3 py-2 text-muted-foreground">
                     <ul className="grid gap-0.5">
                       {job.sampleRows.map((row, index) => (
-                        <li key={index} className="truncate" title={row[column]}>
+                        <li key={index} className="md:truncate" title={row[column]}>
                           {row[column] || "—"}
                         </li>
                       ))}

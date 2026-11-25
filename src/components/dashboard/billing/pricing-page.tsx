@@ -75,14 +75,14 @@ function WorkspacePricing() {
       <section className={panel}>
         <h2 className="font-semibold">Plan features and limits</h2>
         <div className="overflow-x-auto">
-          <table className="w-full whitespace-nowrap text-sm">
-            <thead><tr className="border-b"><th className="p-2 text-left" scope="col">Included</th>
-              {data.plans.map(offer => <th className="p-2" scope="col" key={offer.key}>{planNames[offer.key]}</th>)}</tr></thead>
-            <tbody>
-              {limits.map(([key, label]) => <tr className="border-b" key={key}><th className="p-2 text-left font-medium" scope="row">{label}</th>
-                {data.plans.map(offer => <td className="p-2 text-center" key={offer.key}>{offer.limits[key]?.toLocaleString() ?? "Unlimited"}</td>)}</tr>)}
-              {features.map(([key, label]) => <tr className="border-b last:border-0" key={key}><th className="p-2 text-left font-medium" scope="row">{label}</th>
-                {data.plans.map(offer => <td className="p-2 text-center" key={offer.key}>{offer.features[key] ? "Yes" : "—"}</td>)}</tr>)}
+          <table role="table" data-responsive-table className="w-full whitespace-nowrap text-sm">
+            <thead role="rowgroup"><tr role="row" className="border-b"><th role="columnheader" className="p-2 text-left" scope="col">Included</th>
+              {data.plans.map(offer => <th role="columnheader" className="p-2" scope="col" key={offer.key}>{planNames[offer.key]}</th>)}</tr></thead>
+            <tbody role="rowgroup">
+              {limits.map(([key, label]) => <tr role="row" className="border-b" key={key}><th role="rowheader" data-card-title className="p-2 text-left font-medium" scope="row">{label}</th>
+                {data.plans.map(offer => <td role="cell" data-label={planNames[offer.key]} className="p-2 text-center" key={offer.key}>{offer.limits[key]?.toLocaleString() ?? "Unlimited"}</td>)}</tr>)}
+              {features.map(([key, label]) => <tr role="row" className="border-b last:border-0" key={key}><th role="rowheader" data-card-title className="p-2 text-left font-medium" scope="row">{label}</th>
+                {data.plans.map(offer => <td role="cell" data-label={planNames[offer.key]} className="p-2 text-center" key={offer.key}>{offer.features[key] ? "Yes" : "—"}</td>)}</tr>)}
             </tbody>
           </table>
         </div>

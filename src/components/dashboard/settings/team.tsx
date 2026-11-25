@@ -69,13 +69,16 @@ function Team({ owner, members, branches, invites }: {
         <Button onClick={() => setShowInvite(value => !value)} aria-expanded={showInvite}>Invite team member</Button>
       </div>
       <div className="overflow-x-auto">
-        <table className="w-full whitespace-nowrap text-left text-sm">
-          <thead><tr className="border-b text-muted-foreground">{["Name", "Email", "Role", "Branches", "Status", "Actions"].map(label => <th className="p-2 font-medium" key={label}>{label}</th>)}</tr></thead>
-          <tbody>{members.map(row => (
-            <tr className="border-b last:border-0" key={row._id}>
-              <td className="p-2">{row.name}</td><td className="p-2">{row.email}</td><td className="p-2">{ROLE_LABELS[row.role]}</td>
-              <td className="p-2">{branchNames(row.branchIds)}</td><td className="p-2 capitalize">{row.status}</td>
-              <td className="p-2">{row.status === "active" && row.role !== "owner" && (owner || row.role !== "admin") &&
+        <table role="table" data-responsive-table className="w-full whitespace-nowrap text-left text-sm">
+          <thead role="rowgroup"><tr role="row" className="border-b text-muted-foreground">{["Name", "Email", "Role", "Branches", "Status", "Actions"].map(label => <th role="columnheader" scope="col" className="p-2 font-medium" key={label}>{label}</th>)}</tr></thead>
+          <tbody role="rowgroup">{members.map(row => (
+            <tr role="row" className="border-b last:border-0" key={row._id}>
+              <th role="rowheader" scope="row" data-card-title className="p-2 font-normal">{row.name}</th>
+              <td role="cell" data-label="Email" data-card-wide className="p-2">{row.email}</td>
+              <td role="cell" data-label="Role" className="p-2">{ROLE_LABELS[row.role]}</td>
+              <td role="cell" data-label="Branches" className="p-2">{branchNames(row.branchIds)}</td>
+              <td role="cell" data-label="Status" className="p-2 capitalize">{row.status}</td>
+              <td role="cell" className="p-2">{row.status === "active" && row.role !== "owner" && (owner || row.role !== "admin") &&
                 <Button size="sm" variant="ghost" aria-label={"Manage " + row.name} onClick={() => { setSelected(row._id); setRemoving(undefined); setTransferring(false) }}>Manage</Button>}
               </td>
             </tr>
@@ -138,11 +141,11 @@ function Team({ owner, members, branches, invites }: {
     <details className={panel}>
       <summary className="cursor-pointer font-semibold">Role permissions</summary>
       <div className="overflow-x-auto">
-        <table className="w-full whitespace-nowrap text-sm">
-          <thead><tr><th className="p-2 text-left">Permission</th>{ROLES.map(role => <th className="p-2" key={role}>{ROLE_LABELS[role]}</th>)}</tr></thead>
-          <tbody>{PERMISSIONS.map(permission => <tr className="border-t" key={permission}>
-            <th className="p-2 text-left font-normal">{permission.replace(".", " · ")}</th>
-            {ROLES.map(role => <td key={role} className="p-2 text-center">{can(role, permission) ? "Yes" : "—"}</td>)}
+        <table role="table" data-responsive-table className="w-full whitespace-nowrap text-sm">
+          <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" className="p-2 text-left">Permission</th>{ROLES.map(role => <th role="columnheader" scope="col" className="p-2" key={role}>{ROLE_LABELS[role]}</th>)}</tr></thead>
+          <tbody role="rowgroup">{PERMISSIONS.map(permission => <tr role="row" className="border-t" key={permission}>
+            <th role="rowheader" scope="row" data-card-title className="p-2 text-left font-normal">{permission.replace(".", " · ")}</th>
+            {ROLES.map(role => <td role="cell" key={role} data-label={ROLE_LABELS[role]} className="p-2 text-center">{can(role, permission) ? "Yes" : "—"}</td>)}
           </tr>)}</tbody>
         </table>
       </div>
