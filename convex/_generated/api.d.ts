@@ -68,6 +68,10 @@ import type * as schema_segments from "../schema/segments.js";
 import type * as schema_templates from "../schema/templates.js";
 import type * as schema_tenancy from "../schema/tenancy.js";
 import type * as signupAlerts from "../signupAlerts.js";
+import type * as templates_lib from "../templates/lib.js";
+import type * as templates_mutations from "../templates/mutations.js";
+import type * as templates_queries from "../templates/queries.js";
+import type * as templates_system from "../templates/system.js";
 import type * as workspace_scheduled from "../workspace/scheduled.js";
 
 import type {
@@ -137,6 +141,10 @@ declare const fullApi: ApiFromModules<{
   "schema/templates": typeof schema_templates;
   "schema/tenancy": typeof schema_tenancy;
   signupAlerts: typeof signupAlerts;
+  "templates/lib": typeof templates_lib;
+  "templates/mutations": typeof templates_mutations;
+  "templates/queries": typeof templates_queries;
+  "templates/system": typeof templates_system;
   "workspace/scheduled": typeof workspace_scheduled;
 }>;
 
