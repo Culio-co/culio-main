@@ -4,13 +4,36 @@ Written only by Agent A (Engine and Outbound). Agent B reads it before every bra
 
 ## 1. Status
 
-- **Current:** Phase 1 (the part that doesn't need B) is open as a pull request into `master` on branch `claude/agent-a-phase-1`: A1.1, A1.2, A1.3, A1.4, the A1.6 backend and A2.1 (pulled forward). Phase 0 is merged (`71ef2e7`).
-- **Held back:** A1.5 (Channels pages) and the A1.6 template UI wait for B's shell and kit (B0.2/B0.3). The segment nightly-recount cron is not registered (no working crons in production yet).
-- **Next:** A2.2 segment UI and A1.5/A1.6 UI once B0.2/B0.3 are on `master`; A2.3 campaign backend.
-- **Blocked on:** B0.4 (`plans/lib`, `workspace/lib`), B0.5 (`notifications/lib`), B1.5/B2.1 (`inbox/lib`). Until they land, the marked hooks in `convex/core/hooks.ts` stand in (see Requests).
-- **Branching:** per-phase branches off `master`, pull request into `master`, the user merges.
+- **Current:** A2.3 campaign backend is open as a pull request into `master` on branch `claude/agent-a-campaigns`. Phase 1 (A1.1–A1.4, A1.6 backend, A2.1) is merged (`1d541c5`).
+- **Held back:** A1.5 Channels pages, the A1.6 template UI, A2.2 segment UI and A2.4/A2.5 campaign UI wait for B's shell and kit (B0.2/B0.3). No crons are registered.
+- **Next:** A3.5 capture-link backend (without the public `/l/<code>` route until approved), A4.1 WhatsApp adapter (fixtures only, no webhook route), A3.1 automation runtime (assign/task steps behind hooks).
+- **Blocked on:** B0.4 (`plans/lib`, `workspace/lib`), B0.5 (`notifications/lib`), B1.5/B2.1 (`inbox/lib`, `tasks/lib`) and B0.2/B0.3 for every A screen.
+- **Branching:** per-task branches off `master`, pull request into `master`, the user merges.
 
 ## 2. Landed
+
+### A2.3 campaign backend (pull request `claude/agent-a-campaigns`)
+
+- **Queries `[contacts.view]`:** `api.campaigns.queries.list({ businessId, status?, paginationOpts })` (rows carry `stats`), `get` → `{ campaign, stats, segment, template }`, `estimate({ businessId, campaignId })` → `{ audience, whatsappReachable, smsReachable, excluded: { noConsent, optedOut, invalid, noChannel }, whatsappCostMinor, smsCredits, currency, computedAt, exact }`, `recipients({ …, status?, paginationOpts })`, `replies` (with `conversationId`), `conversions`, `timeline`, `listForPicker`.
+- **Mutations:**
+  - `[campaigns.manage]`: `create({ businessId, goal, name?, segmentId?, templateId? })`, `createDraftForContacts({ businessId, contactIds ≤ 1,000, goal? })`, `update` (builder autosave; message/channel edits clear the test send), `sendTest({ businessId, campaignId, phone })`, `submitForApproval`, `duplicate`, `remove` (drafts).
+  - `[campaigns.send]`: `launch({ businessId, campaignId, scheduledAt? })` and `cancel`.
+  - `[campaigns.approve]`: `approve` and `reject({ reason })`.
+- **Lib (`convex/campaigns/lib.ts`):** `campaignStats(ctx, campaignId)` (funnel from sharded entity stats; use it for Home/Analytics campaign numbers), `computeEstimate`, `goalPurpose`, `STRATEGY_CHANNELS`, `seedDemo(ctx, businessId)` (two completed sample campaigns, `createdBy: "system"`; call from B1.7).
+- **Fan-out (`convex/campaigns/internal.ts`), all internal, no crons:**
+  - `materialize` (200 per step) → `dispatch` (50 per step, spaced at 50/s demo, 20/s WhatsApp, 10/s SMS; `SEND_RATE_*` env).
+  - `fallbackSweep` at each batch's fallback deadline.
+  - `completeCheck`, which releases unused credits and emits `campaign.completed`.
+  - `launchScheduled` at `scheduledAt`, which re-validates and fails the campaign with `failureDetail` if it can't send.
+  - `cancelPending`.
+- **Entity stat keys** (campaign): `queued`, `skipped`, `sent`, `delivered`, `read`, `failed`, `fallbacks`, `replies`, `opt_outs`, `conversions`, `credits_used`. **For B:** when `recordConversion` attributes a conversion to a campaign, bump `conversions` with `bumpEntityStat(ctx, { businessId, entityType: "campaign", entityId, counts: { conversions: 1 } })` and set `campaignRecipients.convertedAt` (`by_campaign_contact`).
+- **Engine changes in this PR:**
+  - `checkSendability` accepts prefetched `settings` and `channels`.
+  - `enqueueMessage` takes `variableDefaults`.
+  - Template `lastUsedAt` and channel `lastActivityAt` writes are throttled.
+  - New `campaignRecipients` indexes: `by_fallback_message`, `by_campaign_fallback`.
+- **Tests:** `tests/helpers/workspace.ts` now enforces Convex's per-transaction limits (`transactionLimits: true`) and gives sessions 30 days; B's tests get the same limits.
+- **Test files:** `tests/campaigns-integration.test.ts` (11) and `tests/campaigns-scale-integration.test.ts` (a 5,000-recipient demo campaign under the limits, about 50 s).
 
 ### Phase 1 pull request (A1.1–A1.4, A1.6 backend, A2.1)
 
@@ -226,6 +249,7 @@ expectAppError(promise, code): Promise<data>                        // asserts a
 ## 3. Requests
 
 - **REQ-A-1** (blocks live sending and the plan gates, not B): B0.4 lands `convex/plans/lib.ts` (`getEntitlements`, `requireWithinLimit`, `requireFeature`, `requireCanSendLive`) and `convex/workspace/lib.ts` (`getSettings`, `nextSendWindow`) with the §5.3 / §5.8 signatures. A then replaces `canSendLive`, `requireContactCapacity` and `requireSegmentRuleAllowance` in `convex/core/hooks.ts`. B may make those one-line edits itself in the same PR that lands `plans/lib` (log it as a contract change).
+- **Note on `agent-b/phase-0` (seen read-only on origin, not merged):** thanks for REQ-A-1 and REQ-A-2. That branch is based on `71ef2e7`, before Phase 1 landed, so its bootstrap calls `getUsage` but not `ensureDemoChannels` (`convex/channels/lib.ts`) or `seedSystemSegments` (`convex/segments/lib.ts`). Both are on `master` now; please call them in `bootstrap` after merging `master`, otherwise new workspaces have no demo channels. Merging `master` into that branch conflicts only in `convex/_generated/api.d.ts`; regenerate it with `node scripts/convex-codegen-offline.mjs`. Once `plans/lib` is on `master`, A wires the hooks in `convex/core/hooks.ts` (or B may, in the same PR).
 - **REQ-A-2** (non-blocking): `workspace.mutations.bootstrap` (B0.4) should call `getUsage(ctx, businessId)` (`core/usage`), `ensureDemoChannels(ctx, businessId)` (`channels/lib`) and `seedSystemSegments(ctx, businessId)` (`segments/lib`). B's demo seed (B1.7) should call `templates/lib.seedDemo(ctx, businessId)`.
 - **REQ-A-3** (non-blocking): `inbox/lib.assignConversation` (B1.5/B2.1). A wires it into `autoAssignConversation` and `assignConversationTo`, or B can.
 - **REQ-A-4** (non-blocking): `notifications/lib.notify` (B0.5). A wires it into `notifyTeam`. Notification types A emits: `enquiry.new` (to `inbox.manage`) and `template.rejected` (to `templates.manage`).
@@ -245,7 +269,9 @@ expectAppError(promise, code): Promise<data>                        // asserts a
 | CC-A-9 | §5.7: demo template review is deterministic (body or footer containing "guarantee" → rejected, else approved); 1 in 10 simulated replies is STOP. | Testable, predictable demo. | applied |
 | CC-A-10 | §7.4 rule value shapes, `has_whatsapp` = confirmed WhatsApp, custom-field operators, 20 rules per group, fail-closed 2-rule gate; "High spenders" system segment deferred to A2.3 (needs a conversion-value rule). | The rule table did not define values. | applied |
 | CC-A-11 | §5.5 `debitSmsCredits({ allowOverdraft })`. | A charge after the provider accepted a message must be recorded, not thrown. | applied |
+| CC-A-12 | §7.5 implementation notes: no crons (scheduled launches via `runAt`, per-batch fallback sweeps, self-rescheduling completion); fallback recipient semantics and two additive `campaignRecipients` indexes; launch requires an approved template whenever WhatsApp is in the strategy, a test since the last message edit, and SMS opt-out language; estimate sampling; approve sends immediately; contacts audiences ≤ 1,000; entity stat keys; detail-page actions deferred to A2.5. | No working crons in production; behaviour the spec left open. | applied |
 
 ## 5. Known issues
 
+- (A, own area) Live (non-demo) sends still write the single `businessUsage` row per message (credit debit and period usage). That's fine for demo channels, which skip it, but a hot document at live campaign volume; to be sharded in A4.4 before real providers are switched on.
 - None in B's area. Note for everyone: `npm run lint` reports 6 pre-existing "Unused eslint-disable directive" warnings in generated files (`convex/_generated/*`, `convex/betterAuth/_generated/*`); 0 errors.
