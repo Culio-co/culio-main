@@ -4,12 +4,94 @@ Written only by Agent A (Engine and Outbound). Agent B reads it before every bra
 
 ## 1. Status
 
-- **Current:** Phase 0 (A0.0–A0.4) is done and open as a pull request into `master` (branch `claude/agent-a-phase-0-f9d7b2`). It lands when the user merges it.
-- **Next:** Phase 1 (A1.1 messaging engine) after the Phase 0 merge. A1.1 needs B0.4 (`plans/lib`, `workspace/lib`).
-- **Blocked on:** nothing for Phase 0.
-- **Branching:** per-phase branches off `master`, pull request into `master`, the user merges (spec §0 rule 6 and §8.5, updated in the `contract:` commit of this PR).
+- **Current:** Phase 1 (the part that doesn't need B) is open as a pull request into `master` on branch `claude/agent-a-phase-1`: A1.1, A1.2, A1.3, A1.4, the A1.6 backend and A2.1 (pulled forward). Phase 0 is merged (`71ef2e7`).
+- **Held back:** A1.5 (Channels pages) and the A1.6 template UI wait for B's shell and kit (B0.2/B0.3). The segment nightly-recount cron is not registered (no working crons in production yet).
+- **Next:** A2.2 segment UI and A1.5/A1.6 UI once B0.2/B0.3 are on `master`; A2.3 campaign backend.
+- **Blocked on:** B0.4 (`plans/lib`, `workspace/lib`), B0.5 (`notifications/lib`), B1.5/B2.1 (`inbox/lib`). Until they land, the marked hooks in `convex/core/hooks.ts` stand in (see Requests).
+- **Branching:** per-phase branches off `master`, pull request into `master`, the user merges.
 
 ## 2. Landed
+
+### Phase 1 pull request (A1.1–A1.4, A1.6 backend, A2.1)
+
+**Hooks waiting on B — `convex/core/hooks.ts`.** Each is a no-op or fails closed and carries the one-line replacement in its TODO:
+
+| Hook | Behaviour now | Replace with (B task) |
+| --- | --- | --- |
+| `canSendLive(ctx, business)` | **fails closed**: returns `false`, so every non-demo send is `plan_limit` | `requireCanSendLive` (B0.4) |
+| `requireContactCapacity(ctx, business, nextCount)` | no-op (called by `upsertContactByPhone`) | `requireWithinLimit(…, "contacts", nextCount)` (B0.4) |
+| `requireSegmentRuleAllowance(ctx, business, ruleCount)` | **fails closed**: more than 2 rules → `PLAN_LIMIT { feature: "segment_builder" }` | `requireFeature(…, "segment_builder")` when > 2 (B0.4) |
+| `autoAssignConversation(ctx, { conversationId, actor })` | no-op: inbound conversations stay unassigned | `assignConversation(…, "auto")` (B2.1) |
+| `assignConversationTo(ctx, { conversationId, userId, actor })` | no-op: capture-link assignee not applied | `assignConversation(…, userId)` (B1.5) |
+| `notifyTeam(ctx, notification)` | no-op: no enquiry / template-rejected notifications | `notify` (B0.5) |
+
+The engine reads `businessSettings` directly (§2.4) through `messaging/lib.readMessagingSettings(ctx, businessId)`. With no row, it reads `RESTRICTIVE_SETTINGS_FALLBACK` (explicit consent, quiet hours 08:00–20:00, STOP/UNSUBSCRIBE/NO/CANCEL). That is a read-only fallback, not a replacement for B's `getSettings` defaults.
+
+**A1.1 messaging engine — `convex/messaging/lib.ts`:**
+
+```ts
+enqueueMessage(ctx: MutationCtx, args: EnqueueArgs): Promise<EnqueueResult>   // §5.6; args.compliance only for opt-out confirmations
+checkSendability(ctx, { business, contact, channelType, purpose, hasApprovedTemplate, hasTemplate?, isTest?, compliance?,
+  conversation?, smsBody?, fromReservation?, now? }): Promise<{ ok: true; channel; deferUntil? } | { ok: false; reason }>
+resolveVariables(ctx, { business, contact, extras? }): Promise<Record<string, string>>
+  // first_name, last_name, full_name, business_name, city, preferred_service, last_visit_date, branch_name, staff_name, custom.<key>
+renderMessage(body, vars), extractVariables(body)          // from convex/lib/render.ts (client-safe), re-exported
+estimateCost(ctx, { businessId, whatsappCount, smsBodies }): Promise<{ whatsappCostMinor; smsCredits; currency }>
+readMessagingSettings(ctx, businessId), smsSegments(body)
+```
+
+- Pipeline (`convex/messaging/internal.ts`, all internal): `deliver` (action) → `claim` (compare-and-set `queued → sending`; fails `cancelled` / `contact_deleted` / `channel_disconnected` / `opted_out` at send time) → adapter → `report`. `report` records sent + `providerMessageId`, cost (WhatsApp, USD cents), SMS credit debit (from the campaign reservation when there is one), period usage, entity stats (`sent`), `message.sent`, and starts the demo lifecycle. Retryable errors (429) back off 2 s / 4 s, up to 3 attempts. Thrown and ambiguous errors fail once with `provider_error`. Demo messages never touch credits or usage.
+- Status (`convex/messaging/status.ts`): `applyMessageStatus(ctx, { messageId, status: "delivered" | "read" | "failed", at?, failureReason?, detail? })` and internal mutation `messaging.status.applyStatus` (by `messageId` or `providerMessageId`). Forward only; `read` implies `delivered`; `failed` never follows `delivered`. Each status updates the message, `campaignRecipients` (by `messageId`), entity stats (campaign/automation/template) and events.
+- Public: `api.messaging.mutations.retry({ businessId, messageId })` `[inbox.manage]`. It re-checks sendability (throws `SEND_BLOCKED { reason }` while still blocked). Retryable reasons: `provider_error`, `insufficient_credits`, `template_not_approved`, `channel_disconnected`, `window_closed`.
+- **For B's Inbox `sendMessage`:** call `enqueueMessage(ctx, { businessId, contactId, channel, body | templateId, purpose: "service", source: { type: "agent", userId } })`. For agent sends, `{ ok: false, reason }` is returned without storing anything; throw `SEND_BLOCKED { reason }`. Internal notes go through `core/conversations.appendMessage` directly (`direction: "internal"`, `kind: "note"`, `status: "note"`).
+
+**A1.2 inbound pipeline — `convex/messaging/inbound.ts`:** `receiveInbound(ctx, { channelId, from, body, providerMessageId?, eventId?, at?, media? })` → `{ status: "received", messageId, conversationId, contactId, optedOut } | { status: "duplicate" } | { status: "ignored", reason }`; internal mutation `messaging.inbound.receive` for the Phase 4 webhooks. The pipeline runs in order:
+1. Dedupe by `webhookEvents` / `providerMessageId`.
+2. Capture-link marker (`REF-XXXXX`): source by link kind, then stripped from the stored text.
+3. `upsertContactByPhone` (source `inbound`) and the conversation.
+4. `appendMessage`.
+5. `whatsapp`/`sms = "yes"`.
+6. Opt-out keyword (exact match on `consent.optOutKeywords`) → `optOutContact` on that channel, a compliance confirmation, and stop.
+7. Capture-link tags, `sourceCaptureLinkId`, branch and link stats (`messages`, `leads`).
+8. Reply attribution to the latest campaign/automation outbound in 7 days: `campaignRecipients.repliedAt` and `replies` entity stats.
+9. Auto-assign hook.
+10. `message.inbound` (metadata `isReply`, `segmentId`) and `enquiry.created` events.
+11. Notify hook.
+
+Automation resume and trigger matching are A3.1.
+
+**A1.3 demo — `convex/messaging/providers/{types,demo,index}.ts`, `convex/messaging/demo.ts`, `convex/channels/{lib,mutations}.ts`:**
+
+```ts
+ensureDemoChannels(ctx, businessId): Promise<{ whatsapp: Id<"channels">; sms: Id<"channels"> }>   // idempotent; call from bootstrap (B0.4)
+findSendChannel(ctx, businessId, type), findDemoChannel(ctx, businessId, type)
+api.channels.mutations.simulateInbound({ businessId, contactId? | phone?, body, channelType, refToken? })   // [inbox.manage], demo channels only
+```
+
+- The demo adapter returns `demo_<hex>` ids. Receipts are scheduled after a send: 5% `failed / invalid_number`; otherwise `delivered` after 2–5 s, and 60% of WhatsApp messages `read` after 5–20 s. Sample contacts reply to campaign and automation messages 20% of the time (1 in 10 of those replies is `STOP`). Templates are decided after 20 s.
+- `getAdapter(provider)` returns only the demo adapter; `meta_cloud` / `sms:*` arrive in Phase 4.
+
+**A1.4 components — `src/components/dashboard/messaging` (index exports):**
+- `MessageBubble({ message: BubbleMessage, sourceLabel?, authorName?, demo?, onRetry?, retrying?, timeZone? })` covers inbound, outbound, internal note and system line. Text is always rendered as text, never HTML. Retry shows only for fixable failures.
+- `PhonePreview({ channel, body, vars?, senderName, footer?, buttons?, templateStatus? })` renders sample variables, a character count, and for SMS the segments and encoding.
+- `DeliveryState({ status, failureReason?, showLabel? })`.
+- `ChannelPicker({ value, onChange, options: ChannelOption[], label? })` is controlled and data-free: pass `{ type, connected, demo?, disabledReason? }`.
+- Also exported: `ChannelGlyph`, `CHANNEL_LABELS`, `DELIVERY_LABELS`, `FAILURE_REASON_LABELS`, `RETRYABLE_REASONS`.
+- They use `src/components/ui` primitives directly; A will switch to kit atoms (`ChannelIcon`, `StatusBadge`) if B wants one source of truth.
+
+**A1.6 templates backend — `convex/templates/{system,lib,queries,mutations}.ts`:**
+- Queries for any member: `api.templates.queries.list({ businessId, status?, channel?, paginationOpts })`, `get({ businessId, templateId })` → `{ template, warnings }`, `library({ businessId, industry?, category?, channel? })` (adds `inBusiness`), `listForPicker({ businessId, channel: "whatsapp" | "sms", approvedOnly? })`.
+- Mutations `[templates.manage]`: `create`, `update` (editing an approved WhatsApp template returns a **new** draft id), `submit` (demo channel only for now; `CHANNEL_NOT_READY` otherwise), `archive`, `duplicate`, `useSystem({ systemKey })`.
+- `templates/lib.seedDemo(ctx, businessId)` clones six approved templates for the business industry, idempotently. Call it from B1.7.
+- `validateTemplate(draft)` → `{ errors, warnings }`; `TEMPLATE_VARIABLES`; `TEMPLATE_CATEGORIES`. The catalog has 25 entries.
+
+**A2.1 segments — `convex/segments/{rules,lib,queries,mutations,internal}.ts`:**
+- Lib functions: `evaluateContact(ctx, contact, rules, now?)`, `makeEvaluator(ctx, businessId, rules, now?)` (use it for many contacts), `iterateSegment(ctx, segment, cursor, pageSize ≤ 500)`, `validateRules`, `describeRules`, `seedSystemSegments(ctx, businessId)`. Call the last one from bootstrap.
+- Pure: `segments/rules.ts` `matchesRules` / `evaluateRule`. B's contact-list "dynamic segment" filter can use `makeEvaluator`.
+- Queries `[contacts.view]`: `list`, `get` (→ `{ segment, summary }`), `listForPicker`, `members` (paginated contact summaries), `preview({ businessId, rules })` → `{ scanned, matched, estimatedCount, exact, channel, sample, warnings, summary }`.
+- Mutations `[campaigns.manage]`: `create`, `update`, `archive`, `duplicate`, `addContacts`, `removeContacts` (static, ≤ 200), `recount`. Rule edits start a versioned recount chain (`segments.internal.recount`, 500 per step).
+
+Tests: `tests/{messaging,templates,segments,messaging-ui}-integration.test.ts` (26 + 9 + 168 + 4).
 
 ### A0.4 — Composition points and placeholder pages
 
@@ -143,8 +225,10 @@ expectAppError(promise, code): Promise<data>                        // asserts a
 
 ## 3. Requests
 
-- **REQ-A-1** (blocks A1.1, not B): B0.4 lands `convex/plans/lib.ts` (`getEntitlements`, `requireWithinLimit`, `requireCanSendLive`) and `convex/workspace/lib.ts` (`getSettings`, `nextSendWindow`) with the §5.3 / §5.8 signatures. A then wires the contact limit into `upsertContactByPhone` (marked in `convex/core/contacts.ts`) and plan checks into `checkSendability`.
-- **REQ-A-2** (non-blocking): in `workspace.mutations.bootstrap` (B0.4), create the usage row with `getUsage(ctx, businessId)` from `convex/core/usage.ts` rather than inserting it directly, and leave demo channel creation to A's `ensureDemoChannels` helper (A1.3, `convex/channels/lib.ts`). Until A1.3 lands, bootstrap can skip the channels; A will call `ensureDemoChannels` idempotently.
+- **REQ-A-1** (blocks live sending and the plan gates, not B): B0.4 lands `convex/plans/lib.ts` (`getEntitlements`, `requireWithinLimit`, `requireFeature`, `requireCanSendLive`) and `convex/workspace/lib.ts` (`getSettings`, `nextSendWindow`) with the §5.3 / §5.8 signatures. A then replaces `canSendLive`, `requireContactCapacity` and `requireSegmentRuleAllowance` in `convex/core/hooks.ts`. B may make those one-line edits itself in the same PR that lands `plans/lib` (log it as a contract change).
+- **REQ-A-2** (non-blocking): `workspace.mutations.bootstrap` (B0.4) should call `getUsage(ctx, businessId)` (`core/usage`), `ensureDemoChannels(ctx, businessId)` (`channels/lib`) and `seedSystemSegments(ctx, businessId)` (`segments/lib`). B's demo seed (B1.7) should call `templates/lib.seedDemo(ctx, businessId)`.
+- **REQ-A-3** (non-blocking): `inbox/lib.assignConversation` (B1.5/B2.1). A wires it into `autoAssignConversation` and `assignConversationTo`, or B can.
+- **REQ-A-4** (non-blocking): `notifications/lib.notify` (B0.5). A wires it into `notifyTeam`. Notification types A emits: `enquiry.new` (to `inbox.manage`) and `template.rejected` (to `templates.manage`).
 
 ## 4. Contract changes
 
@@ -156,6 +240,11 @@ expectAppError(promise, code): Promise<data>                        // asserts a
 | CC-A-4 | §5.4: `recordEvent` returns the event id; documented `EventMetadata` keys for rollup dims; `cost` only on `message.sent`; `campaigns_sent` only on `campaign.launched`; `reactivated` writes `all` only; `readStats` fills zero days, ≤ 400 days. Trigger matching and webhook fan-out hook in with A3.1 / A3.6. | The spec table did not say where dims such as `reason` or `goal` come from or which status carries cost. | applied |
 | CC-A-5 | §5.5 usage: `getUsage` takes a `MutationCtx` (lazy create + monthly rollover); new `readUsage` for queries, `addPeriodUsage`, `availableCredits`; `debitSmsCredits({ fromReservation? })`; `releaseSmsCredits` returns the released amount; ledger deltas track available credits. | Queries cannot insert; campaign sends need to spend reserved credits. | applied |
 | CC-A-6 | §5.5 contacts: `upsertContactByPhone` returns an existing contact unchanged and restores a soft-deleted one (`created: true`); `optOutContact` takes optional `campaignId`, and `channel: "all"` also sets consent to `do_not_message`; channel opt-outs log a `consentEvents` row `to: "do_not_message"` with the channel. Contact-limit enforcement waits for REQ-A-1. | Clarifies behaviour the signatures left open; `opt_outs` has a `campaign` dim. | applied |
+| CC-A-7 | §5.6 implementation notes: extra `checkSendability` inputs and returned channel; plan step only when a channel exists; fail-closed `canSendLive`; unapproved template blocked even in the window; quiet hours in the business time zone; restrictive settings fallback; `enqueueMessage({ compliance })`; blocked campaign/automation sends stored without touching the conversation; opt-out by keyword applies to the arriving channel; `renderMessage` in `convex/lib/render.ts`. | Behaviour the spec left open, and B's helpers not on master. | applied |
+| CC-A-8 | §5.4 `enquiry.created`: emitted by the inbound pipeline when the conversation had no customer message (in or out) in the previous 7 days. | "No outbound in 7 days" counted every message in a customer's first burst as a new enquiry. | applied |
+| CC-A-9 | §5.7: demo template review is deterministic (body or footer containing "guarantee" → rejected, else approved); 1 in 10 simulated replies is STOP. | Testable, predictable demo. | applied |
+| CC-A-10 | §7.4 rule value shapes, `has_whatsapp` = confirmed WhatsApp, custom-field operators, 20 rules per group, fail-closed 2-rule gate; "High spenders" system segment deferred to A2.3 (needs a conversion-value rule). | The rule table did not define values. | applied |
+| CC-A-11 | §5.5 `debitSmsCredits({ allowOverdraft })`. | A charge after the provider accepted a message must be recorded, not thrown. | applied |
 
 ## 5. Known issues
 

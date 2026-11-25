@@ -724,7 +724,7 @@ Rollup inputs without an `events` column come from `metadata` (type `EventMetada
 | Event type | Emitted by | Metrics (dims beyond `all`) |
 | --- | --- | --- |
 | `contact.created` | kernel | `contacts_new` (`source:<s>`); if lifecycle `new_lead`/`lead`: `leads_new` (`source:<s>`) |
-| `enquiry.created` | kernel, on an inbound message that opens a conversation or arrives with no outbound in the previous 7 days | `enquiries_new` (`channel:<c>`, `source:<s>`) |
+| `enquiry.created` | messaging (inbound pipeline), on an inbound message with no other customer message (inbound or outbound, failed sends excluded) in the conversation during the previous 7 days, so a customer's burst of messages is one enquiry | `enquiries_new` (`channel:<c>`, `source:<s>`) |
 | `message.inbound` | messaging | `messages_inbound` (`channel:<c>`); if an outbound exists in the previous 7 days: `replies` (`channel:<c>`, `campaign:<id>`, `automation:<id>`, `segment:<id>`) |
 | `message.sent` / `.delivered` / `.read` / `.failed` | messaging | `messages_sent`, `messages_delivered`, `messages_read`, `messages_failed` (`channel:<c>`, `campaign:<id>`, `automation:<id>`, and for failed `reason:<r>`); `cost` (sum = minor units, `channel:<c>`, `campaign:<id>`) |
 | `campaign.launched` / `.completed` / `.failed` | campaigns | `campaigns_sent` (`channel:<strategy>`, `goal:<g>`) |
@@ -766,7 +766,8 @@ readUsage(ctx: QueryCtx, businessId): Promise<UsageView>                // queri
 adjustContactCount(ctx, businessId, delta): Promise<void>
 addPeriodUsage(ctx, businessId, { smsSegments?, whatsappMessages? }): Promise<void>
 grantSmsCredits(ctx, { businessId, amount, reason?, paymentRef?, createdBy? }): Promise<void>
-debitSmsCredits(ctx, { businessId, amount, messageId?, campaignId?, fromReservation?, createdBy? }): Promise<void>
+debitSmsCredits(ctx, { businessId, amount, messageId?, campaignId?, fromReservation?, allowOverdraft?, createdBy? }): Promise<void>
+                                                         // allowOverdraft: the provider already accepted the message, record the charge
 reserveSmsCredits(ctx, { businessId, amount, campaignId?, createdBy? }): Promise<void>
 releaseSmsCredits(ctx, { businessId, amount, campaignId?, createdBy? }): Promise<number>   // amount actually released
 // available = smsCreditBalance − smsCreditsReserved; ledger deltas track available credits,
@@ -808,6 +809,8 @@ estimateCost(ctx, { businessId, whatsappCount, smsBodies: string[] | { count: nu
 
 Test sends (`isTest`) to a team member's own phone skip steps 2–3.
 
+Implementation notes (CC-A-7). `checkSendability` also takes `hasTemplate?`, `conversation?`, `smsBody?`, `fromReservation?`, `compliance?` and `now?`, and on success returns the chosen `channel`. Step 4 applies only when a channel of that type exists, so a business without one gets `channel_disconnected`, not `plan_limit`. Until `plans/lib.requireCanSendLive` lands, step 4 fails closed through `core/hooks.canSendLive`: every non-demo send is `plan_limit`. A supplied WhatsApp template that is not approved is `template_not_approved` even inside the window. Quiet hours use the business time zone (`timezoneMode: "contact"` falls back to it; contacts have no time zone yet). When a business has no `businessSettings` row, the engine reads a restrictive fallback (explicit consent, quiet hours on). `enqueueMessage({ compliance: true })` is used only for the opt-out confirmation: it skips suppression, consent, credits and quiet hours. Blocked campaign and automation sends are inserted as `failed` messages directly, without changing the conversation. The opt-out keyword opts the contact out of the channel the message arrived on. `renderMessage` and `extractVariables` live in `convex/lib/render.ts` (client-safe); `messaging/lib.ts` re-exports them.
+
 **Delivery pipeline**: `enqueueMessage` inserts the message (`queued`) through `appendMessage` and schedules `internal.messaging.internal.deliver({ messageId })` at `scheduledFor ?? now`. `deliver` (action): compare-and-set `queued → sending` in a mutation (abort if not `queued`), call the provider adapter, then `internal.messaging.internal.report` writes `sent` + `providerMessageId`, debits credits, emits `message.sent`. Retries: only on HTTP 429 or a connection that never reached the provider — exponential backoff, max 3 attempts. Timeouts and 5xx are ambiguous: mark `failed / provider_error` and expose a manual **Retry** (`api.messaging.mutations.retry`). Status callbacks (`delivered`, `read`, `failed`) go through `messaging/status.ts` → message, `campaignRecipients`, entity stats, events. Statuses only move forward (`queued < sending < sent < delivered < read`; `failed` is terminal unless retried).
 
 **Inbound pipeline** (`messaging/inbound.ts`, internal mutation `receive`): dedupe on `webhookEvents` → resolve channel → `upsertContactByPhone` (source `inbound`, or the capture link's kind when a `refToken` is found in the text) → `getOrCreateConversation` → `appendMessage` (`received`) → set `contact.whatsapp = "yes"` for WhatsApp → opt-out keyword check (exact match after trim/upper-case against `consent.optOutKeywords`) → `optOutContact` + confirmation message → capture-link effects (tags, assignee, `sourceCaptureLinkId`) → attribute reply to campaign/automation → resume an automation run waiting for a reply, else `matchTriggers` → auto-assign per settings when unassigned (`inbox/lib.assignConversation`) → `message.inbound` / `enquiry.created` events → notifications.
@@ -832,8 +835,8 @@ Adapters: `demo` (A1.3), `meta_cloud` (A4.1), `sms:<provider>` (A4.3). Selection
 Bootstrap creates two connected channels with provider `demo` (WhatsApp "Culio Demo" and SMS "CULIO"), `capabilities.twoWay = true`. The demo adapter:
 
 - returns a fake `providerMessageId`, then schedules status events: `delivered` after 2–5 s (95%), `read` after 5–20 s (60% of WhatsApp), `failed / invalid_number` (5%);
-- for campaign and automation messages to **sample contacts**, schedules a simulated inbound reply with probability 20% after 10–60 s, chosen from canned replies per campaign goal (including one `STOP` in ~2% of cases to exercise opt-out);
-- auto-approves submitted templates after 20 s (10% rejected with a reason when the body contains the word "guarantee", to exercise the rejected state);
+- for campaign and automation messages to **sample contacts**, schedules a simulated inbound reply with probability 20% after 10–60 s, chosen from canned replies per campaign goal (one reply in ten is `STOP`, about 2% of messages, to exercise opt-out);
+- decides submitted templates after 20 s: rejected with a reason when the body or footer contains the word "guarantee" (deterministic, to exercise the rejected state), otherwise approved (CC-A-9);
 - exposes `api.channels.mutations.simulateInbound({ businessId, contactId | phone, body, channelType, refToken? })` — available only for demo channels — used by the Inbox "Simulate customer message" dev control and by tests.
 
 Messages on demo channels are visibly labelled "Demo" in the UI and never count against credits.
@@ -1096,6 +1099,8 @@ Other entry points: Add manually (dialog), Capture new leads with a QR code (dee
 
 `segments/lib.ts`: `evaluateContact(ctx, contact, rules, now): Promise<boolean>` (pure for field rules; indexed lookups for `campaignReply` and `conversion`), `validateRules`, `describeRules` (human-readable sentence), `iterateSegment(ctx, segment, cursor, pageSize)` → `{ contactIds, cursor, done }` used by campaigns and bulk actions.
 
+Value shapes (CC-A-10): day counts are whole numbers 0–3650; dates are epoch ms or `"YYYY-MM-DD"` in the business time zone (`before` = earlier than that day, `after` = later than that day); enum `is`/`is_not` accept one value or a list; `reply_contains` takes `{ campaignId, text }`; `has_whatsapp` means `whatsapp === "yes"` (unknown does not count). Custom fields support `is`, `is_not`, `contains`, `is_set`, `is_not_set`, `gt`, `gte`, `lt`, `lte`, `before`, `after`, `is_true`, `is_false`. At most 20 rules per group. Until `plans/lib.requireFeature` lands, more than 2 rules fails closed with `PLAN_LIMIT` (`core/hooks.requireSegmentRuleAllowance`). A replied/reply-contains rule reads `campaignRecipients.repliedAt` and the conversation's inbound messages after the campaign message.
+
 **Backend.** `segments.queries.list / get / listForPicker / members` (paginated) q `[contacts.view]`; `segments.queries.preview` q `{ businessId, rules }` → scans up to 1,000 most recent contacts and returns `{ scanned, matched, estimatedCount, channel: { whatsapp, smsOnly }, sample: Contact[5], warnings[] }` (exact when `contactCount ≤ 1,000`); `segments.mutations.create / update / archive / duplicate / addContacts / removeContacts / recount` m `[campaigns.manage]`; `segments.internal.recount` chain (500 contacts per step) sets `contactCount` and `countStatus`. Cron (A): nightly recount of dynamic segments used in the last 30 days; a segment edit marks it `stale` and schedules a recount.
 
 **List** `/dashboard/segments`: cards or table (toggle) — name, description, contact count (with "updating…" state), last used, conversion rate (entity stats), created by, Dynamic/Static badge; actions: Use in campaign, Edit, Duplicate, Archive.
@@ -1108,7 +1113,7 @@ Other entry points: Add manually (dialog), Capture new leads with a QR code (dee
 
 Preview refreshes 400 ms after the last change. Trial/Starter are limited to 2 rules (`segment_builder` = basic); adding a third opens the Upgrade modal.
 
-**System segments** (seeded at bootstrap, `systemKey`, editable copies): Inactive 60 days, Birthday this month, First-time customers, High spenders (conversion value in the top quartile; hidden until ≥ 20 conversions), New WhatsApp leads; plus by industry: Open house prospects (real estate), Course enquiries not applied (education), AC service due (HVAC/home services).
+**System segments** (seeded at bootstrap with `segments/lib.seedSystemSegments(ctx, businessId)`, `systemKey`, editable copies): Inactive 60 days, Birthday this month, First-time customers, High spenders (conversion value in the top quartile; hidden until ≥ 20 conversions; needs a conversion-value rule and lands with A2.3), New WhatsApp leads; plus by industry: Open house prospects (real estate), Course enquiries not applied (education), AC service due (HVAC/home services).
 
 **Acceptance.** `evaluateContact` has unit tests for every field/operator pair; preview count equals the exact recount for businesses ≤ 1,000 contacts; a dynamic segment's membership changes when a contact's data changes (next recount) without editing the segment; archived segments cannot be selected for new campaigns but keep history.
 
