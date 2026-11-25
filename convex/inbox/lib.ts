@@ -67,12 +67,14 @@ export async function appendInternal(
 async function selectAssignee(
   ctx: MutationCtx,
   conversation: Doc<"conversations">,
+  contactBranchId?: Id<"branches">,
 ) {
   const settings = await getSettings(ctx, conversation.businessId);
   const policy = settings.messaging.autoAssign;
+  const branchId = conversation.branchId ?? contactBranchId;
   if (
     policy.mode === "none" ||
-    (policy.mode === "branch" && !conversation.branchId)
+    (policy.mode === "branch" && !branchId)
   )
     return null;
   const members = (
@@ -82,7 +84,7 @@ async function selectAssignee(
   const pool =
     policy.mode === "branch"
       ? members.filter((member) =>
-          member.branchIds.some((branch) => branch === conversation.branchId),
+          member.branchIds.some((branch) => branch === branchId),
         )
       : [...new Set(policy.memberUserIds)].flatMap((id) =>
           byId.has(id) ? [byId.get(id)!] : [],
@@ -115,7 +117,7 @@ export async function assignConversation(
     return;
   const member =
     args.assigneeUserId === "auto"
-      ? await selectAssignee(ctx, conversation)
+      ? await selectAssignee(ctx, conversation, contact.branchId)
       : args.assigneeUserId
         ? await findActiveMember(
             ctx,

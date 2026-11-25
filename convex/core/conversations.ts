@@ -78,6 +78,7 @@ export async function appendMessage(ctx: MutationCtx, message: MessageInput, opt
     if (conversation.firstInboundAt === undefined) patch.firstInboundAt = now;
     if (message.channelType === "whatsapp") patch.waWindowExpiresAt = now + WHATSAPP_WINDOW_MS;
     patch.needsReply = true;
+    patch.slaNotifiedAt = undefined;
     patch.slaDueAt = now + (await followUpSlaMinutes(ctx, message.businessId)) * MINUTE;
     if (conversation.status === "waiting_on_customer" || conversation.status === "closed") patch.status = "open";
     contactPatch.lastInboundAt = now;
@@ -85,6 +86,7 @@ export async function appendMessage(ctx: MutationCtx, message: MessageInput, opt
   } else if (message.direction === "outbound") {
     patch.needsReply = false;
     patch.slaDueAt = undefined;
+    patch.slaNotifiedAt = undefined;
     if (message.sourceType === "agent") {
       if (conversation.status === "open") patch.status = "waiting_on_customer";
       contactPatch.lastInteractionAt = now;

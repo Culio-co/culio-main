@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation"
 import { SampleDataSettings } from "@/components/dashboard/home/sample-data"
+import { AssignmentSettings } from "@/components/dashboard/inbox/assignment-settings"
 import { Placeholder } from "@/components/dashboard/shell/placeholder"
 const sections = [
   "business",
@@ -16,5 +17,6 @@ export default async function Page({ params }: { params: Promise<{ section: stri
   const { section } = await params
   if (!sections.includes(section)) notFound()
   if (section === "data") return <SampleDataSettings />
+  if (section === "messaging") return <AssignmentSettings />
   return <Placeholder title={section.replaceAll("-", " ").replace(/^./, (c) => c.toUpperCase())} />
 }

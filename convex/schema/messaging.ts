@@ -27,7 +27,7 @@ export const messagingTables = {
     assigneeUserId: nullableUserId, branchId: v.optional(v.id("branches")),
     lastMessageAt: v.number(), lastMessagePreview: v.string(),
     lastMessageDirection: lit("inbound", "outbound", "internal"), lastChannel: channelType,
-    unreadCount: v.number(), needsReply: v.boolean(), slaDueAt: v.optional(v.number()),
+    unreadCount: v.number(), needsReply: v.boolean(), slaDueAt: v.optional(v.number()), slaNotifiedAt: v.optional(v.number()),
     firstInboundAt: v.optional(v.number()), lastInboundAt: v.optional(v.number()),
     firstResponseAt: v.optional(v.number()), waWindowExpiresAt: v.optional(v.number()),
     followUpAt: v.optional(v.number()), leadTemperature: v.optional(leadTemperature),
@@ -41,7 +41,8 @@ export const messagingTables = {
     .index("by_business_assignee_status_unread", ["businessId", "assigneeUserId", "status", "unreadCount"])
     .index("by_business_needs_reply", ["businessId", "needsReply", "slaDueAt"])
     .index("by_business_status_sla", ["businessId", "status", "needsReply", "slaDueAt"])
-    .index("by_business_follow_up", ["businessId", "followUpAt"]),
+    .index("by_business_follow_up", ["businessId", "followUpAt"])
+    .index("by_pending_sla", ["status", "needsReply", "slaNotifiedAt", "slaDueAt"]),
 
   messages: defineTable({
     businessId: v.id("businesses"), conversationId: v.id("conversations"), contactId: v.id("contacts"),
