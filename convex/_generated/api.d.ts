@@ -22,6 +22,7 @@ import type * as capture_internal from "../capture/internal.js";
 import type * as capture_lib from "../capture/lib.js";
 import type * as capture_mutations from "../capture/mutations.js";
 import type * as capture_queries from "../capture/queries.js";
+import type * as capture_redirects from "../capture/redirects.js";
 import type * as channels_lib from "../channels/lib.js";
 import type * as channels_mutations from "../channels/mutations.js";
 import type * as core_contacts from "../core/contacts.js";
@@ -124,6 +125,7 @@ declare const fullApi: ApiFromModules<{
   "capture/lib": typeof capture_lib;
   "capture/mutations": typeof capture_mutations;
   "capture/queries": typeof capture_queries;
+  "capture/redirects": typeof capture_redirects;
   "channels/lib": typeof channels_lib;
   "channels/mutations": typeof channels_mutations;
   "core/contacts": typeof core_contacts;

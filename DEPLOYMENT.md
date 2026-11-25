@@ -28,3 +28,20 @@ Signup counters and Telegram alerts are enabled only when SIGNUP_ALERTS_ENABLED=
 Password recovery uses RESEND_API_KEY and RESEND_FROM in Convex, not browser or Vercel public variables. Development and production email credentials are configured. Links expire in 30 minutes, may be used once, and revoke sessions after reset. Resend sending-domain verification is required; no mailbox hosting or MX changes are needed just to send mail.
 
 Email signup verification: new password accounts receive a six-digit OTP through Resend, with hashed storage, ten-minute expiry, five attempts, and server-side resend limits. Only the latest code is retained. Verification signs the user in; the temporary dashboard at /auth/success additionally checks the database emailVerified field and provides logout. Google-verified emails skip this additional email-code step. Existing unverified email/password users must verify on their next login. Cookie-based last-login badges remember successful authentication and appear only on sign-in. These additions are included in the November 5, 2026 production release.
+
+## Dashboard messaging: public routes and WhatsApp
+
+Public routes added for the dashboard (docs/dashboard-technical-spec.md §6):
+
+- `https://culio.co/l/<code>` (Next.js) opens a capture link. It records a scan in Convex through the public mutation `capture.redirects.scan` and redirects to `wa.me` or `sms:`. Demo-channel links show a short explanation page instead. No cookies or personal data are stored.
+- `https://culio.co/widget.js?code=<code>&label=<text>` (Next.js) serves the website click-to-chat button, which links to `/l/<code>`.
+- `<Convex site URL>/whatsapp/webhook` (Convex HTTP, GET handshake and POST events) receives Meta WhatsApp Cloud API events. Bodies over 256 KB are rejected. POSTs without a valid `X-Hub-Signature-256` get 401. Event processing is idempotent.
+
+Convex environment variables for WhatsApp. None is set yet; without them, real WhatsApp is inactive and the webhook rejects every request:
+
+- `MESSAGING_ENCRYPTION_KEY`: 32 random bytes, base64. It encrypts channel credentials (`channelSecrets`). Use a different value per deployment, and never change it once credentials are stored.
+- `META_APP_SECRET`: the Meta app secret, used to verify webhook signatures.
+- `META_WEBHOOK_VERIFY_TOKEN`: any random string. Enter the same value in the Meta app's webhook settings.
+- `META_GRAPH_VERSION`: optional, defaults to `v21.0`.
+- Later, for embedded signup (A4.2): `META_APP_ID` and `META_CONFIG_ID`, plus `NEXT_PUBLIC_META_APP_ID` and `NEXT_PUBLIC_META_CONFIG_ID` in Vercel.
+- Optional send-rate overrides: `SEND_RATE_WHATSAPP` and `SEND_RATE_SMS`.
