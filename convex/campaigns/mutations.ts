@@ -109,17 +109,22 @@ export const create = mutation({
   },
 });
 
+/** Shared by authenticated mutations and permission-checked scheduled contact selections. */
+export async function draftForContacts(ctx: MutationCtx, businessId: Id<"businesses">, createdBy: string, contactIds: Id<"contacts">[], goal: Campaign["goal"] = "promo") {
+  if (contactIds.length === 0) fail("VALIDATION", "Choose at least one contact.", { field: "contactIds" });
+  const id = await insertDraft(ctx, { businessId, createdBy, goal });
+  const count = await setContacts(ctx, { _id: id, businessId }, contactIds);
+  await ctx.db.patch(id, { audience: { type: "contacts", contactCount: count }, builderStep: 2 });
+  return id;
+}
+
 /** Selected contacts (≤ 1,000) → a draft with audience "contacts" (deep link for large selections, §5.11). */
 export const createDraftForContacts = mutation({
   args: { businessId: v.id("businesses"), contactIds: v.array(v.id("contacts")), goal: v.optional(campaignGoal) },
   returns: v.id("campaigns"),
   handler: async (ctx, args) => {
     const { user } = await requirePermission(ctx, args.businessId, "campaigns.manage");
-    if (args.contactIds.length === 0) fail("VALIDATION", "Choose at least one contact.", { field: "contactIds" });
-    const id = await insertDraft(ctx, { businessId: args.businessId, createdBy: user._id, goal: args.goal ?? "promo" });
-    const count = await setContacts(ctx, { _id: id, businessId: args.businessId }, args.contactIds);
-    await ctx.db.patch(id, { audience: { type: "contacts", contactCount: count }, builderStep: 2 });
-    return id;
+    return draftForContacts(ctx, args.businessId, user._id, args.contactIds, args.goal);
   },
 });
 

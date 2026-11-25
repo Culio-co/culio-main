@@ -129,16 +129,32 @@ export const duplicate = mutation({
   },
 });
 
+/** Remove static memberships and update segment counts in the contact deletion transaction. */
+export async function clearContactMemberships(ctx: MutationCtx, businessId: Id<"businesses">, contactId: Id<"contacts">) {
+  const links = await ctx.db.query("segmentMembers").withIndex("by_contact", q => q.eq("contactId", contactId)).collect();
+  for (const link of links) {
+    const segment = await ctx.db.get(link.segmentId);
+    if (!segment || segment.businessId !== businessId || link.businessId !== businessId) continue;
+    await ctx.db.delete(link._id);
+    await ctx.db.patch(segment._id, { contactCount: Math.max(0, segment.contactCount - 1), countUpdatedAt: Date.now() });
+  }
+}
+
+/** Trusted mutation helper. The caller checks campaigns.manage for the workspace. */
+export async function addContactBatch(ctx: MutationCtx, businessId: Id<"businesses">, segmentId: Id<"segments">, contactIds: Id<"contacts">[]) {
+  const segment = await requireSegment(ctx, businessId, segmentId);
+  if (segment.type !== "static" || segment.archivedAt !== undefined) fail("CONFLICT", "Contacts can only be added to active static segments.");
+  const added = await addMembers(ctx, segment, contactIds);
+  await ctx.db.patch(segmentId, { contactCount: segment.contactCount + added, countUpdatedAt: Date.now() });
+  return added;
+}
+
 export const addContacts = mutation({
   args: { businessId: v.id("businesses"), segmentId: v.id("segments"), contactIds: v.array(v.id("contacts")) },
   returns: v.number(),
   handler: async (ctx, { businessId, segmentId, contactIds }) => {
     await requirePermission(ctx, businessId, "campaigns.manage");
-    const segment = await requireSegment(ctx, businessId, segmentId);
-    if (segment.type !== "static" || segment.archivedAt !== undefined) fail("CONFLICT", "Contacts can only be added to active static segments.");
-    const added = await addMembers(ctx, segment, contactIds);
-    await ctx.db.patch(segmentId, { contactCount: segment.contactCount + added, countUpdatedAt: Date.now() });
-    return added;
+    return addContactBatch(ctx, businessId, segmentId, contactIds);
   },
 });
 

@@ -189,7 +189,7 @@ async function stopOpenRuns(ctx: MutationCtx, contactId: Id<"contacts">, reason:
  */
 export async function optOutContact(ctx: MutationCtx, args: {
   contactId: Id<"contacts">; channel: "all" | ChannelType;
-  reason: Doc<"suppressions">["reason"]; sourceMessageId?: Id<"messages">; campaignId?: Id<"campaigns">; actor: Actor;
+  reason: Doc<"suppressions">["reason"]; source?: string; sourceMessageId?: Id<"messages">; campaignId?: Id<"campaigns">; actor: Actor;
 }): Promise<void> {
   const contact = await requireContact(ctx, args.contactId);
   const now = Date.now();
@@ -205,14 +205,15 @@ export async function optOutContact(ctx: MutationCtx, args: {
   const optOut = { ...contact.optOut };
   for (const channel of channels) optOut[channel] = optOut[channel] ?? now;
   const consentChanged = args.channel === "all" && contact.consent.status !== "do_not_message";
-  const consent = consentChanged ? { status: "do_not_message" as const, source: `opt_out:${args.reason}`, capturedAt: now } : contact.consent;
+  const source = args.source?.trim() || `opt_out:${args.reason}`;
+  const consent = consentChanged ? { status: "do_not_message" as const, source, capturedAt: now } : contact.consent;
   if (alreadySuppressed && !consentChanged && channels.every(channel => contact.optOut[channel] !== undefined)) return;
   await ctx.db.patch(contact._id, { optOut, consent, updatedAt: now });
 
   await stopOpenRuns(ctx, contact._id, "opted_out");
   await logConsent(ctx, contact, {
     from: contact.consent.status, to: "do_not_message", channel: args.channel === "all" ? undefined : args.channel,
-    source: `opt_out:${args.reason}`, actor: args.actor,
+    source, actor: args.actor,
   });
   const where = args.channel === "all" ? "all channels" : args.channel === "sms" ? "SMS" : "WhatsApp";
   await audit(ctx, {
