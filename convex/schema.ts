@@ -24,13 +24,14 @@ export default defineSchema({
         .index("by_storage", ["storageId"]).index("by_url", ["url"]),
     billing: defineTable({
         userId: v.string(),
-        plan: v.union(v.literal("free"), v.literal("culio"), v.literal("enterprise")),
+        plan: v.union(v.literal("free"), v.literal("culio"), v.literal("enterprise"), v.literal("starter"), v.literal("pro")),
         devAccessOverride: v.optional(v.boolean()),
         status: v.string(),
         customerId: v.optional(v.string()),
         subscriptionId: v.optional(v.string()),
         frequency: v.optional(v.union(v.literal("monthly"), v.literal("annual"))),
         currentPeriodEnd: v.optional(v.number()),
+        tierProductId: v.optional(v.string()), tierAmount: v.optional(v.number()),
         prepaidUntil: v.optional(v.number()),
         paidTestUntil: v.optional(v.number()),
         cancelAtPeriodEnd: v.boolean(),
@@ -43,12 +44,15 @@ export default defineSchema({
         currency: v.optional(v.union(v.literal("USD"), v.literal("GHS"))),
         amount: v.optional(v.number()),
         paidTest: v.optional(v.boolean()),
+        tier: v.optional(v.union(v.literal("starter"), v.literal("pro"))), productId: v.optional(v.string()),
         state: v.union(v.literal("creating"), v.literal("ready"), v.literal("failed"), v.literal("unknown"), v.literal("completed")),
         checkoutId: v.optional(v.string()), checkoutUrl: v.optional(v.string()),
         successUrl: v.optional(v.string()),
         expiresAt: v.number(), createdAt: v.number(),
     }).index("by_user", ["userId"]).index("by_plan", ["userId", "frequency", "currency", "paidTest"])
-        .index("by_user_checkout", ["userId", "checkoutId"]),
+        .index("by_user_checkout", ["userId", "checkoutId"])
+        .index("by_checkout_tier", ["userId", "tier", "frequency"])
+        .index("by_user_expiry", ["userId", "expiresAt"]),
     billingFreeTests: defineTable({
         userId: v.string(),
         email: v.string(),

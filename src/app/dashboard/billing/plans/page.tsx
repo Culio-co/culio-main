@@ -1,4 +1,5 @@
-import { Placeholder } from "@/components/dashboard/shell/placeholder"
+import { PricingPage } from "@/components/dashboard/billing/pricing-page"
+
 export default function Page() {
-  return <Placeholder title="Compare plans" />
+  return <PricingPage />
 }

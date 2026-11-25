@@ -2,7 +2,14 @@
 
 ## Status
 
-Current: B3.3 Billing overview, usage meters and SMS credits on `agent-b/b3-3-billing`. B3.2 merged in PR #27. Next: B3.4 Pricing and upgrades.
+Current: B3.4 Pricing and upgrades on `agent-b/b3-4-pricing`. B3.3 merged in PR #28. Next: B3.5 Settings II.
+
+## B3.4 for review
+
+- Plan comparison uses the workspace owner's verified regional pricing, includes the limits calculator and add-on contact options, and expands the shared upgrade modal. Checkout and the portal recheck the workspace owner's billing permission.
+- Starter and Pro subscriptions are optional USD products. Enable a cadence with both `BACHS_STARTER_MONTHLY` and `BACHS_STARTER_MONTHLY_PRICE` (or the equivalent `STARTER_ANNUAL`, `PRO_MONTHLY`, or `PRO_ANNUAL` pair). Prices are USD major units with up to two decimal places. Conflicting or incomplete product configuration stays off sale. The action checks the live product's currency, price, and cadence before checkout.
+- Signed provider events must match the saved tier reservation on first activation. Existing customers retain the bound billing terms if a tier is later removed from new sales. Existing Growth checkout, GHS prepaid access, and payment test flows remain supported.
+- The calculator estimates SMS credits. Pack pricing and paid top-ups remain pending D5.
 
 ## B3.3 for review
 

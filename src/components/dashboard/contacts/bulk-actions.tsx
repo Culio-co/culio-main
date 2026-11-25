@@ -9,7 +9,7 @@ import { toast } from "sonner"
 import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
 import type { Filters } from "../../../../convex/contacts/lib"
-import { TagPicker, useRunAction, useUpgradeGate, useWorkspace } from "@/components/dashboard/kit"
+import { TagPicker, useRunAction, useUpgradeGate, useWorkspace, upgradeReason } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -132,10 +132,7 @@ export function ContactBulkActions({
         typeof data?.message === "string" ? data.message : "Unable to complete the bulk action."
       if (data?.code === "PLAN_LIMIT") {
         setChoice(undefined)
-        upgrade({
-          message,
-          recommendedPlan: typeof data.recommendedPlan === "string" ? data.recommendedPlan : undefined,
-        })
+        upgrade(upgradeReason(message, data))
       } else setError(message)
     } finally {
       setSaving(false)

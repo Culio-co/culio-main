@@ -1,6 +1,8 @@
+import type { TierProduct } from "./tierPricing.ts";
+
 export type BillingFrequency = "monthly" | "annual";
 export type BillingSummary = {
-    plan: "free" | "culio" | "enterprise";
+    plan: "free" | "culio" | "enterprise" | "starter" | "pro";
     status: string;
     hasAccess: boolean;
     frequency?: BillingFrequency;
@@ -37,12 +39,15 @@ export function timestamp(value: unknown) {
 }
 
 // Only the server's catalog can grant access; unknown products never become paid plans.
-export function subscriptionSnapshot(value: unknown, products: { monthly: string; annual: string }) {
+export function subscriptionSnapshot(value: unknown, products: { monthly?: string; annual?: string }, tiers: TierProduct[] = []) {
     const sub = record(value);
     const productId = sub.product_id ?? record(sub.product).id;
-    const frequency: BillingFrequency = productId === products.monthly ? "monthly" : productId === products.annual ? "annual" : (() => { throw new Error("Unknown billing product"); })();
+    const tier = tiers.find(item => item.productId === productId);
+    const frequency: BillingFrequency = tier?.frequency ?? (typeof productId === "string" && productId === products.monthly ? "monthly" :
+        typeof productId === "string" && productId === products.annual ? "annual" : (() => { throw new Error("Unknown billing product"); })());
+    const amount = tier?.amount ?? (frequency === "monthly" ? 49 : 468);
     const cycle = record(sub.billing_cycle);
-    if (sub.currency !== "USD" || Number(sub.amount) !== (frequency === "monthly" ? 49 : 468) || cycle.interval !== (frequency === "monthly" ? "month" : "year") || cycle.frequency !== 1 || sub.quantity !== 1) throw new Error("Subscription does not match the Culio catalog");
+    if (sub.currency !== "USD" || Number(sub.amount) !== amount || cycle.interval !== (frequency === "monthly" ? "month" : "year") || cycle.frequency !== 1 || sub.quantity !== 1) throw new Error("Subscription does not match the Culio catalog");
     const status = sub.status;
     if (typeof status !== "string" || !["active", "trialing", "past_due", "unpaid", "canceled"].includes(status)) throw new Error("Unknown subscription status");
     const subscriptionId = sub.id ?? sub.subscription_id;
@@ -51,6 +56,7 @@ export function subscriptionSnapshot(value: unknown, products: { monthly: string
     const metadata = record(sub.metadata);
     return {
         subscriptionId, customerId, frequency, status,
+        ...(tier ? { tier: tier.tier, productId: tier.productId, amount } : {}),
         currentPeriodEnd: timestamp(sub.current_period_end),
         subscriptionCreatedAt: timestamp(sub.created_at),
         cancelAtPeriodEnd: sub.cancel_at_period_end === true,
