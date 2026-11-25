@@ -1,6 +1,14 @@
 export const plans = ["trial", "starter", "growth", "pro", "business"] as const;
 export type PlanKey = (typeof plans)[number];
 export const TRIAL_DAYS = 14;
+export const usageMeterLabels = { contacts: "Contacts", seats: "Team seats", activeAutomations: "Active automations" } as const;
+
+// D5: sample sizes, visible in the contact-to-purchase flow while pricing is pending.
+export const smsCreditPacks = [
+  { id: "small", credits: 100 },
+  { id: "medium", credits: 500 },
+  { id: "large", credits: 1000 },
+] as const;
 const basic = ["campaign_builder", "saved_replies", "automations"] as const;
 const growth = ["qr_capture", "review_referral_flows", "standard_analytics"] as const;
 const advanced = [

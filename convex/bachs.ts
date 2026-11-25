@@ -126,11 +126,12 @@ export const createFreeTestCheckout = action({
 });
 
 export const openPortal = action({
-    args: {},
-    handler: async (ctx): Promise<string> => {
+    args: { businessId: v.optional(v.id("businesses")) },
+    handler: async (ctx, { businessId }): Promise<string> => {
         const user = await ctx.runQuery(api.auth.getCurrentUser, {});
         if (!user.emailVerified) throw new ConvexError("Verify your email first.");
-        const account = await ctx.runQuery(internal.billing.getAccount, { userId: user._id });
+        const userId: string = businessId ? await ctx.runQuery(internal.plans.queries.portalOwner, { businessId }) : user._id;
+        const account = await ctx.runQuery(internal.billing.getAccount, { userId });
         if (!account?.customerId) throw new ConvexError("There is no billing account to manage yet.");
         const session = await bachsClient().customerPortal.createSession(account.customerId);
         return session.url;

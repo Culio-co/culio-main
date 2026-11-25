@@ -45,7 +45,7 @@ export const platformTables = {
     reason: lit("purchase", "grant", "send", "reserve", "release", "refund", "adjustment"),
     messageId: v.optional(v.id("messages")), campaignId: v.optional(v.id("campaigns")), paymentRef: v.optional(v.string()),
     createdBy: v.optional(userId), createdAt: v.number(),
-  }).index("by_business", ["businessId", "createdAt"]),
+  }).index("by_business", ["businessId", "createdAt"]).index("by_business_payment", ["businessId", "paymentRef"]),
   aiUsage: defineTable({ businessId: v.id("businesses"), userId, feature: v.string(), requests: v.array(v.number()) })
     .index("by_user_feature", ["businessId", "userId", "feature"]),
 };
