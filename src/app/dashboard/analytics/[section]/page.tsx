@@ -1,12 +1,11 @@
 import { notFound } from "next/navigation"
 import { CampaignPerformance } from "@/components/dashboard/analytics/campaigns"
-import { Placeholder } from "@/components/dashboard/shell/placeholder"
-
-const sections = ["inbox", "lead-sources", "segments", "automations", "revenue", "costs"]
+import { AnalyticsSectionReport } from "@/components/dashboard/analytics/section-report"
+import { isAnalyticsSection } from "../../../../../convex/analytics/sections"
 
 export default async function Page({ params }: { params: Promise<{ section: string }> }) {
   const { section } = await params
   if (section === "campaigns") return <CampaignPerformance />
-  if (!sections.includes(section)) notFound()
-  return <Placeholder title={section.replaceAll("-", " ").replace(/^./, (c) => c.toUpperCase())} />
+  if (!isAnalyticsSection(section)) notFound()
+  return <AnalyticsSectionReport section={section} />
 }

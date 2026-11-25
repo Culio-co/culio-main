@@ -212,6 +212,7 @@ export async function setConversationStatus(
     await recordEvent(ctx, {
       businessId: conversation.businessId,
       type: "conversation.closed",
+      channel: conversation.lastChannel,
       at,
       summary,
       showInFeed: true,
@@ -365,6 +366,8 @@ export async function recordConversion(
     at,
     valueMinor: args.valueMinor,
     currency: args.valueMinor === undefined ? undefined : business.currency,
+    branchId: contact.branchId ?? conversation?.branchId,
+    channel: message?.channelType ?? conversation?.lastChannel,
     campaignId,
     automationId,
     reactivation,
@@ -436,6 +439,7 @@ export async function recordConversion(
     metadata: {
       assigneeUserId: assigneeUserId ?? undefined,
       conversionType: args.type,
+      currency: args.valueMinor === undefined ? undefined : business.currency,
       reactivation,
       goal: campaignId ? campaign?.goal : undefined,
       segmentId: campaignId ? campaign?.audience.segmentId : undefined,

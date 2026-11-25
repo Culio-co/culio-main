@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { recordSegmentSize } from "../analytics/snapshots";
 import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, type MutationCtx } from "../_generated/server";
 import { requireSegmentRuleAllowance } from "../core/hooks";
@@ -66,6 +67,7 @@ export const create = mutation({
     if (args.type === "static") {
       const added = await addMembers(ctx, segment, args.contactIds ?? []);
       await ctx.db.patch(segmentId, { contactCount: added, countUpdatedAt: now });
+      await recordSegmentSize(ctx, business._id, segmentId, added, now);
     } else await scheduleRecount(ctx, segmentId);
     return segmentId;
   },
@@ -125,6 +127,7 @@ export const duplicate = mutation({
       const copy = (await ctx.db.get(copyId))!;
       const added = await addMembers(ctx, copy, members.map(member => member.contactId));
       await ctx.db.patch(copyId, { contactCount: added, countStatus: "fresh", countUpdatedAt: now });
+      await recordSegmentSize(ctx, businessId, copyId, added, now);
     } else await scheduleRecount(ctx, copyId);
     return copyId;
   },
@@ -146,7 +149,10 @@ export async function addContactBatch(ctx: MutationCtx, businessId: Id<"business
   const segment = await requireSegment(ctx, businessId, segmentId);
   if (segment.type !== "static" || segment.archivedAt !== undefined) fail("CONFLICT", "Contacts can only be added to active static segments.");
   const added = await addMembers(ctx, segment, contactIds);
-  await ctx.db.patch(segmentId, { contactCount: segment.contactCount + added, countUpdatedAt: Date.now() });
+  const size = segment.contactCount + added;
+  const at = Date.now();
+  await ctx.db.patch(segmentId, { contactCount: size, countUpdatedAt: at });
+  await recordSegmentSize(ctx, businessId, segmentId, size, at);
   return added;
 }
 
@@ -175,7 +181,10 @@ export const removeContacts = mutation({
       await ctx.db.delete(row._id);
       removed++;
     }
-    await ctx.db.patch(segmentId, { contactCount: Math.max(0, segment.contactCount - removed), countUpdatedAt: Date.now() });
+    const size = Math.max(0, segment.contactCount - removed);
+    const at = Date.now();
+    await ctx.db.patch(segmentId, { contactCount: size, countUpdatedAt: at });
+    await recordSegmentSize(ctx, businessId, segmentId, size, at);
     return removed;
   },
 });

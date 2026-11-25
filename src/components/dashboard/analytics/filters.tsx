@@ -4,6 +4,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { createContext, useContext, useState, type FormEvent, type ReactNode } from "react"
 import { api } from "../../../../convex/_generated/api"
+import { analyticsSections } from "../../../../convex/analytics/sections"
 import type { Id } from "../../../../convex/_generated/dataModel"
 import { addDays, dayKey, diffDays, isDayKey } from "../../../../convex/lib/time"
 import { useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
@@ -15,6 +16,8 @@ type Scope = Range & { branchId?: Id<"branches">; channel?: "sms" | "whatsapp"; 
 const ReportContext = createContext<Scope | null>(null)
 const control = "h-9 rounded-md border bg-background px-2 text-sm"
 const root = "/dashboard/analytics"
+const links = [[root, "Overview"], [root + "/campaigns", "Campaign performance"],
+  ...Object.entries(analyticsSections).map(([section, info]) => [root + "/" + section, info.title])]
 
 export function useReportScope() {
   const scope = useContext(ReportContext)
@@ -30,7 +33,7 @@ export function AnalyticsFrame({ children }: { children: ReactNode }) {
 function WorkspaceAnalytics({ children }: { children: ReactNode }) {
   const path = usePathname()
   const { now, business, can } = useWorkspace()
-  const supported = path === root || path === root + "/campaigns"
+  const supported = path === root || path.startsWith(root + "/")
   const options = useWorkspaceQuery(api.analytics.queries.options, supported && can("analytics.view") ? {} : "skip")
   const today = dayKey(now, business.timezone)
   const [period, setPeriod] = useState("30")
@@ -58,8 +61,8 @@ function WorkspaceAnalytics({ children }: { children: ReactNode }) {
 
   return <ReportContext.Provider value={scope}>
     <div className="mx-auto min-w-0 max-w-screen-2xl space-y-5 p-4 md:p-6">
-      <nav aria-label="Analytics reports" className="flex gap-2 border-b">
-        {[[root, "Overview"], [root + "/campaigns", "Campaign performance"]].map(([href, label]) =>
+      <nav aria-label="Analytics reports" className="flex gap-2 overflow-x-auto whitespace-nowrap border-b">
+        {links.map(([href, label]) =>
           <Link key={href} href={href} aria-current={path === href ? "page" : undefined}
             className="border-b-2 border-transparent px-3 py-2 text-sm text-muted-foreground hover:text-foreground aria-[current=page]:border-primary aria-[current=page]:font-semibold aria-[current=page]:text-foreground">{label}</Link>,
         )}

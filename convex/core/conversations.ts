@@ -4,6 +4,8 @@ import { fail } from "../lib/errors";
 import { HOUR, MINUTE } from "../lib/time";
 import type { ChannelType } from "../schema/_shared";
 import { requireContact } from "./contacts";
+import { bumpStat } from "./events";
+import { statsDimension } from "../lib/statsScope";
 
 // Spec §5.5 and §3.2 "Conversation field ownership": the kernel creates conversations and owns
 // the message-derived fields; Inbox (B) owns the workflow fields.
@@ -28,11 +30,18 @@ export async function getOrCreateConversation(ctx: MutationCtx, args: {
     .first();
   if (existing) return existing._id;
   const now = Date.now();
-  return ctx.db.insert("conversations", {
+  const id = await ctx.db.insert("conversations", {
     businessId: args.businessId, contactId: args.contactId, status: "open", assigneeUserId: null, branchId: contact.branchId,
     lastMessageAt: now, lastMessagePreview: "", lastMessageDirection: "internal", lastChannel: args.channelType,
     unreadCount: 0, needsReply: false, createdAt: now,
   });
+  if (!contact.isSample) {
+    const channel = "channel:" + args.channelType;
+    const dims = [channel];
+    if (contact.branchId) dims.push(statsDimension("all", { branchId: contact.branchId }), statsDimension(channel, { branchId: contact.branchId }));
+    await bumpStat(ctx, { businessId: args.businessId, metric: "conversations_new", dims });
+  }
+  return id;
 }
 
 export function messagePreview(message: Pick<MessageInput, "body" | "kind" | "media">): string {

@@ -32,6 +32,7 @@ export const analyticsTables = {
     type: lit("booking", "quote", "sale", "visit", "other"), valueMinor: v.optional(v.number()), currency: v.optional(v.string()),
     note: v.optional(v.string()), campaignId: v.optional(v.id("campaigns")), automationId: v.optional(v.id("automations")),
     source: v.optional(v.string()), reactivation: v.boolean(),
+    branchId: v.optional(v.id("branches")), channel: v.optional(channelType),
     markedBy: v.union(userId, v.literal("automation")), assigneeUserId: nullableUserId, at: v.number(),
   }).index("by_business_time", ["businessId", "at"]).index("by_campaign", ["campaignId", "at"]).index("by_contact", ["contactId", "at"]),
 };

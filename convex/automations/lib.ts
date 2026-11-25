@@ -111,7 +111,7 @@ export async function startRun(ctx: MutationCtx, args: {
     await bumpEntityStat(ctx, { businessId: automation.businessId, entityType: "automation", entityId: automation._id, counts: { entered: 1 } });
     await recordEvent(ctx, {
       businessId: automation.businessId, type: "automation.entered", at: now, summary: `${contact.firstName ?? "A contact"} entered “${automation.name}”.`,
-      contactId: contact._id, conversationId: conversation?._id, automationId: automation._id,
+      contactId: contact._id, conversationId: conversation?._id, automationId: automation._id, channel: conversation?.lastChannel,
     });
   }
   await ctx.scheduler.runAfter(0, internal.automations.internal.step, { runId, wakeToken: 0 });
@@ -200,7 +200,7 @@ export async function routeReply(ctx: MutationCtx, args: { contactId: Id<"contac
 }
 
 /** Ends a run (completed / stopped / failed) and clears it from the conversation. */
-export async function finishRun(ctx: MutationCtx, run: Run, status: "completed" | "stopped" | "failed", reason: string) {
+export async function finishRun(ctx: MutationCtx, run: Run, status: "completed" | "stopped" | "failed", reason: string, nodeId = run.currentNodeId) {
   const now = Date.now();
   await ctx.db.patch(run._id, { status, endReason: reason, endedAt: now, updatedAt: now, waitUntil: undefined });
   if (run.conversationId) {
@@ -212,9 +212,11 @@ export async function finishRun(ctx: MutationCtx, run: Run, status: "completed" 
   if (!automation) return;
   if (status === "completed") {
     await bumpEntityStat(ctx, { businessId: run.businessId, entityType: "automation", entityId: automation._id, counts: { completed: 1 } });
-    await recordEvent(ctx, { businessId: run.businessId, type: "automation.completed", at: now, summary: `A run of “${automation.name}” finished.`, contactId: run.contactId, conversationId: run.conversationId, automationId: automation._id });
-  } else if (status === "failed") {
-    await bumpEntityStat(ctx, { businessId: run.businessId, entityType: "automation", entityId: automation._id, counts: { failed: 1 } });
+    const conversation = run.conversationId ? await ctx.db.get(run.conversationId) : null;
+    await recordEvent(ctx, { businessId: run.businessId, type: "automation.completed", channel: conversation?.lastChannel, at: now, summary: `A run of “${automation.name}” finished.`, contactId: run.contactId, conversationId: run.conversationId, automationId: automation._id });
+  } else {
+    await bumpEntityStat(ctx, { businessId: run.businessId, entityType: "automation", entityId: automation._id,
+      counts: { ["node_dropoff:" + nodeId]: 1, ...(status === "failed" ? { failed: 1 } : {}) } });
   }
 }
 
@@ -429,14 +431,14 @@ export async function runStep(ctx: MutationCtx, args: { runId: Id<"automationRun
   let steps = run.steps;
   for (let index = 0; index < NODES_PER_INVOCATION; index++) {
     if (!nodeId) return finish(ctx, run, exec, steps, "completed", "end_of_flow");
-    if (steps >= MAX_STEPS_PER_RUN) return finish(ctx, run, exec, steps, "failed", "too_many_steps");
+    if (steps >= MAX_STEPS_PER_RUN) return finish(ctx, run, exec, steps, "failed", "too_many_steps", nodeId);
     const node = graph.nodes.find(item => item.id === nodeId)
-    if (!node) return finish(ctx, run, exec, steps, "failed", "missing_block");
+    if (!node) return finish(ctx, run, exec, steps, "failed", "missing_block", nodeId);
     steps++;
     const outcome = await execute(ctx, exec, node);
     if (outcome.kind === "end") {
       await logStep(ctx, run, node, outcome.status === "completed" ? "completed" : outcome.reason, outcome.detail);
-      return finish(ctx, run, exec, steps, outcome.status, outcome.reason);
+      return finish(ctx, run, exec, steps, outcome.status, outcome.reason, node.id);
     }
     if (outcome.kind === "wait") {
       await logStep(ctx, run, node, outcome.status, outcome.detail);
@@ -454,9 +456,9 @@ export async function runStep(ctx: MutationCtx, args: { runId: Id<"automationRun
   await ctx.scheduler.runAfter(0, internal.automations.internal.step, { runId: run._id, wakeToken: run.wakeToken });
 }
 
-async function finish(ctx: MutationCtx, run: Run, exec: Execution, steps: number, status: "completed" | "stopped" | "failed", reason: string) {
+async function finish(ctx: MutationCtx, run: Run, exec: Execution, steps: number, status: "completed" | "stopped" | "failed", reason: string, nodeId?: string) {
   await ctx.db.patch(run._id, { context: exec.context, steps });
-  await finishRun(ctx, { ...run, context: exec.context, steps }, status, reason);
+  await finishRun(ctx, { ...run, context: exec.context, steps }, status, reason, nodeId);
 }
 
 /** Scheduled triggers (§7.6): whether `contact` crosses the automation's inactivity / date threshold on `day` (business time zone). */

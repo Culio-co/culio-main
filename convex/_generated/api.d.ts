@@ -9,8 +9,13 @@
  */
 
 import type * as adminCustomers from "../adminCustomers.js";
+import type * as analytics_comparison from "../analytics/comparison.js";
 import type * as analytics_lib from "../analytics/lib.js";
 import type * as analytics_queries from "../analytics/queries.js";
+import type * as analytics_reportData from "../analytics/reportData.js";
+import type * as analytics_reports from "../analytics/reports.js";
+import type * as analytics_sections from "../analytics/sections.js";
+import type * as analytics_snapshots from "../analytics/snapshots.js";
 import type * as auth from "../auth.js";
 import type * as authEmails from "../authEmails.js";
 import type * as automations_graph from "../automations/graph.js";
@@ -166,8 +171,13 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   adminCustomers: typeof adminCustomers;
+  "analytics/comparison": typeof analytics_comparison;
   "analytics/lib": typeof analytics_lib;
   "analytics/queries": typeof analytics_queries;
+  "analytics/reportData": typeof analytics_reportData;
+  "analytics/reports": typeof analytics_reports;
+  "analytics/sections": typeof analytics_sections;
+  "analytics/snapshots": typeof analytics_snapshots;
   auth: typeof auth;
   authEmails: typeof authEmails;
   "automations/graph": typeof automations_graph;

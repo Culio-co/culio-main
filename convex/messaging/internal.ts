@@ -3,7 +3,8 @@ import { internal } from "../_generated/api";
 import type { Doc } from "../_generated/dataModel";
 import { internalAction, internalMutation, internalQuery, type MutationCtx } from "../_generated/server";
 import { contactDisplayName } from "../core/contacts";
-import { bumpEntityStat, recordEvent } from "../core/events";
+import { bumpEntityStat, bumpStat, recordEvent } from "../core/events";
+import { statsDimension } from "../lib/statsScope";
 import { addPeriodUsage, debitSmsCredits } from "../core/usage";
 import { decryptSecret, messagingKey } from "../lib/crypto";
 import { RATE_CURRENCY, smsCredits, whatsappCostMinor } from "../lib/rates";
@@ -76,6 +77,15 @@ async function chargeSms(ctx: MutationCtx, message: Doc<"messages">, business: D
   const credits = smsCredits(message.smsSegments ?? 1, contact?.phoneCountry, business.country);
   if (credits <= 0) return;
   const campaign = message.campaignId ? await ctx.db.get(message.campaignId) : null;
+  const branchId = contact?.branchId;
+  const dims = ["channel:sms"];
+  if (branchId) dims.push(statsDimension("all", { branchId }), statsDimension("channel:sms", { branchId }));
+  if (campaign) {
+    const key = "campaign:" + campaign._id;
+    dims.push(key, statsDimension(key, { channel: "sms" }));
+    if (branchId) dims.push(statsDimension(key, { branchId }), statsDimension(key, { branchId, channel: "sms" }));
+  }
+  await bumpStat(ctx, { businessId: business._id, metric: "sms_credits_used", dims, sum: credits });
   // A running campaign pays from its reservation: count it on the sharded campaign stats and
   // settle once when the campaign ends (never write businessUsage per message, K9).
   if (campaign?.status === "running" && campaign.creditsReserved > 0) {

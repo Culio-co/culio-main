@@ -2,6 +2,7 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import { internalMutation, type MutationCtx } from "../_generated/server";
 import type { Id } from "../_generated/dataModel";
+import { recordSegmentSize } from "../analytics/snapshots";
 import { iterateSegment } from "./lib";
 
 // Spec §7.4 recount chain: 500 contacts per step. Each chain carries the segment's `updatedAt`
@@ -30,7 +31,9 @@ export const recount = internalMutation({
       await ctx.scheduler.runAfter(0, internal.segments.internal.recount, { ...args, cursor: page.cursor, count });
       return null;
     }
-    await ctx.db.patch(segment._id, { contactCount: count, countStatus: "fresh", countUpdatedAt: Date.now() });
+    const at = Date.now();
+    await ctx.db.patch(segment._id, { contactCount: count, countStatus: "fresh", countUpdatedAt: at });
+    await recordSegmentSize(ctx, segment.businessId, segment._id, count, at);
     return null;
   },
 });
