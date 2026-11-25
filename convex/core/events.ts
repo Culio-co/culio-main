@@ -96,7 +96,7 @@ export function rollupsFor(event: EventInput): Rollup[] {
     case "conversation.first_response":
       return [one("first_response", [...assignee, ...channel], value)];
     case "conversation.closed":
-      return [one("conversations_closed", assignee), one("resolution", assignee, value)];
+      return [one("conversations_closed", [...assignee, ...channel]), one("resolution", [...assignee, ...channel], value)];
     case "conversion.recorded": {
       const dims = [
         ...channel, ...campaign, ...automation, ...dim("source", event.source), ...assignee,
@@ -109,9 +109,9 @@ export function rollupsFor(event: EventInput): Rollup[] {
     case "capture.scanned":
       return [one("capture_scans", [...dim("link", event.captureLinkId), ...dim("kind", meta.kind)])];
     case "automation.entered":
-      return [one("automation_entered", automation)];
+      return [one("automation_entered", [...automation, ...channel])];
     case "automation.completed":
-      return [one("automation_completed", automation)];
+      return [one("automation_completed", [...automation, ...channel])];
     default:
       return [];
   }
@@ -148,7 +148,7 @@ export async function recordEvent(ctx: MutationCtx, event: EventInput): Promise<
   }
   const timeZone = await businessTimezone(ctx, event.businessId);
   const day = dayKey(at, timeZone);
-  const campaign = event.campaignId && (event.type === "message.sent" || event.type === "message.inbound")
+  const campaign = event.campaignId && (["message.sent", "message.delivered", "message.inbound"].includes(event.type))
     ? await ctx.db.get(event.campaignId)
     : null;
   for (const rollup of rollupsFor(event)) {
@@ -176,7 +176,20 @@ function homeGroups(event: EventInput, rollup: Rollup, campaign: Doc<"campaigns"
   if (rollup.metric === "leads_new" || rollup.metric === "enquiries_new") groups.push(...dim("source", event.source));
   if (event.campaignId && ["messages_sent", "messages_delivered", "replies", "conversions", "opt_outs", "cost"].includes(rollup.metric))
     groups.push(CAMPAIGN_ACTIVITY, ...dim("campaign", event.campaignId));
-  if (rollup.metric === "conversions") groups.push(...dim("type", event.metadata?.conversionType));
+  if (rollup.metric === "messages_delivered") groups.push(...dim("segment", campaign?.audience.segmentId));
+  for (const value of rollup.dims) {
+    if (/^(source|assignee|type|automation|segment):/.test(value)) groups.push(value);
+  }
+  if (rollup.metric === "conversions" || rollup.metric === "revenue")
+    groups.push(...dim("assignee", event.metadata?.assigneeUserId ?? "unassigned"));
+  if (rollup.metric === "revenue" && typeof event.metadata?.currency === "string") {
+    const currency = "currency:" + event.metadata.currency;
+    groups.push(currency);
+    for (const key of new Set([...rollup.dims, ...groups])) {
+      if (/^(campaign|automation|source|assignee|type):/.test(key) && key !== CAMPAIGN_ACTIVITY)
+        groups.push(currency + "|" + key);
+    }
+  }
   if (rollup.metric === "messages_sent" || rollup.metric === "replies") {
     groups.push(...dim("segment", campaign?.audience.segmentId), ...dim("goal", campaign?.goal));
     const sentAt = rollup.metric === "messages_sent" ? at : event.metadata?.attributedSendAt;

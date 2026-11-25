@@ -111,7 +111,7 @@ export async function startRun(ctx: MutationCtx, args: {
     await bumpEntityStat(ctx, { businessId: automation.businessId, entityType: "automation", entityId: automation._id, counts: { entered: 1 } });
     await recordEvent(ctx, {
       businessId: automation.businessId, type: "automation.entered", at: now, summary: `${contact.firstName ?? "A contact"} entered “${automation.name}”.`,
-      contactId: contact._id, conversationId: conversation?._id, automationId: automation._id,
+      contactId: contact._id, conversationId: conversation?._id, automationId: automation._id, channel: conversation?.lastChannel,
     });
   }
   await ctx.scheduler.runAfter(0, internal.automations.internal.step, { runId, wakeToken: 0 });
@@ -212,7 +212,8 @@ export async function finishRun(ctx: MutationCtx, run: Run, status: "completed" 
   if (!automation) return;
   if (status === "completed") {
     await bumpEntityStat(ctx, { businessId: run.businessId, entityType: "automation", entityId: automation._id, counts: { completed: 1 } });
-    await recordEvent(ctx, { businessId: run.businessId, type: "automation.completed", at: now, summary: `A run of “${automation.name}” finished.`, contactId: run.contactId, conversationId: run.conversationId, automationId: automation._id });
+    const conversation = run.conversationId ? await ctx.db.get(run.conversationId) : null;
+    await recordEvent(ctx, { businessId: run.businessId, type: "automation.completed", channel: conversation?.lastChannel, at: now, summary: `A run of “${automation.name}” finished.`, contactId: run.contactId, conversationId: run.conversationId, automationId: automation._id });
   } else if (status === "failed") {
     await bumpEntityStat(ctx, { businessId: run.businessId, entityType: "automation", entityId: automation._id, counts: { failed: 1 } });
   }
