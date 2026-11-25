@@ -6,6 +6,9 @@ Phase 0 on `agent-b/phase-0`, based on the Agent A foundation merge. The next ga
 
 ## Landed
 
+- B0.2 — Import from `@/components/dashboard/kit`. `PageHeader({title, description?, breadcrumb?, actions?})`, `PageBody`, `PageTabs({tabs, active})`, `EmptyState({title, body, icon?, actions?})`, `StatCard({label,value,comparison?,split?})`, `ChartCard({title,insight?,children})`. Badges take `status`, tags take `label`, money takes `minor,currency`, time takes epoch `at`.
+- `DataTable({rows,columns,getRowId,empty,bulkActions?,loading?,loadMore?,loadingMore?})` uses the locked TanStack v9 API. Pickers accept `{value,onChange,options:[{value,label}]}`. Date/channel filters update the URL. `ConfirmDialog` requires a consequence, a confirm label and an onConfirm callback. `StepWizard` takes steps with title, content and optional validation, plus onSave/onFinish.
+- `useWorkspace()`, authenticated `useWorkspaceQuery(query,args)` and `useWorkspacePaginatedQuery(query,args,pageSize?)`, `useRunAction()`, `PermissionGate`, `FeatureGate`, `useUpgradeGate()`, `UpgradeModal`, `UsageBanner`, and `SystemBanner` are exported. Development preview at `/dashboard/kit-preview`.
 - B0.1 — All required shadcn primitives are already present in `src/components/ui`.
 
 ## Requests

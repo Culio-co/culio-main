@@ -1,0 +1,98 @@
+"use client"
+
+import { useState, type ReactNode } from "react"
+import { usePathname, useSearchParams } from "next/navigation"
+import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
+
+export function ConfirmDialog({ open, onOpenChange, title, consequence, count, confirmLabel, confirmation, destructive, onConfirm }: {
+  open: boolean; onOpenChange: (open: boolean) => void; title: string; consequence: string; count?: number
+  confirmLabel: string; confirmation?: string; destructive?: boolean; onConfirm: () => Promise<void> | void
+}) {
+  const [typed, setTyped] = useState("")
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState("")
+  async function confirm() {
+    setPending(true)
+    try { await onConfirm(); onOpenChange(false) }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Please try again.") }
+    finally { setPending(false); setTyped("") }
+  }
+  return <Dialog open={open} onOpenChange={next => { if (!pending) { setTyped(""); setError(""); onOpenChange(next) } }}>
+    <DialogContent><DialogTitle>{title}</DialogTitle><DialogDescription>{consequence} {count !== undefined && `Affected items: ${count}.`}</DialogDescription>
+    {confirmation && <label>Type {confirmation} to confirm<input className="block w-full border p-2" value={typed} onChange={e => setTyped(e.target.value)} /></label>}
+    {error && <p role="alert">{error}</p>}<DialogFooter><Button variant="outline" disabled={pending} onClick={() => onOpenChange(false)}>Cancel</Button>
+    <Button variant={destructive ? "destructive" : "bevel"} disabled={pending || (!!confirmation && typed !== confirmation)} onClick={confirm}>{confirmLabel}</Button></DialogFooter>
+    </DialogContent></Dialog>
+}
+
+export function StepWizard({ steps, onSave, onFinish }: {
+  steps: { title: string; content: ReactNode; validate?: () => boolean | Promise<boolean> }[]
+  onSave?: (step: number) => void | Promise<void>; onFinish: () => void | Promise<void>
+}) {
+  const [index, setIndex] = useState(0)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  const step = steps[index]
+  if (!step) return null
+  async function move(forward: boolean) {
+    setBusy(true); setError("")
+    try {
+      if (forward && step.validate && !await step.validate()) { setError("Check the fields before continuing."); return }
+      await onSave?.(index)
+      if (forward && index === steps.length - 1) await onFinish()
+      else setIndex(index + (forward ? 1 : -1))
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to save this step.") }
+    finally { setBusy(false) }
+  }
+  return <section className="grid gap-4"><p>Step {index + 1} of {steps.length}</p><h2>{step.title}</h2>{step.content}
+    {error && <p role="alert">{error}</p>}<div className="flex gap-2"><Button variant="outline" disabled={!index || busy} onClick={() => move(false)}>Back</Button>
+    <Button variant="bevel" disabled={busy} onClick={() => move(true)}>{index === steps.length - 1 ? "Finish" : "Next"}</Button></div></section>
+}
+
+type Option = { value: string; label: string }
+type PickerProps = { value: string; onChange: (value: string) => void; options: Option[]; label?: string }
+function Picker({ label, value, onChange, options }: PickerProps) {
+  return <label className="inline-flex items-center gap-2 text-sm">{label}<select className="rounded border bg-background p-2"
+    value={value} onChange={event => onChange(event.target.value)}><option value="">Select…</option>
+    {options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+}
+export function MemberPicker(props: PickerProps) { return <Picker label="Member" {...props} /> }
+export function TagPicker(props: PickerProps) { return <Picker label="Tag" {...props} /> }
+export function ContactPicker(props: PickerProps) { return <Picker label="Contact" {...props} /> }
+export function BranchPicker(props: PickerProps) { return <Picker label="Branch" {...props} /> }
+
+function useFilterParams() {
+  const path = usePathname()
+  const search = useSearchParams()
+  function update(values: Record<string, string>) {
+    const params = new URLSearchParams(window.location.search)
+    for (const [key, value] of Object.entries(values)) {
+      if (value) params.set(key, value)
+      else params.delete(key)
+    }
+    window.history.replaceState(null, "", path + (params.size ? "?" + params : "") + window.location.hash)
+  }
+  return { search, update }
+}
+export function FilterBar({ children }: { children: ReactNode }) {
+  return <div role="group" aria-label="Filters" className="flex flex-wrap items-center gap-3">{children}</div>
+}
+export function FilterChips({ names }: { names: string[] }) {
+  const { search, update } = useFilterParams()
+  return <div className="flex flex-wrap gap-2">{names.filter(key => search.has(key)).map(key =>
+    <Button key={key} variant="outline" onClick={() => update({ [key]: "" })}>Clear {key} · {search.get(key)}</Button>)}</div>
+}
+export function ChannelFilter() {
+  const { search, update } = useFilterParams()
+  return <label>Channel <select value={search.get("channel") ?? ""} onChange={e => update({ channel: e.target.value })}>
+    <option value="">All channels</option><option value="whatsapp">WhatsApp</option><option value="sms">SMS</option></select></label>
+}
+export function DateRangePicker() {
+  const { search, update } = useFilterParams()
+  const range = search.get("range") ?? "7d"
+  return <div className="flex flex-wrap gap-2"><label>Date range <select value={range} onChange={e => update({ range: e.target.value, from: "", to: "" })}>
+    {Object.entries({ today: "Today", "7d": "7 days", "30d": "30 days", "90d": "90 days", custom: "Custom" }).map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+    </select></label>{range === "custom" && <><label>From <input type="date" max={search.get("to") || undefined} value={search.get("from") ?? ""} onChange={e => update({ from: e.target.value })} /></label>
+    <label>To <input type="date" min={search.get("from") || undefined} value={search.get("to") ?? ""} onChange={e => update({ to: e.target.value })} /></label></>}</div>
+}
