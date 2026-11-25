@@ -25,6 +25,10 @@ const CAPTURE_SOURCE: Record<Doc<"captureLinks">["kind"], LeadSource> = {
 export type InboundInput = {
   channelId: Id<"channels">; from: string; body: string; providerMessageId?: string; eventId?: string; at?: number;
   media?: { storageId: Id<"_storage">; mimeType: string; fileName?: string };
+  /** WhatsApp profile name: used as the first name of a new contact. */
+  profileName?: string;
+  /** Click-to-WhatsApp ad referral: the lead is sourced "ads" (sourceDetail = ad id). */
+  referral?: { sourceId?: string };
 };
 export type InboundResult =
   | { status: "received"; messageId: Id<"messages">; conversationId: Id<"conversations">; contactId: Id<"contacts">; optedOut: boolean }
@@ -71,10 +75,12 @@ export async function receiveInbound(ctx: MutationCtx, input: InboundInput): Pro
   const body = token ? stripRefToken(input.body, token) : input.body.trim();
 
   // 3. Contact and conversation.
+  const profileName = input.profileName?.trim().slice(0, 80) || undefined;
   const { contactId, created } = await upsertContactByPhone(ctx, {
-    businessId: business._id, phone: input.from, source: captureLink ? CAPTURE_SOURCE[captureLink.kind] : "inbound",
-    sourceDetail: captureLink?._id, actor: customer,
-    defaults: { lifecycleStage: "new_lead", branchId: captureLink?.branchId ?? channel.branchId },
+    businessId: business._id, phone: input.from,
+    source: captureLink ? CAPTURE_SOURCE[captureLink.kind] : input.referral ? "ads" : "inbound",
+    sourceDetail: captureLink?._id ?? input.referral?.sourceId, actor: customer,
+    defaults: { lifecycleStage: "new_lead", branchId: captureLink?.branchId ?? channel.branchId, firstName: profileName },
   });
   const conversationId = await getOrCreateConversation(ctx, { businessId: business._id, contactId, channelType: channel.type });
   const recent = await ctx.db.query("messages").withIndex("by_conversation", q => q.eq("conversationId", conversationId).gte("createdAt", at - ATTRIBUTION_WINDOW_MS)).order("desc").take(100);
@@ -179,6 +185,7 @@ export const receive = internalMutation({
     channelId: v.id("channels"), from: v.string(), body: v.string(), providerMessageId: v.optional(v.string()),
     eventId: v.optional(v.string()), at: v.optional(v.number()),
     media: v.optional(v.object({ storageId: v.id("_storage"), mimeType: v.string(), fileName: v.optional(v.string()) })),
+    profileName: v.optional(v.string()), referral: v.optional(v.object({ sourceId: v.optional(v.string()) })),
   },
   handler: async (ctx, args) => receiveInbound(ctx, args),
 });

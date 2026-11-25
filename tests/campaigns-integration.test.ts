@@ -281,7 +281,7 @@ describe("sending", () => {
   });
 
   test("with approval required, marketers submit and an admin approves or rejects", async () => {
-    const { t, businessId } = await setup();
+    const { t, owner, businessId } = await setup();
     await t.run(async ctx => {
       const settings = (await ctx.db.query("businessSettings").first())!;
       await ctx.db.patch(settings._id, { messaging: { ...settings.messaging, requireCampaignApproval: true } });
@@ -294,6 +294,8 @@ describe("sending", () => {
     const { campaignId } = await readyCampaign(t, marketer, businessId);
     await expectAppError(marketer.as.mutation(api.campaigns.mutations.launch, { businessId, campaignId }), "FORBIDDEN");
     await marketer.as.mutation(api.campaigns.mutations.submitForApproval, { businessId, campaignId });
+    const approvals = await t.run(ctx => ctx.db.query("notifications").collect());
+    expect(approvals.map(row => [row.userId, row.type]).sort()).toEqual([[owner.id, "campaign_needs_approval"], [admin.id, "campaign_needs_approval"]].sort());
     await admin.as.mutation(api.campaigns.mutations.reject, { businessId, campaignId, reason: "Add the store hours." });
     expect(await t.run(ctx => ctx.db.get(campaignId))).toMatchObject({ status: "draft", failureDetail: "Add the store hours." });
     await marketer.as.mutation(api.campaigns.mutations.submitForApproval, { businessId, campaignId });
@@ -302,6 +304,8 @@ describe("sending", () => {
     expect(await t.run(ctx => ctx.db.get(campaignId))).toMatchObject({ status: "running", approvedBy: admin.id });
     await runAll(t);
     expect((await t.run(ctx => ctx.db.get(campaignId)))?.status).toBe("completed");
+    const done = (await t.run(ctx => ctx.db.query("notifications").collect())).filter(row => row.type === "campaign_completed");
+    expect(done).toMatchObject([{ userId: marketer.id, href: `/dashboard/campaigns/${campaignId}` }]);
   });
 
   test("live SMS campaigns reserve credits at launch and release what's unused", async () => {

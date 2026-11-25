@@ -1,6 +1,7 @@
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { isAppError } from "../lib/errors";
+import { notify } from "../notifications/lib";
 import { requireCanSendLive, requireFeature, requireWithinLimit } from "../plans/lib";
 import type { Actor } from "./tenancy";
 
@@ -37,14 +38,9 @@ export async function assignConversationTo(_ctx: MutationCtx, _args: { conversat
   void _args;
 }
 
-export type TeamNotification = {
-  businessId: Id<"businesses">;
-  to: { userIds?: string[]; permission?: "inbox.manage" | "templates.manage" | "channels.manage" | "campaigns.manage" };
-  type: string; title: string; body?: string; href: string; severity?: "info" | "warning" | "critical";
-};
+export type TeamNotification = Parameters<typeof notify>[1];
 
-/** In-app/email notification (§5.8 `notify`). NO-OP: nothing is sent. TODO(B0.5, REQ-A-4): `await notify(ctx, notification)` */
-export async function notifyTeam(_ctx: MutationCtx, _notification: TeamNotification): Promise<void> {
-  void _ctx;
-  void _notification;
+/** In-app/email notification through Agent B's `notifications/lib.notify` (REQ-A-4). */
+export async function notifyTeam(ctx: MutationCtx, notification: TeamNotification): Promise<void> {
+  await notify(ctx, notification);
 }

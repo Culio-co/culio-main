@@ -3,6 +3,7 @@ import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, type MutationCtx } from "../_generated/server";
 import { requireContact, upsertContactByPhone } from "../core/contacts";
+import { notifyTeam } from "../core/hooks";
 import { audit, can, requirePermission } from "../core/tenancy";
 import { fail } from "../lib/errors";
 import { normalizePhone } from "../lib/phone";
@@ -258,6 +259,10 @@ export const submitForApproval = mutation({
     const { plan } = await validateForLaunch(ctx, campaign);
     if (args.scheduledAt !== undefined) validateSchedule(args.scheduledAt, plan);
     await ctx.db.patch(campaign._id, { status: "pending_approval", scheduledAt: args.scheduledAt, failureDetail: undefined, updatedAt: Date.now() });
+    await notifyTeam(ctx, {
+      businessId: campaign.businessId, to: { permission: "campaigns.approve" }, type: "campaign_needs_approval",
+      title: `"${campaign.name}" needs approval`, href: `/dashboard/campaigns/${campaign._id}`, severity: "info",
+    });
     return null;
   },
 });

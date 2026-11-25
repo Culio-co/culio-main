@@ -1271,6 +1271,18 @@ Gated sections render a blurred preview with the Upgrade CTA (`FeatureGate`). Ba
 - Website widget, Instagram link, Google Business link are capture links of other kinds with their own copy and install instructions; `/widget.js?code=<code>` renders a floating click-to-chat button (no tracking beyond the redirect).
 - Feature gate: `qr_capture` (Growth+; allowed on demo channels during trial).
 
+**Implementation notes (CC-A-13).**
+- **Codes and markers.** `code` is 8 characters (`a–z`, `2–9`, no look-alikes), unique across businesses. `refToken` is `REF-XXXXX`, unique per business. Neither changes after creation, so printed QR codes keep working.
+- **Plan gates.** Links on demo channels are always allowed. Links on live channels need `qr_capture` and `live_channels`, so trials stay demo-only.
+- **Redirect target.** `redirectTarget` is null for demo channels, which have no number; the dashboard shows the prefilled text and "Simulate customer message" instead.
+- **Link stats.** Entity stats per link: `scans`, `messages`, `leads`.
+- **Scan recording.** `capture/lib.recordScan` (exposed only as the internal mutation `capture.internal.scan`) records `capture.scanned`. The public `/l/[code]` route that calls it is not built until a public entry point is approved.
+- **WhatsApp adapter.**
+  - Channel credentials are stored as encrypted JSON `{ accessToken }` in `channelSecrets` and decrypted only inside the `deliver` action.
+  - `messaging/webhooks.processMetaWebhook` verifies and applies a raw webhook body; `/whatsapp/webhook` is not registered yet.
+  - Inbound events carry the provider account (Meta `phone_number_id`), the sender's profile name (the first name of a new contact) and Click-to-WhatsApp ad referrals (source `ads`, `sourceDetail` = ad id).
+  - Submitting templates to Meta needs an action and stays with A4.2; `templates.mutations.submit` remains demo-only.
+
 **Acceptance.** Scanning a QR (opening `/l/<code>`) and sending the prefilled message creates a tagged, assigned lead with the right source; unknown codes return 404 without leaking business data; disconnecting a channel raises the disconnected banner and blocks sends with `channel_disconnected`.
 
 ### 7.10 Integrations and API — Owner A
