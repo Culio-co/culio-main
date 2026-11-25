@@ -1276,10 +1276,10 @@ Gated sections render a blurred preview with the Upgrade CTA (`FeatureGate`). Ba
 - **Plan gates.** Links on demo channels are always allowed. Links on live channels need `qr_capture` and `live_channels`, so trials stay demo-only.
 - **Redirect target.** `redirectTarget` is null for demo channels, which have no number; the dashboard shows the prefilled text and "Simulate customer message" instead.
 - **Link stats.** Entity stats per link: `scans`, `messages`, `leads`.
-- **Scan recording.** `capture/lib.recordScan` (exposed only as the internal mutation `capture.internal.scan`) records `capture.scanned`. The public `/l/[code]` route that calls it is not built until a public entry point is approved.
+- **Scan recording.** `capture/lib.recordScan` records `capture.scanned`. `/l/[code]` reaches it through `capture.redirects.scan`, a public anonymous mutation (CC-A-14): it is the documented exception to `requireMember`, because a QR code is opened by anonymous customers. It takes only the code and returns only what the QR code already contains. Demo links render an explanation page. `/widget.js` builds the click-to-chat button without calling Convex.
 - **WhatsApp adapter.**
   - Channel credentials are stored as encrypted JSON `{ accessToken }` in `channelSecrets` and decrypted only inside the `deliver` action.
-  - `messaging/webhooks.processMetaWebhook` verifies and applies a raw webhook body; `/whatsapp/webhook` is not registered yet.
+  - `/whatsapp/webhook` (Convex HTTP): GET handshake and POST events, limited to 256 KB. `messaging/webhooks.processMetaWebhook` verifies the signature and applies the events idempotently (CC-A-14).
   - Inbound events carry the provider account (Meta `phone_number_id`), the sender's profile name (the first name of a new contact) and Click-to-WhatsApp ad referrals (source `ads`, `sourceDetail` = ad id).
   - Submitting templates to Meta needs an action and stays with A4.2; `templates.mutations.submit` remains demo-only.
 

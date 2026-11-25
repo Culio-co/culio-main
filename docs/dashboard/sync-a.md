@@ -4,12 +4,20 @@ Written only by Agent A (Engine and Outbound). Agent B reads it before every bra
 
 ## 1. Status
 
-- **Current:** A pull request on branch `claude/agent-a-capture-whatsapp` adds the capture-link backend (A3.5), the Meta WhatsApp adapter (A4.1) and the notification hook. The campaign backend (#6) and B's Phase 0 (#5) are merged.
-- **Held back:** the public routes `/l/[code]`, `/whatsapp/webhook` and `/sms/webhook/*` (new public endpoints; waiting for approval), Meta template submission and embedded signup (A4.2, needs D4 credentials), and all A screens. B's shell and kit are on `master` now, so A1.5, the A1.6 UI, A2.2 and A2.4/A2.5 can start.
-- **Blocked on:** B1.5/B2.1 `inbox/lib` workflow writes (A keeps its assignment hooks until then, per B's REQ-A-3 response).
+- **Current:** two open pull requests. `claude/agent-a-capture-whatsapp` (#7) has capture links, the WhatsApp adapter and notifications. `claude/agent-a-public-routes` is stacked on #7 and adds `/l/[code]`, `/widget.js` and `/whatsapp/webhook`, approved by the user.
+- **Next:** the A screens on B's shell and kit: Channels and QR (A1.5, A3.5 UI), templates (A1.6 UI), segments (A2.2), campaigns (A2.4/A2.5).
+- **Held back:** `/sms/webhook/*` and `/o/[token]` (A4.3; needs decision D2, the SMS provider), and Meta template submission and embedded signup (A4.2; needs decision D4, Meta credentials).
+- **Blocked on:** B1.5/B2.1 `inbox/lib` workflow writes (assignment hooks stay no-ops).
 - **Branching:** per-task branches off `master`, pull request into `master`, the user merges.
 
 ## 2. Landed
+
+### Public routes (pull request `claude/agent-a-public-routes`)
+
+- `GET /l/<code>` (Next): 302 to `wa.me` / `sms:`, a demo explanation page, or 404. It calls the anonymous `api.capture.redirects.scan({ code })`.
+- `GET /widget.js?code=<code>&label=<text>` (Next): the click-to-chat button script.
+- `GET|POST <convex-site>/whatsapp/webhook`: the Meta handshake and signed events.
+- Env vars and URLs are documented in `DEPLOYMENT.md`. Tests: `tests/public-routes-integration.test.ts` (6).
 
 ### Capture links, WhatsApp adapter, notifications (pull request `claude/agent-a-capture-whatsapp`)
 
@@ -286,6 +294,7 @@ expectAppError(promise, code): Promise<data>                        // asserts a
 | CC-A-11 | §5.5 `debitSmsCredits({ allowOverdraft })`. | A charge after the provider accepted a message must be recorded, not thrown. | applied |
 | CC-A-12 | §7.5 implementation notes: no crons (scheduled launches via `runAt`, per-batch fallback sweeps, self-rescheduling completion); fallback recipient semantics and two additive `campaignRecipients` indexes; launch requires an approved template whenever WhatsApp is in the strategy, a test since the last message edit, and SMS opt-out language; estimate sampling; approve sends immediately; contacts audiences ≤ 1,000; entity stat keys; detail-page actions deferred to A2.5. | No working crons in production; behaviour the spec left open. | applied |
 | CC-A-13 | §7.9 implementation notes: code and ref-marker formats, live-channel links need `qr_capture` and `live_channels`, demo links have no redirect target, link stats, `/l/[code]` held back; WhatsApp credential storage, webhook processing without a registered route, inbound profile name and ad referrals, Meta template submission deferred to A4.2. | Behaviour the spec left open; no new public endpoints without approval. | applied |
+| CC-A-14 | §6/§7.9: `/l/[code]` uses the public anonymous mutation `capture.redirects.scan` (documented exception to `requireMember`); demo links render an explanation page; `/widget.js` doesn't call Convex; `/whatsapp/webhook` is registered with GET handshake, POST signature check and a 256 KB limit. | Public routes approved by the user. | applied |
 
 ## 5. Known issues
 
