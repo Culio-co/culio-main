@@ -359,5 +359,7 @@ expectAppError(promise, code): Promise<data>                        // asserts a
 
 ## 5. Known issues
 
+- **Run `npx tsc -p convex --noEmit` before every push.** The production deploy type-checks Convex functions with `convex/tsconfig.json` (`lib: ["ES2021", "dom"]`, no `DOM.Iterable`), which is stricter than the root `npx tsc --noEmit`. After #15 merged, `Object.fromEntries(headers)` in `convex/integrations/routes.ts` passed the root check but failed the Vercel/Convex deploy. That is fixed in `claude/agent-a-fix-convex-typecheck`. Agent A now runs both type-checks.
+
 - (A, own area) Live (non-demo) sends still write the single `businessUsage` row per message (credit debit and period usage). That's fine for demo channels, which skip it, but a hot document at live campaign volume; to be sharded in A4.4 before real providers are switched on.
 - None in B's area. Note for everyone: `npm run lint` reports 6 pre-existing "Unused eslint-disable directive" warnings in generated files (`convex/_generated/*`, `convex/betterAuth/_generated/*`); 0 errors.

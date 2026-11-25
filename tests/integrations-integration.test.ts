@@ -114,7 +114,9 @@ describe("website form", () => {
     const invalid = await post(t, path, lead({ phone: "12" }));
     expect(invalid.status).toBe(422);
     expect(await invalid.json()).toEqual({ error: { code: "VALIDATION", message: expect.any(String), field: "phone" } });
-    expect((await post(t, path, lead({ message: "x".repeat(17_000) }))).status).toBe(413);
+    const oversized = await post(t, path, lead({ message: "x".repeat(17_000) }));
+    expect(oversized.status).toBe(413);
+    expect(oversized.headers.get("access-control-allow-origin")).toBe("*");
     expect((await post(t, path, "{not json")).status).toBe(400);
     expect((await post(t, "/hooks/lead/wf_doesnotexistdoesnotexist", lead())).status).toBe(404);
     expect((await post(t, "/hooks/lead/../../api", lead())).status).toBe(404);
