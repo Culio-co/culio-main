@@ -428,6 +428,7 @@ export async function recordConversion(
     automationId,
     captureLinkId: capture?.businessId === businessId ? capture._id : undefined,
     source,
+    channel: message?.channelType ?? conversation?.lastChannel,
     value: args.valueMinor,
     actorUserId: actor.userId,
     showInFeed: true,

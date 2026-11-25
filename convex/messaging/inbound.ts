@@ -149,7 +149,7 @@ export async function receiveInbound(ctx: MutationCtx, input: InboundInput): Pro
     summary: campaignName ? `${name} replied to ${campaignName}.` : `${name} sent a message.`,
     contactId, conversationId, messageId, campaignId: attributed?.campaignId, automationId: attributed?.automationId,
     captureLinkId: captureLink?._id, channel: channel.type, source: contact.source,
-    metadata: { isReply: !!lastOutbound, segmentId, firstInbound, resumedRun },
+    metadata: { isReply: !!lastOutbound, segmentId, attributedSendAt: lastOutbound?.sentAt ?? lastOutbound?.createdAt, firstInbound, resumedRun },
   });
   if (isEnquiry) {
     await recordEvent(ctx, {

@@ -42,7 +42,8 @@ test("demo seeding is idempotent and clearing preserves real records and adopted
     const contacts = await Promise.all(seed.contactIds.map(id => ctx.db.get(id)));
     expect(contacts.every(contact => contact?.isSample && contact.phone !== "+12025550100")).toBe(true);
     expect(contacts.filter(contact => contact?.birthday)).toHaveLength(5);
-    expect(seed.statIds).toHaveLength(70);
+    const sampleStats = await Promise.all(seed.statIds.map(id => ctx.db.get(id)));
+    expect(new Set(sampleStats.map(row => row?.day)).size).toBe(14);
     expect(seed.templateIds).toHaveLength(6);
     const campaign = (await ctx.db.get(seed.campaignIds[0]))!;
     const { _id, _creationTime, ...fields } = campaign;

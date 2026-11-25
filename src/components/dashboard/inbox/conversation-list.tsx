@@ -15,6 +15,8 @@ import { cn } from "@/lib/utils"
 import { SimulateMessage } from "./simulate-message"
 
 const filters = {
+  unassigned_open: "Unassigned and open",
+  hot_waiting: "Hot leads waiting", sla_breached: "Overdue replies",
   all: "All conversations", unassigned: "Unassigned", mine: "Mine", open: "Open",
   waiting_on_customer: "Waiting on customer", follow_up_due: "Follow-up due",
   converted: "Booked or converted", closed: "Closed", spam: "Spam",
@@ -55,9 +57,11 @@ export function ConversationList({ selected }: { selected?: Id<"conversations"> 
   const filter = Object.hasOwn(filters, filterParam) ? filterParam as Filter : "all"
   const lead = Object.hasOwn(leads, leadParam) ? leadParam as Lead : undefined
   const channel: Channel | undefined = channelParam === "sms" || channelParam === "whatsapp" ? channelParam : undefined
+  const branchId = (params.get("branchId") || undefined) as ListArgs["branchId"]
   const search = useDeferredValue(params.get("search") ?? "")
   const { results, status, loadMore } = useWorkspacePaginatedQuery(api.inbox.queries.list, {
-    filter, channel, lead, search, now: filter === "follow_up_due" ? now : undefined,
+    filter, channel, branchId, lead, search,
+    now: ["follow_up_due", "hot_waiting", "sla_breached"].includes(filter) ? now : undefined,
   }, 30)
   const channels = useWorkspaceQuery(api.channels.queries.list, {})
 
@@ -68,13 +72,14 @@ export function ConversationList({ selected }: { selected?: Id<"conversations"> 
     window.history.replaceState(null, "", url)
   }
 
-  const filtered = !!(search || channel || lead || filter !== "all")
+  const filtered = !!(search || channel || branchId || lead || filter !== "all")
   return (
     <section aria-label="Conversations" className="flex h-full min-w-0 flex-col">
       <div className="space-y-3 border-b p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h1 className="text-xl font-semibold">Inbox</h1>
         </div>
+        {branchId && <Button size="xs" variant="outline" onClick={() => setFilter("branchId", "")}>Show all branches</Button>}
         <Input aria-label="Search conversations" placeholder="Search by name or phone" maxLength={120} value={params.get("search") ?? ""} onChange={event => setFilter("search", event.target.value)} />
         <div className="grid grid-cols-2 gap-2">
           <select aria-label="Conversation filter" className={cn(selectClass, "col-span-2")} value={filter} onChange={event => setFilter("filter", event.target.value === "all" ? "" : event.target.value)}>
