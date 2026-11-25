@@ -24,6 +24,7 @@ export type NotificationType =
   | "channel_disconnected"
   | "import_completed"
   | "export_ready"
+  | "contacts_bulk_completed"
   | "member_joined";
 const emailDefaults = new Set<NotificationType>([
   "billing_issue",

@@ -38,6 +38,11 @@ export const contactsTables = {
   contactTags: defineTable({ businessId: v.id("businesses"), contactId: v.id("contacts"), tagId: v.id("tags") })
     .index("by_tag", ["tagId"]).index("by_contact", ["contactId"]),
 
+  contactExports: defineTable({
+    businessId: v.id("businesses"), userId, status: lit("pending", "ready", "failed"),
+    file: v.optional(v.id("_storage")), count: v.optional(v.number()), expiresAt: v.optional(v.number()),
+  }),
+
   contactNotes: defineTable({
     businessId: v.id("businesses"), contactId: v.id("contacts"), authorUserId: userId,
     body: v.string(), createdAt: v.number(),

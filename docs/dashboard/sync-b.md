@@ -2,7 +2,13 @@
 
 ## Status
 
-Phase 0 on `agent-b/phase-0`, updated through the Agent A Phase 1 merge (`1d541c5`). Human review and the post-merge G0 run precede B1.1.
+Phase 0 merged into `master`. G0 ran on `f9184cf` and again after the Agent A capture and WhatsApp merges on `143a849`. B1.1 contacts backend is ready for review on `agent-b/b1-1-contacts`.
+
+## B1.1 for review
+
+- `contacts.queries.list`, `listForPicker`, `filterOptions`, `get`, and `timeline` serve the Contacts list and profile. Search, tags, static and dynamic segments, lifecycle, channel, owner, consent, source, dates, preferences, and custom fields are supported.
+- Contact edits, consent, suppression and deletion use the kernel. Tags and notes enforce workspace permissions. Bulk operations accept explicit IDs or the current filter, process 200 contacts per step, and notify the requester when a queued operation finishes. Campaign selections create a draft subject to the campaign limit of 1,000 recipients.
+- `contacts.actions.export` returns an audited CSV download with a five-minute lifetime. For a queued export, subscribe to `contacts.exportData.status({businessId,jobId})` using the `exportId` returned by `contacts.mutations.bulk`. The local Convex smoke test exercised authenticated create, update, search, queued export, CSV download, and soft deletion. The CSV limit is 15 MiB. Filtered listing can return a short or empty page before the final cursor. B1.2 and B1.3 supply the list and profile screens.
 
 ## Landed
 
@@ -34,9 +40,10 @@ None.
 
 ## Contract changes
 
+- CC-B-3 (applied, unilateral). Manual opt-outs can pass a consent source to the kernel. The Contacts job uses additive segment membership and campaign draft helpers from §7.3. The owning agent can review the shared helpers at G1. `contactExports` tracks the requesting member and short-lived file for a bulk export.
 - CC-B-2 (applied with Agent A approval in REQ-A-1). The three plan hooks in `core/hooks.ts` delegate to the workspace plan guards. `features.segment_builder` denotes the full builder. Trial and Starter can create segments with up to two rules without that flag.
 - CC-B-1 (applied, additive). The Home checklist uses the `contacts.by_business_setup` index to find the first live non-sample contact without scanning contacts. Optional `notificationPrefs.readThrough` and `emailDigest` support marking all notifications read in one write and batching email per business and user. Older preference records keep the default behaviour.
 
 ## Known issues
 
-The G0 browser review uses a local backend and a synthetic verified user with a completed checkout. The post-merge gate on `master` remains pending. Existing account deletion in the protected admin area predates workspace data. The account lifecycle owner should review tenant retention and ownership transfer before enabling workspace deletion.
+The G0 browser review uses a local backend and a synthetic verified user with a completed checkout. The post-merge G0 browser run passed workspace bootstrap, checkout confirmation and dismissal, all 12 desktop navigation destinations, keyboard and mobile navigation, and the onboarding redirect. Tenant isolation and workspace creation passed in the integration suite. Existing account deletion in the protected admin area predates workspace data. The account lifecycle owner should review tenant retention and ownership transfer before enabling workspace deletion.
