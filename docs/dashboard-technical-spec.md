@@ -1315,6 +1315,28 @@ Gated sections render a blurred preview with the Upgrade CTA (`FeatureGate`). Ba
 
 **Acceptance.** A form submission creates a lead visible in the Inbox within 2 s; replayed or oversized requests are rejected; outbound webhook signatures verify with the documented recipe; revoked keys fail immediately.
 
+**Implementation notes (CC-A-17).**
+- **Gating.** The website form needs `integrations`. API keys and webhooks need `api_webhooks`. Instagram and Google Business cards follow `qr_capture`. Setup is `[integrations.manage]`; "Notify me" is open to any member. A key stops working while the plan lacks `api_webhooks`, and deliveries stop too.
+- **Rate limits and replays.** The additive table `requestGuards` holds fixed one-minute windows: 30 per form, 60 per API key. A rate-limited request gets `429` with `Retry-After`. A website-form body identical to one in the last 10 minutes is a replay and gets `409`. The guard runs in its own mutation, so counters commit even when the request then fails. The hourly `integrations cleanup` cron deletes expired guard rows, and deliveries older than 30 days.
+- **Website form.**
+  - `POST /hooks/lead/wf_<key>` accepts JSON or URL-encoded fields, with CORS `*`.
+  - The honeypot field is `company_website`: when it is filled, the request returns `200` and is dropped.
+  - The contact's source is `website`; `source` from the body becomes `sourceDetail`. A tick grants consent, but never overrides an opt-out.
+  - A `system` line goes into the conversation, and the conversation is marked as needing a reply (unread, SLA).
+  - Emits `enquiry.created` and notifies `inbox.manage` members.
+- **Webhooks.**
+  - HTTPS only; loopback, private and single-label hosts are refused; redirects are not followed; 10 s timeout.
+  - Retries after 1 min, 5 min, 30 min, 2 h and 12 h (6 attempts in all). Each failed attempt increments `failureCount`; at 20 the endpoint is `paused` (audited); the first success resets it.
+  - Signature: `X-Culio-Signature: sha256=<hex HMAC-SHA256 of "<X-Culio-Timestamp>.<raw body>">`. The timestamp is signed so receivers can reject replays. Other headers: `X-Culio-Event` and `X-Culio-Delivery`.
+  - The secret (`whsec_…`) is shown once, encrypted with `MESSAGING_ENCRYPTION_KEY`, and can be rotated. Payload: `{ id, type, createdAt, data: { summary, contact?, conversationId?, campaign?, message?, channel?, source?, value?, conversionType? } }`.
+- **API.**
+  - Keys are `ck_live_` + 43 characters. Only the SHA-256 is stored. They are generated in actions, so the randomness is never replayed.
+  - `POST /contacts` returns `201` when created and `200` when updated. Tags are matched by name, and unknown names are returned rather than created.
+  - `POST /messages` returns `202` and requires `to` or `contactId`. `purpose` defaults to `marketing`. A blocked send returns `422 SEND_BLOCKED` with `reason`.
+  - `POST /automations/:id/enrol` uses `messages:write` and accepts at most 200 `contactIds` or `phones`.
+  - `GET /events?since=&limit=≤100&type=` (`events:read`) returns the webhook event types in the webhook payload shape.
+  - HTTP statuses: `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `NOT_FOUND` 404, `VALIDATION` and `SEND_BLOCKED` 422, `CONFLICT` and `CHANNEL_NOT_READY` 409, `PLAN_LIMIT` and `INSUFFICIENT_CREDITS` 402, `RATE_LIMITED` 429. The JSON body is `{ error: { code, message, field?, reason?, retryAfter? } }`.
+
 ### 7.11 Settings — Owner B (API section: A)
 
 Left sub-navigation (tabs on mobile). `[settings.manage]` unless stated; every change is written to `auditLog`.
