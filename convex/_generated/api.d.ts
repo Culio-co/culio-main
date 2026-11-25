@@ -30,6 +30,17 @@ import type * as lib_regionalPricing from "../lib/regionalPricing.js";
 import type * as lib_signupAlertsEnabled from "../lib/signupAlertsEnabled.js";
 import type * as lib_verificationEmail from "../lib/verificationEmail.js";
 import type * as onboarding from "../onboarding.js";
+import type * as schema__shared from "../schema/_shared.js";
+import type * as schema_analytics from "../schema/analytics.js";
+import type * as schema_automations from "../schema/automations.js";
+import type * as schema_campaigns from "../schema/campaigns.js";
+import type * as schema_capture from "../schema/capture.js";
+import type * as schema_contacts from "../schema/contacts.js";
+import type * as schema_messaging from "../schema/messaging.js";
+import type * as schema_platform from "../schema/platform.js";
+import type * as schema_segments from "../schema/segments.js";
+import type * as schema_templates from "../schema/templates.js";
+import type * as schema_tenancy from "../schema/tenancy.js";
 import type * as signupAlerts from "../signupAlerts.js";
 
 import type {
@@ -61,6 +72,17 @@ declare const fullApi: ApiFromModules<{
   "lib/signupAlertsEnabled": typeof lib_signupAlertsEnabled;
   "lib/verificationEmail": typeof lib_verificationEmail;
   onboarding: typeof onboarding;
+  "schema/_shared": typeof schema__shared;
+  "schema/analytics": typeof schema_analytics;
+  "schema/automations": typeof schema_automations;
+  "schema/campaigns": typeof schema_campaigns;
+  "schema/capture": typeof schema_capture;
+  "schema/contacts": typeof schema_contacts;
+  "schema/messaging": typeof schema_messaging;
+  "schema/platform": typeof schema_platform;
+  "schema/segments": typeof schema_segments;
+  "schema/templates": typeof schema_templates;
+  "schema/tenancy": typeof schema_tenancy;
   signupAlerts: typeof signupAlerts;
 }>;
 

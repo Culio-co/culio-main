@@ -1,6 +1,16 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 import { blogFields } from "./lib/blog";
+import { analyticsTables } from "./schema/analytics";
+import { automationsTables } from "./schema/automations";
+import { campaignsTables } from "./schema/campaigns";
+import { captureTables } from "./schema/capture";
+import { contactsTables } from "./schema/contacts";
+import { messagingTables } from "./schema/messaging";
+import { platformTables } from "./schema/platform";
+import { segmentsTables } from "./schema/segments";
+import { templatesTables } from "./schema/templates";
+import { tenancyTables } from "./schema/tenancy";
 
 export default defineSchema({
     blogAiUsage: defineTable({ userId: v.string(), requests: v.array(v.number()), coverRequests: v.optional(v.array(v.number())) }).index("by_user", ["userId"]),
@@ -83,4 +93,16 @@ export default defineSchema({
         status: v.union(v.literal("pending"), v.literal("sent"), v.literal("failed")),
         attempts: v.number(), createdAt: v.number(), deliveredChats: v.optional(v.array(v.string())),
     }).index("by_user", ["userId"]),
+    // Dashboard tables (docs/dashboard-technical-spec.md §4). New tables go in the
+    // owning domain's convex/schema/<domain>.ts file, not here.
+    ...tenancyTables,
+    ...contactsTables,
+    ...messagingTables,
+    ...templatesTables,
+    ...segmentsTables,
+    ...campaignsTables,
+    ...automationsTables,
+    ...captureTables,
+    ...analyticsTables,
+    ...platformTables,
 });

@@ -1,0 +1,72 @@
+import { defineTable } from "convex/server";
+import { v } from "convex/values";
+import { lit, role, userId } from "./_shared";
+
+// Spec §4.1. Owned by Agent B after G0.
+export const tenancyTables = {
+  businesses: defineTable({
+    ownerUserId: userId, name: v.string(), industry: v.optional(v.string()), subcategory: v.optional(v.string()),
+    country: v.string(), city: v.string(), timezone: v.string(), currency: v.string(),
+    phone: v.optional(v.string()), website: v.optional(v.string()),
+    socials: v.optional(v.record(v.string(), v.string())),
+    logoStorageId: v.optional(v.id("_storage")), brandColor: v.optional(v.string()),
+    mainGoal: v.optional(lit("winback", "leads", "promos", "reminders", "enquiries", "reviews")),
+    trialEndsAt: v.number(), sampleDataLoaded: v.boolean(),
+    setupDismissedAt: v.optional(v.number()), welcomeSeenAt: v.optional(v.number()),
+    createdAt: v.number(), updatedAt: v.number(),
+  }).index("by_owner", ["ownerUserId"]),
+
+  businessMembers: defineTable({
+    businessId: v.id("businesses"), userId, role, name: v.string(), email: v.string(),
+    status: lit("active", "removed"), branchIds: v.array(v.id("branches")),
+    createdAt: v.number(), removedAt: v.optional(v.number()),
+  }).index("by_user", ["userId", "status"]).index("by_business", ["businessId", "status"])
+    .index("by_business_user", ["businessId", "userId"]),
+
+  invites: defineTable({
+    businessId: v.id("businesses"), email: v.string(), role, tokenHash: v.string(), invitedBy: userId,
+    status: lit("pending", "accepted", "revoked", "expired"), expiresAt: v.number(),
+    createdAt: v.number(), acceptedAt: v.optional(v.number()),
+  }).index("by_token", ["tokenHash"]).index("by_business", ["businessId", "status"]),
+
+  branches: defineTable({
+    businessId: v.id("businesses"), name: v.string(), address: v.optional(v.string()), phone: v.optional(v.string()),
+    openingHours: v.optional(v.array(v.object({ day: v.number(), open: v.string(), close: v.string(), closed: v.boolean() }))),
+    defaultWhatsappChannelId: v.optional(v.id("channels")), defaultSmsChannelId: v.optional(v.id("channels")),
+    isDefault: v.boolean(), archivedAt: v.optional(v.number()), createdAt: v.number(),
+  }).index("by_business", ["businessId"]),
+
+  userState: defineTable({
+    userId, activeBusinessId: v.optional(v.id("businesses")),
+    notificationsSeenAt: v.optional(v.number()),
+  }).index("by_user", ["userId"]),
+
+  businessSettings: defineTable({
+    businessId: v.id("businesses"),
+    messaging: v.object({
+      sendWindowStart: v.string(), sendWindowEnd: v.string(), // "08:00" – "20:00", business tz
+      quietHoursEnabled: v.boolean(), timezoneMode: lit("business", "contact"),
+      defaultOptOutText: v.string(), language: v.string(), followUpSlaMinutes: v.number(),
+      autoAssign: v.object({ mode: lit("none", "round_robin", "branch"), memberUserIds: v.array(userId), cursor: v.number() }),
+      requireCampaignApproval: v.boolean(), pauseAutomationOnAgentReply: v.boolean(),
+    }),
+    consent: v.object({
+      optOutKeywords: v.array(v.string()), // default STOP, UNSUBSCRIBE, NO, CANCEL
+      consentSources: v.array(v.string()), marketingRequiresExplicitConsent: v.boolean(),
+      doubleOptIn: v.boolean(), importRequiresConsent: v.boolean(),
+    }),
+    updatedAt: v.number(),
+  }).index("by_business", ["businessId"]),
+
+  customFields: defineTable({
+    businessId: v.id("businesses"), key: v.string(), label: v.string(),
+    type: lit("text", "number", "date", "select", "boolean"), options: v.optional(v.array(v.string())),
+    archivedAt: v.optional(v.number()), createdAt: v.number(),
+  }).index("by_business", ["businessId"]),
+
+  auditLog: defineTable({
+    businessId: v.id("businesses"), actorType: lit("user", "system", "automation", "api"), actorUserId: v.optional(userId),
+    action: v.string(), entityType: v.string(), entityId: v.optional(v.string()), summary: v.string(),
+    metadata: v.optional(v.any()), at: v.number(),
+  }).index("by_business_time", ["businessId", "at"]).index("by_business_entity", ["businessId", "entityType", "at"]),
+};

@@ -1,0 +1,30 @@
+import { defineTable } from "convex/server";
+import { v } from "convex/values";
+import { lit, userId } from "./_shared";
+
+// Spec §4.8. Owned by Agent B after G0.
+export const platformTables = {
+  notifications: defineTable({
+    businessId: v.id("businesses"), userId, type: v.string(), title: v.string(), body: v.optional(v.string()),
+    href: v.string(), severity: lit("info", "warning", "critical"), readAt: v.optional(v.number()), createdAt: v.number(),
+  }).index("by_user", ["userId", "businessId", "createdAt"]),
+  notificationPrefs: defineTable({
+    businessId: v.id("businesses"), userId,
+    prefs: v.record(v.string(), v.object({ inApp: v.boolean(), email: v.boolean(), whatsapp: v.boolean() })),
+  }).index("by_user", ["userId", "businessId"]),
+
+  businessUsage: defineTable({
+    businessId: v.id("businesses"), contactCount: v.number(), smsCreditBalance: v.number(), smsCreditsReserved: v.number(),
+    period: v.string(), periodSmsSegments: v.number(), periodWhatsappMessages: v.number(), // period = "YYYY-MM"
+    warnings: v.record(v.string(), v.number()), // usage key → highest threshold already notified (70|90|100)
+    updatedAt: v.number(),
+  }).index("by_business", ["businessId"]),
+  smsCreditLedger: defineTable({
+    businessId: v.id("businesses"), delta: v.number(),
+    reason: lit("purchase", "grant", "send", "reserve", "release", "refund", "adjustment"),
+    messageId: v.optional(v.id("messages")), campaignId: v.optional(v.id("campaigns")), paymentRef: v.optional(v.string()),
+    createdBy: v.optional(userId), createdAt: v.number(),
+  }).index("by_business", ["businessId", "createdAt"]),
+  aiUsage: defineTable({ businessId: v.id("businesses"), userId, feature: v.string(), requests: v.array(v.number()) })
+    .index("by_user_feature", ["businessId", "userId", "feature"]),
+};
