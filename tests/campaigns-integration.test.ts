@@ -281,7 +281,7 @@ describe("sending", () => {
   });
 
   test("with approval required, marketers submit and an admin approves or rejects", async () => {
-    const { t, owner, businessId } = await setup();
+    const { t, businessId } = await setup();
     await t.run(async ctx => {
       const settings = (await ctx.db.query("businessSettings").first())!;
       await ctx.db.patch(settings._id, { messaging: { ...settings.messaging, requireCampaignApproval: true } });
