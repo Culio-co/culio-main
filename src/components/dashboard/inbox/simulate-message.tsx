@@ -1,0 +1,92 @@
+"use client"
+
+import { useState } from "react"
+import { useRouter, useSearchParams } from "next/navigation"
+import { useMutation } from "convex/react"
+import { api } from "../../../../convex/_generated/api"
+import type { Id } from "../../../../convex/_generated/dataModel"
+import { useRunAction, useWorkspace } from "@/components/dashboard/kit"
+import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
+import { deepLinks } from "@/lib/dashboard/deep-links"
+import type { Channel } from "./composer"
+
+type DemoChannel = { type: Channel; demo: boolean; status: string }
+
+export function SimulateMessage({ channels, conversationId, defaultChannel }: {
+  channels?: DemoChannel[]
+  conversationId?: Id<"conversations">
+  defaultChannel?: Channel
+}) {
+  const connected = channels?.filter(channel => channel.status === "connected")
+  const demo = connected?.filter(channel => channel.demo)
+  if (!demo?.length || connected?.some(channel => !channel.demo)) return null
+  const types = [...new Set(demo.map(channel => channel.type))]
+  return <SimulationForm channels={types} conversationId={conversationId} defaultChannel={defaultChannel} />
+}
+
+function SimulationForm({ channels, conversationId, defaultChannel = "whatsapp" }: {
+  channels: Channel[]
+  conversationId?: Id<"conversations">
+  defaultChannel?: Channel
+}) {
+  const { businessId } = useWorkspace()
+  const params = useSearchParams()
+  const router = useRouter()
+  const run = useRunAction()
+  const simulate = useMutation(api.inbox.mutations.simulateInbound)
+  const start = useMutation(api.channels.mutations.simulateInbound)
+  const [open, setOpen] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [phone, setPhone] = useState("")
+  const [body, setBody] = useState("")
+  const [selected, setChannel] = useState<Channel>(defaultChannel)
+  const channel = selected && channels.includes(selected) ? selected : channels[0]
+
+  async function submit() {
+    if (busy) return
+    setBusy(true)
+    try {
+      if (conversationId) {
+        const result = await run(() => simulate({ businessId, conversationId, channel, body: body.trim() }))
+        if (!result) return
+      } else {
+        const result = await run(() => start({ businessId, phone: phone.trim(), body: body.trim(), channelType: channel }))
+        if (!result) return
+        const next = new URLSearchParams(params)
+        next.delete("contactId")
+        router.push(deepLinks.conversation(result.conversationId) + (next.size ? `?${next}` : ""))
+      }
+      setOpen(false)
+      setPhone("")
+      setBody("")
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={value => { if (!busy) setOpen(value) }}>
+      <DialogTrigger aria-label="Simulate customer message" render={<Button variant="outline" size="sm" />}>
+        <span className="sm:hidden">Simulate message</span>
+        <span className="hidden sm:inline">Simulate customer message</span>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogTitle>Simulate customer message</DialogTitle>
+        <DialogDescription>Receive a test message on your demo channel.</DialogDescription>
+        <form className="space-y-3" onSubmit={event => { event.preventDefault(); void submit() }}>
+          {!conversationId && <label className="block text-sm">Customer phone<Input type="tel" name="phone" required value={phone} disabled={busy} onChange={event => setPhone(event.target.value)} /></label>}
+          <label className="block text-sm">Channel
+            <select className="block h-8 w-full rounded-md border bg-background px-2" value={channel} disabled={busy} onChange={event => setChannel(event.target.value as Channel)}>
+              {channels.map(type => <option key={type} value={type}>{type === "sms" ? "SMS" : "WhatsApp"}</option>)}
+            </select>
+          </label>
+          <label className="block text-sm">Message<Textarea required value={body} maxLength={4096} disabled={busy} onChange={event => setBody(event.target.value)} /></label>
+          <Button disabled={busy || !body.trim() || (!conversationId && !phone.trim())} type="submit">{busy ? "Simulating…" : "Simulate message"}</Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  )
+}

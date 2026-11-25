@@ -10,7 +10,7 @@ import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
 import { navigation, createActions, isActive } from "@/lib/dashboard/nav"
 import { authClient } from "@/lib/auth-client"
-import { WorkspaceProvider, useWorkspace, useUpgradeGate, useRunAction } from "../kit/workspace"
+import { WorkspaceProvider, useWorkspace, useUpgradeGate, useRunAction, useWorkspaceQuery } from "../kit/workspace"
 import { SystemBanner, UsageBanner } from "../kit/presentation"
 import { Sidebar, SidebarProvider, SidebarContent } from "@/components/ui/sidebar"
 import { Button } from "@/components/ui/button"
@@ -86,6 +86,17 @@ function Shell({
   const [profile, setProfile] = useState(false)
   const [wide, setWide] = useState(false)
   const connection = useConvexConnectionState()
+  const inbox = useWorkspaceQuery(api.inbox.queries.counts, can("inbox.manage") ? { now: workspace.now } : "skip")
+  const inboxTotal = (inbox?.unassigned ?? 0) + (inbox?.mineUnread ?? 0)
+  const badgeValue = (count: number) => count > 99 ? "99+" : count
+  const inboxLabel = inbox && inboxTotal > 0
+    ? `Inbox, ${badgeValue(inbox.mineUnread)} unread assigned to you, ${badgeValue(inbox.unassigned)} unassigned`
+    : undefined
+  const inboxBadge = inboxTotal > 0 ? (
+    <span aria-hidden className="rounded-full bg-primary px-1.5 text-[10px] leading-4 font-semibold text-primary-foreground">
+      {badgeValue(inboxTotal)}
+    </span>
+  ) : null
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
@@ -106,11 +117,15 @@ function Shell({
       href={item.href}
       aria-current={isActive(path, item.href) ? "page" : undefined}
       onClick={() => setMore(false)}
-      title={item.label}
+      aria-label={item.href === "/dashboard/inbox" ? inboxLabel : undefined}
+      title={item.href === "/dashboard/inbox" ? inboxLabel ?? item.label : item.label}
       className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-accent-foreground"
     >
-      <item.icon size={19} aria-hidden />
-      <span className={compact && !wide ? "sr-only lg:not-sr-only" : undefined}>{item.label}</span>
+      <span className="relative shrink-0">
+        <item.icon size={19} aria-hidden />
+        {item.href === "/dashboard/inbox" && <span className="absolute -top-2 -right-3 lg:hidden">{inboxBadge}</span>}
+      </span>
+      <span className={compact && !wide ? "sr-only lg:not-sr-only" : undefined}>{item.label}</span>{item.href === "/dashboard/inbox" && <span className="ml-auto hidden lg:inline-flex">{inboxBadge}</span>}
     </Link>
   )
   const main = items.filter((i) => ["Home", "Inbox", "Contacts", "Campaigns"].includes(i.label))
@@ -296,7 +311,10 @@ function Shell({
             aria-current={isActive(path, i.href) ? "page" : undefined}
             className="grid justify-items-center gap-1 p-2 text-xs aria-[current=page]:text-primary"
           >
-            <i.icon size={19} />
+            <span className="relative">
+              <i.icon size={19} aria-hidden />
+              {i.href === "/dashboard/inbox" && <span className="absolute -top-2 -right-3">{inboxBadge}</span>}
+            </span>
             {i.label}
           </Link>
         ))}
