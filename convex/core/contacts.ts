@@ -4,6 +4,7 @@ import { fail } from "../lib/errors";
 import { maskPhone, normalizePhone } from "../lib/phone";
 import type { ChannelType, ConsentStatus, LeadSource } from "../schema/_shared";
 import { recordEvent } from "./events";
+import { requireContactCapacity } from "./hooks";
 import { audit, auditActor, type Actor } from "./tenancy";
 import { adjustContactCount } from "./usage";
 
@@ -88,8 +89,8 @@ export async function upsertContactByPhone(ctx: MutationCtx, args: {
 
   const defaults = args.defaults ?? {};
   validateCustomFields(defaults.customFields);
-  // Contact limit (spec §5.3): call plans/lib.requireWithinLimit(ctx, business, "contacts", contactCount + 1)
-  // here once Agent B lands it (REQ-A-1 in docs/dashboard/sync-a.md). No public function creates contacts yet.
+  const usage = await ctx.db.query("businessUsage").withIndex("by_business", q => q.eq("businessId", args.businessId)).first();
+  await requireContactCapacity(ctx, business, (usage?.contactCount ?? 0) + 1);
 
   const now = Date.now();
   const fields = {

@@ -97,11 +97,13 @@ export async function grantSmsCredits(ctx: MutationCtx, args: {
 
 /**
  * Spends credits for one message. With `fromReservation` (campaign sends) the credits come
- * out of the reservation; otherwise they must be available. Throws INSUFFICIENT_CREDITS.
+ * out of the reservation; otherwise they must be available. Throws INSUFFICIENT_CREDITS,
+ * except with `allowOverdraft` (the provider already accepted the message, so the charge is
+ * recorded even if it takes the balance below zero).
  */
 export async function debitSmsCredits(ctx: MutationCtx, args: {
   businessId: Id<"businesses">; amount: number; messageId?: Id<"messages">; campaignId?: Id<"campaigns">;
-  fromReservation?: boolean; createdBy?: string;
+  fromReservation?: boolean; allowOverdraft?: boolean; createdBy?: string;
 }): Promise<void> {
   requirePositive(args.amount);
   const usage = await getUsage(ctx, args.businessId);
@@ -115,7 +117,7 @@ export async function debitSmsCredits(ctx: MutationCtx, args: {
     });
     return;
   }
-  if (availableCredits(usage) < args.amount) fail("INSUFFICIENT_CREDITS", "You don't have enough SMS credits. Add credits to keep sending.");
+  if (!args.allowOverdraft && availableCredits(usage) < args.amount) fail("INSUFFICIENT_CREDITS", "You don't have enough SMS credits. Add credits to keep sending.");
   await ctx.db.patch(usage._id, { smsCreditBalance: usage.smsCreditBalance - args.amount, updatedAt: now });
   await ctx.db.insert("smsCreditLedger", {
     businessId: args.businessId, delta: -args.amount, reason: "send",
