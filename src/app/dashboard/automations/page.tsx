@@ -1,8 +1,9 @@
 import type { Metadata } from "next"
-import { Placeholder } from "@/components/dashboard/shell/placeholder"
+import { Suspense } from "react"
+import { AutomationsList } from "@/components/dashboard/automations"
 
 export const metadata: Metadata = { title: "Automations · Culio" }
 
 export default function Page() {
-    return <Placeholder title="Automations" />
+    return <Suspense><AutomationsList /></Suspense>
 }

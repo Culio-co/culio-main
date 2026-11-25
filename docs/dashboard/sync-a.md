@@ -4,15 +4,23 @@ Written only by Agent A (Engine and Outbound). Agent B reads it before every bra
 
 ## 1. Status
 
-- **Current:** the automation backend pull request (`claude/agent-a-automations`) is open; the automation screens come next, stacked on it. The screens PR (#9) is merged.
-- **Next:** the automation list, gallery and flow builder UI (A3.2–A3.4), then integrations and the API (A3.6).
+- **Current:** the automation screens pull request (`claude/agent-a-automations-ui`) is open. The automation backend (#11) and the screens (#9) are merged.
+- **Next:** integrations and the API (A3.6), then hardening (A4.x).
 - **Held back:** SMS webhook and `/o/[token]` (decision D2), and Meta embedded signup and template submission (decision D4).
-- **Blocked on:** B1.1 contacts queries; B1.5/B2.1 `inbox/lib` writes (assignment and conversion steps are skipped until then).
+- **Blocked on:** B1.5/B2.1 `inbox/lib` writes (assignment and conversion steps are skipped until then).
 - **Branching:** per-task branches off `master`, pull request into `master`, the user merges.
 
 ## 2. Landed
 
-### Automations backend (pull request `claude/agent-a-automations`)
+### Automation screens (pull request `claude/agent-a-automations-ui`)
+
+- **Routes:** `/dashboard/automations` (list, status switch, template gallery, "Start from scratch"; `?new=1&template=<systemKey>` creates from a template and opens it) and `/dashboard/automations/[automationId]` (builder).
+- **Builder (`src/components/dashboard/automations/`):** an `@xyflow/react` canvas loaded with `next/dynamic` (no SSR), a block palette, a settings form for each block, autosave of the draft 800 ms after the last edit, a checklist (structural issues checked in the browser plus the server's reference checks), per-block "reached" counts, Activate / Publish changes with a confirmation that lists warnings, Pause, Duplicate and Archive.
+- **Tabs:** Test (a dry run with replies to each question, and "Send test to my phone"), Runs (paginated; members with `inbox.manage` can stop a run) and Settings (name, re-entry, quiet hours).
+- **Mobile:** below `md` the flow is a read-only list of steps.
+- **For B:** `describeBlock(node)` in `automations/blocks.tsx` gives a one-line summary of a block, which the Inbox context panel can reuse.
+
+### Automations backend (pull request #11, merged)
 
 - **Queries (any member):** `api.automations.queries.list({ businessId, includeArchived?, paginationOpts })`, `get({ automationId })` → `{ automation, validation: { errors, warnings }, stats (incl. nodes: per-block counts), activeRuns, hasUnpublishedChanges }`, `runs`, `runDetail({ runId })`, `templates`, `simulate({ automationId, contactId?, answers? })`.
 - **Mutations `[automations.manage]`:** `createFromTemplate({ systemKey })`, `create`, `updateGraph({ graph })`, `updateDetails`, `activate`, `pause`, `archive`, `duplicate`, `enrol({ contactIds ≤ 200 })`, `testRun({ phone })`. `stopRun({ runId })` is `[inbox.manage]`, for the Inbox context panel's "Stop".
@@ -22,7 +30,7 @@ Written only by Agent A (Engine and Outbound). Agent B reads it before every bra
 - **Cron:** the hourly `automation daily scan` (`convex/messaging/scheduled.ts`).
 - **Tests:** `tests/automations-integration.test.ts` (15).
 
-### Screens (pull request `claude/agent-a-screens`)
+### Screens (pull request #9, merged)
 
 - **Routes, built on B's kit:**
   - `/dashboard/channels`, `/channels/whatsapp`, `/channels/sms`, `/channels/qr`, `/channels/qr/[linkId]`
