@@ -4,7 +4,7 @@ Written only by Agent A (Engine and Outbound). Agent B reads it before every bra
 
 ## 1. Status
 
-- **Current:** three stacked pull requests, to merge in order: #7 (capture links, WhatsApp adapter, notifications) → #8 (public routes) → `claude/agent-a-screens` (A's dashboard screens).
+- **Current:** the screens pull request (`claude/agent-a-screens`) is open. Capture links, the WhatsApp adapter, notifications (#7) and the public routes (#8) are merged.
 - **Next:** automations (A3.1–A3.4), integrations and the API (A3.6), and the campaign-detail actions deferred from A2.5.
 - **Held back:** `/sms/webhook/*` and `/o/[token]` (A4.3; needs decision D2, the SMS provider), and Meta template submission and embedded signup (A4.2; needs decision D4, Meta credentials).
 - **Blocked on:** B1.1 (contacts queries, for a real ContactPicker in the campaign audience step), and B1.5/B2.1 `inbox/lib` writes (assignment hooks).
@@ -31,14 +31,14 @@ Written only by Agent A (Engine and Outbound). Agent B reads it before every bra
 - **Client-safe modules:** `convex/templates/rules.ts`, `convex/segments/rules.ts`, `convex/lib/render.ts` (`CUSTOM_FIELD_KEY`), `convex/core/permissions.ts`.
 - **For B:** the campaign audience step links to `/dashboard/contacts` for "Choose contacts instead". Contacts bulk "Send campaign" should deep-link `/dashboard/campaigns/new?contactIds=…` (≤ 50) or call `campaigns.mutations.createDraftForContacts` (≤ 1,000).
 
-### Public routes (pull request `claude/agent-a-public-routes`)
+### Public routes (merged, #8)
 
 - `GET /l/<code>` (Next): 302 to `wa.me` / `sms:`, a demo explanation page, or 404. It calls the anonymous `api.capture.redirects.scan({ code })`.
 - `GET /widget.js?code=<code>&label=<text>` (Next): the click-to-chat button script.
 - `GET|POST <convex-site>/whatsapp/webhook`: the Meta handshake and signed events.
 - Env vars and URLs are documented in `DEPLOYMENT.md`. Tests: `tests/public-routes-integration.test.ts` (6).
 
-### Capture links, WhatsApp adapter, notifications (pull request `claude/agent-a-capture-whatsapp`)
+### Capture links, WhatsApp adapter, notifications (merged, #7)
 
 - **Notifications (REQ-A-4 done):** `core/hooks.notifyTeam` calls `notifications/lib.notify` with B's types: `enquiry.new`, `template.rejected`, `template_approved`, `campaign_completed`, `campaign_failed`, and `campaign_needs_approval` (to `campaigns.approve` members on submit).
 - **Capture links (`convex/capture`):**
