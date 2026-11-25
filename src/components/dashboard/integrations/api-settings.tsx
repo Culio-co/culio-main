@@ -1,0 +1,121 @@
+"use client"
+
+import { useState } from "react"
+import { useAction, useMutation } from "convex/react"
+import { toast } from "sonner"
+import type { Id } from "../../../../convex/_generated/dataModel"
+import { api } from "../../../../convex/_generated/api"
+import { ConfirmDialog, DataTable, EmptyState, PageBody, PageHeader, RelativeTime, StatusBadge, useRunAction, useUpgradeGate, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog"
+import { FormField, Panel } from "@/components/dashboard/messaging/form"
+import { CodeBlock, SCOPE_LABELS, SecretDialog } from "./shared"
+import { WebhooksPanel } from "./webhooks-panel"
+
+function examples(baseUrl: string) {
+    return [
+        { label: "Create or update a contact (contacts:write)", code: `curl -X POST ${baseUrl}/contacts \\
+  -H "Authorization: Bearer $CULIO_API_KEY" -H "Content-Type: application/json" \\
+  -d '{"phone":"+233241234567","firstName":"Ama","email":"ama@example.com","tags":["VIP"],"consent":true}'` },
+        { label: "Send a message (messages:write)", code: `curl -X POST ${baseUrl}/messages \\
+  -H "Authorization: Bearer $CULIO_API_KEY" -H "Content-Type: application/json" \\
+  -d '{"to":"+233241234567","channel":"auto","purpose":"service","body":"Hi {{first_name}}, your order is ready."}'
+
+# Or an approved template: {"to":"…","templateId":"…","variables":{"first_name":"Ama"},"purpose":"marketing"}
+# Consent, opt-outs, quiet hours, the WhatsApp 24-hour window and SMS credits all apply.` },
+        { label: "Enrol contacts in an active automation (messages:write)", code: `curl -X POST ${baseUrl}/automations/<automationId>/enrol \\
+  -H "Authorization: Bearer $CULIO_API_KEY" -H "Content-Type: application/json" \\
+  -d '{"phones":["+233241234567"]}'` },
+        { label: "Read events (events:read)", code: `curl "${baseUrl}/events?since=0&limit=50&type=enquiry.created" \\
+  -H "Authorization: Bearer $CULIO_API_KEY"
+
+# Returns {"data":[…],"next":<timestamp>}: pass "next" as "since" to get the next page.` },
+    ]
+}
+
+/** `/dashboard/settings/api` (§7.10, §7.11 API section): API keys, the API reference and webhooks. */
+export function ApiSettings() {
+    const run = useRunAction()
+    const upgrade = useUpgradeGate()
+    const { businessId, can } = useWorkspace()
+    const manage = can("integrations.manage")
+    const data = useWorkspaceQuery(api.integrations.queries.apiSettings, manage ? {} : "skip")
+    const createKey = useAction(api.integrations.actions.createApiKey)
+    const revoke = useMutation(api.integrations.mutations.revokeApiKey)
+    const [creating, setCreating] = useState(false)
+    const [secret, setSecret] = useState<string | null>(null)
+    const [revoking, setRevoking] = useState<{ _id: Id<"apiKeys">; name: string } | null>(null)
+
+    if (!manage) return <PageBody><PageHeader title="API and webhooks" /><EmptyState title="Ask an owner or admin" body="Only owners and admins can manage API keys and webhooks." /></PageBody>
+    if (!data) return <PageBody><Skeleton className="h-96" /></PageBody>
+
+    return (
+        <PageBody>
+            <PageHeader title="API and webhooks" description="Connect Culio to your own systems: create contacts, send messages and receive events."
+                actions={<Button variant="bevel" disabled={data.locked} onClick={() => setCreating(true)}>Create API key</Button>} />
+            {data.locked && <EmptyState title="The API is on the Pro plan" body="Upgrade to create API keys and webhooks. Existing keys stop working while the plan doesn't include the API."
+                actions={<Button onClick={() => upgrade({ message: "The API and webhooks require a different plan." })}>Upgrade</Button>} />}
+            <Panel title="API keys" description="Keys are shown once when you create them. Revoked keys stop working immediately.">
+                <DataTable rows={data.keys} getRowId={row => row._id}
+                    empty={<EmptyState title="No API keys yet" body="Create a key for each tool that connects to Culio, so you can revoke one without affecting the others." />}
+                    columns={[
+                        { id: "name", header: "Name", accessorFn: row => row.name, cell: ({ row }) => <span className="font-medium">{row.original.name}</span> },
+                        { id: "key", header: "Key", accessorFn: row => row.prefix, cell: ({ row }) => <code className="text-xs">{row.original.prefix}…</code> },
+                        { id: "scopes", header: "Can", accessorFn: row => row.scopes.join(", "), cell: ({ row }) => <span className="text-xs">{row.original.scopes.join(", ")}</span> },
+                        { id: "used", header: "Last used", accessorFn: row => row.lastUsedAt ?? 0, cell: ({ row }) => row.original.lastUsedAt ? <RelativeTime at={row.original.lastUsedAt} /> : "Never" },
+                        { id: "status", header: "Status", accessorFn: row => (row.revokedAt ? "revoked" : "active"), cell: ({ row }) => <StatusBadge status={row.original.revokedAt ? "revoked" : "active"} /> },
+                        { id: "actions", header: "", cell: ({ row }) => row.original.revokedAt ? null : <Button size="sm" variant="ghost" onClick={() => setRevoking(row.original)}>Revoke</Button> },
+                    ]} />
+            </Panel>
+            <Panel title="API reference" description="Send the key as a Bearer token. Each key can make 60 requests a minute. Errors return JSON: {&quot;error&quot;:{&quot;code&quot;,&quot;message&quot;}}.">
+                {data.baseUrl ? (
+                    <div className="grid gap-4">
+                        <CodeBlock label="Base URL" code={data.baseUrl} />
+                        {examples(data.baseUrl).map(example => <CodeBlock key={example.label} label={example.label} code={example.code} />)}
+                    </div>
+                ) : <p className="text-sm text-muted-foreground">The API address isn&apos;t available on this server yet.</p>}
+            </Panel>
+            <WebhooksPanel endpoints={data.endpoints} events={data.events} locked={data.locked} />
+            <CreateKeyDialog open={creating} onOpenChange={setCreating} scopes={data.scopes} onCreate={async (name, scopes) => {
+                const result = await run(() => createKey({ businessId, name, scopes }))
+                if (result) { setCreating(false); setSecret(result.key) }
+            }} />
+            <SecretDialog secret={secret} onClose={() => setSecret(null)} title="Your new API key" description="Use it as: Authorization: Bearer <key>" />
+            <ConfirmDialog open={revoking !== null} onOpenChange={open => { if (!open) setRevoking(null) }} destructive title={`Revoke “${revoking?.name ?? ""}”?`}
+                consequence="Anything using this key stops working immediately. This can't be undone." confirmLabel="Revoke key"
+                onConfirm={async () => { if (!revoking) return; const done = await run(() => revoke({ businessId, keyId: revoking._id })); if (done !== undefined) toast.success("Key revoked") }} />
+        </PageBody>
+    )
+}
+
+function CreateKeyDialog({ open, onOpenChange, scopes, onCreate }: { open: boolean; onOpenChange: (open: boolean) => void; scopes: readonly string[]; onCreate: (name: string, scopes: string[]) => Promise<void> }) {
+    const [name, setName] = useState("")
+    const [chosen, setChosen] = useState<string[]>(["contacts:write"])
+    const [pending, setPending] = useState(false)
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
+            <DialogContent className="sm:max-w-lg">
+                <DialogTitle>Create an API key</DialogTitle>
+                <DialogDescription>Give each tool its own key and only the permissions it needs.</DialogDescription>
+                <form className="grid gap-4" onSubmit={async event => { event.preventDefault(); setPending(true); await onCreate(name, chosen); setPending(false) }}>
+                    <FormField id="key-name" label="Name"><Input id="key-name" required maxLength={60} value={name} onChange={event => setName(event.target.value)} placeholder="Zapier" /></FormField>
+                    <fieldset className="grid gap-2">
+                        <legend className="text-sm font-medium">Permissions</legend>
+                        {scopes.map(scope => (
+                            <label key={scope} className="flex items-center gap-2 text-sm">
+                                <input type="checkbox" checked={chosen.includes(scope)} onChange={event => setChosen(current => event.target.checked ? [...current, scope] : current.filter(item => item !== scope))} />
+                                {SCOPE_LABELS[scope] ?? scope} <code className="text-xs text-muted-foreground">{scope}</code>
+                            </label>
+                        ))}
+                    </fieldset>
+                    <DialogFooter>
+                        <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+                        <Button type="submit" variant="bevel" disabled={pending || !name.trim() || chosen.length === 0}>{pending ? "Creating…" : "Create key"}</Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+    )
+}

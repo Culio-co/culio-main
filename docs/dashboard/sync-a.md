@@ -4,15 +4,35 @@ Written only by Agent A (Engine and Outbound). Agent B reads it before every bra
 
 ## 1. Status
 
-- **Current:** the automation screens pull request (`claude/agent-a-automations-ui`) is open. The automation backend (#11) and the screens (#9) are merged.
-- **Next:** integrations and the API (A3.6), then hardening (A4.x).
+- **Current:** the integrations and API pull request (`claude/agent-a-integrations`, A3.6) is open. Automations (#11, #12) and the screens (#9) are merged.
+- **Next:** hardening (A4.4: rate limits on `/l` and `/widget.js`, throughput, security review). A4.2 needs D4 and A4.3 needs D2.
 - **Held back:** SMS webhook and `/o/[token]` (decision D2), and Meta embedded signup and template submission (decision D4).
 - **Blocked on:** B1.5/B2.1 `inbox/lib` writes (assignment and conversion steps are skipped until then).
 - **Branching:** per-task branches off `master`, pull request into `master`, the user merges.
 
 ## 2. Landed
 
-### Automation screens (pull request `claude/agent-a-automations-ui`)
+### Integrations and API (pull request `claude/agent-a-integrations`)
+
+- **HTTP (`convex/http.ts`):**
+  - `POST /hooks/lead/wf_<key>`: the website form and Zapier inbound endpoint (CORS).
+  - `/api/v1/contacts`, `/api/v1/messages`, `/api/v1/automations/:id/enrol` and `GET /api/v1/events`, with Bearer `ck_live_…` keys.
+- **Queries:**
+  - `api.integrations.queries.cards` (any member).
+  - `websiteForm`, `apiSettings` and `deliveries({ endpointId })` (`[integrations.manage]`).
+- **Mutations:**
+  - `[integrations.manage]`: `connectWebsiteForm({ rotate? })`, `disconnectWebsiteForm`, `revokeApiKey`, `updateWebhookEndpoint`, `setWebhookStatus({ paused })`, `deleteWebhookEndpoint`, `sendTestEvent`.
+  - Any member: `notifyMe({ key, interested })`.
+- **Actions (secrets shown once):** `api.integrations.actions.createApiKey`, `createWebhookEndpoint`, `rotateWebhookSecret`.
+- **Kernel:** `recordEvent` queues signed webhook deliveries for `contact.created`, `enquiry.created`, `message.inbound`, `conversion.recorded`, `campaign.completed` and `contact.opted_out`. B's `inbox/lib.recordConversion` gets this for free.
+- **Schema (additive):**
+  - The `requestGuards` table (rate limits and replay markers).
+  - The `webhookDeliveries.by_status_created` index.
+- **Cron:** hourly `integrations cleanup` (`convex/messaging/scheduled.ts`).
+- **Screens:** `/dashboard/integrations`, `/dashboard/integrations/[key]` and `/dashboard/settings/api`. The API page renders only its own content; B's settings sub-navigation can link to it.
+- **Tests:** `tests/integrations-integration.test.ts` (12).
+
+### Automation screens (pull request #12, merged)
 
 - **Routes:** `/dashboard/automations` (list, status switch, template gallery, "Start from scratch"; `?new=1&template=<systemKey>` creates from a template and opens it) and `/dashboard/automations/[automationId]` (builder).
 - **Builder (`src/components/dashboard/automations/`):** an `@xyflow/react` canvas loaded with `next/dynamic` (no SSR), a block palette, a settings form for each block, autosave of the draft 800 ms after the last edit, a checklist (structural issues checked in the browser plus the server's reference checks), per-block "reached" counts, Activate / Publish changes with a confirmation that lists warnings, Pause, Duplicate and Archive.
@@ -334,6 +354,7 @@ expectAppError(promise, code): Promise<data>                        // asserts a
 | CC-A-13 | §7.9 implementation notes: code and ref-marker formats, live-channel links need `qr_capture` and `live_channels`, demo links have no redirect target, link stats, `/l/[code]` held back; WhatsApp credential storage, webhook processing without a registered route, inbound profile name and ad referrals, Meta template submission deferred to A4.2. | Behaviour the spec left open; no new public endpoints without approval. | applied |
 | CC-A-14 | §6/§7.9: `/l/[code]` uses the public anonymous mutation `capture.redirects.scan` (documented exception to `requireMember`); demo links render an explanation page; `/widget.js` doesn't call Convex; `/whatsapp/webhook` is registered with GET handshake, POST signature check and a 256 KB limit. | Public routes approved by the user. | applied |
 | CC-A-15 | §7.9 channel management functions (`connectDemo`, `setDefault`, `disconnect`, `sendTest`, `list`, `overview`) and `segments.queries.ruleOptions` for A's pickers. | Needed by the Channels, QR and segment builder screens. | applied |
+| CC-A-17 | §7.10 implementation notes: feature gating per card, `requestGuards` rate limits and replay markers (additive), website form details (honeypot `company_website`, consent never overrides an opt-out, conversation marked as needing a reply), webhook retry schedule and auto-pause, signature over `timestamp.body`, `ck_live_` keys generated in actions, `GET /api/v1/events`, HTTP status mapping. | Behaviour the spec left open; the timestamp is signed so receivers can reject replays. | applied |
 | CC-A-16 | §7.6 implementation notes: `automationVersions` snapshots and `by_status_trigger` index (additive), trigger events and the `firstInbound` / `resumedRun` metadata, no `tag_added` from automations, unmatched choice replies keep waiting, `gte`/`lte` conditions, test runs not attributed, B-dependent blocks log skips, hourly scan at 08:00, `pauseRunsOnAgentReply` for B. | Behaviour the spec left open; deterministic runs. | applied |
 
 ## 5. Known issues

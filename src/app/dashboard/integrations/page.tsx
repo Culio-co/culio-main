@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
-import { Placeholder } from "@/components/dashboard/shell/placeholder"
+import { IntegrationsList } from "@/components/dashboard/integrations"
 
 export const metadata: Metadata = { title: "Integrations · Culio" }
 
 export default function Page() {
-    return <Placeholder title="Integrations" />
+    return <IntegrationsList />
 }
