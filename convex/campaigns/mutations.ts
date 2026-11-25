@@ -341,9 +341,10 @@ export const remove = mutation({
   args: { businessId: v.id("businesses"), campaignId: v.id("campaigns") },
   returns: v.null(),
   handler: async (ctx, args) => {
-    await requirePermission(ctx, args.businessId, "campaigns.manage");
+    const { user } = await requirePermission(ctx, args.businessId, "campaigns.manage");
     const campaign = await requireCampaign(ctx, args.businessId, args.campaignId);
     requireDraft(campaign);
+    await audit(ctx, { businessId: args.businessId, actorType: "user", actorUserId: user._id, action: "campaign.deleted", entityType: "campaign", entityId: campaign._id, summary: `Deleted draft campaign “${campaign.name}”.` });
     const rows = await ctx.db.query("campaignRecipients").withIndex("by_campaign_contact", q => q.eq("campaignId", campaign._id)).take(MAX_DRAFT_CONTACTS + 1);
     for (const row of rows) await ctx.db.delete(row._id);
     await ctx.db.delete(campaign._id);

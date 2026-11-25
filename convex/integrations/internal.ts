@@ -420,7 +420,10 @@ export const deliver = internalAction({
   },
 });
 
-/** Hourly (messaging/scheduled.ts): removes expired rate-limit rows and deliveries older than 30 days. */
+/**
+ * Hourly (messaging/scheduled.ts): removes expired rate-limit rows, webhook deliveries older than
+ * 30 days, and provider webhook ids older than 30 days (inbound replays that old are ignored anyway).
+ */
 export const cleanup = internalMutation({
   args: {},
   returns: v.null(),
@@ -431,6 +434,7 @@ export const cleanup = internalMutation({
       const old = await ctx.db.query("webhookDeliveries").withIndex("by_status_created", q => q.eq("status", status).lt("createdAt", now - DELIVERY_RETENTION_MS)).take(500);
       for (const row of old) await ctx.db.delete(row._id);
     }
+    for (const row of await ctx.db.query("webhookEvents").withIndex("by_received", q => q.lt("receivedAt", now - DELIVERY_RETENTION_MS)).take(1000)) await ctx.db.delete(row._id);
     return null;
   },
 });

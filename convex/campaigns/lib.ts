@@ -3,7 +3,7 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { findSendChannel } from "../channels/lib";
 import { bumpEntityStat, readEntityStats } from "../core/events";
 import { canSendLive } from "../core/hooks";
-import { readUsage, releaseSmsCredits, reserveSmsCredits } from "../core/usage";
+import { readUsage, reserveSmsCredits, settleReservation } from "../core/usage";
 import { fail } from "../lib/errors";
 import { RATE_CURRENCY, smsCredits, whatsappCostMinor } from "../lib/rates";
 import { smsSegments } from "../lib/sms";
@@ -138,7 +138,7 @@ export async function sampleAudience(ctx: Ctx, campaign: Campaign): Promise<{ co
   if (exact) return { contacts, total: contacts.length, exact };
   // A fresh recount is exact; otherwise extrapolate the sampled match rate to all contacts.
   if (segment.countStatus === "fresh") return { contacts, total: Math.max(segment.contactCount, contacts.length), exact };
-  const allContacts = (await readUsage(ctx, campaign.businessId)).contactCount;
+  const allContacts = (await readUsage(ctx, campaign.businessId, { period: false })).contactCount;
   return { contacts, total: Math.round((contacts.length / scanned.length) * Math.max(allContacts, scanned.length)), exact };
 }
 
@@ -234,12 +234,11 @@ export async function reserveForLaunch(ctx: MutationCtx, plan: PlanContext, esti
   return estimate.smsCredits;
 }
 
-/** Releases what is left of the campaign's reservation (reserved − used). */
+/** Settles the campaign's reservation when it ends: charges what was used, releases the rest. */
 export async function releaseCampaignCredits(ctx: MutationCtx, campaign: Campaign): Promise<number> {
   if (campaign.creditsReserved <= 0) return 0;
   const used = (await readEntityStats(ctx, "campaign", campaign._id)).credits_used ?? 0;
-  const left = campaign.creditsReserved - used;
-  return left > 0 ? releaseSmsCredits(ctx, { businessId: campaign.businessId, amount: left, campaignId: campaign._id }) : 0;
+  return settleReservation(ctx, { businessId: campaign.businessId, campaignId: campaign._id, reserved: campaign.creditsReserved, used });
 }
 
 export async function bumpCampaign(ctx: MutationCtx, campaign: Pick<Campaign, "_id" | "businessId">, counts: Record<string, number>) {

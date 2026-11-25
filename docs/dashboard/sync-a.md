@@ -4,13 +4,31 @@ Written only by Agent A (Engine and Outbound). Agent B reads it before every bra
 
 ## 1. Status
 
-- **Current:** the integrations and API pull request (`claude/agent-a-integrations`, A3.6) is open. Automations (#11, #12) and the screens (#9) are merged.
-- **Next:** hardening (A4.4: rate limits on `/l` and `/widget.js`, throughput, security review). A4.2 needs D4 and A4.3 needs D2.
+- **Current:** the hardening pull request (`claude/agent-a-hardening`, A4.4) is open. Integrations and the API (#15, #16) are merged.
+- **Next:** A4.2 (WhatsApp embedded signup) needs D4, and A4.3 (SMS adapter, `/o/[token]`) needs D2. Otherwise A's track is complete, pending gate reviews.
 - **Held back:** SMS webhook and `/o/[token]` (decision D2), and Meta embedded signup and template submission (decision D4).
 - **Blocked on:** B1.5/B2.1 `inbox/lib` writes (assignment and conversion steps are skipped until then).
 - **Branching:** per-task branches off `master`, pull request into `master`, the user merges.
 
 ## 2. Landed
+
+### Hardening (pull request `claude/agent-a-hardening`, A4.4)
+
+- **`/l/<code>`:** always redirects, but counts at most 60 opens a minute per link (`capture/lib.SCANS_RECORDED_PER_MINUTE`, using the `requestGuards` limiter).
+- **`/widget.js`:** cached by the CDN (`s-maxage=3600`, `stale-while-revalidate`), so repeated loads don't reach the server.
+- **WhatsApp webhook:** inbound events older than 7 days are ignored as replays (`messaging/webhooks.MAX_EVENT_AGE_MS`). The hourly `integrations cleanup` deletes `webhookEvents` ids after 30 days (additive index `webhookEvents.by_received`).
+- **No hot writes on live sends (CC-A-18):**
+  - Period usage moves to sharded `statsDaily` rollups.
+  - Running campaigns count `credits_used` and settle once at the end with `core/usage.settleReservation`.
+  - `readUsage(ctx, id, { period: false })` skips the rollups. B's `workspace.queries.current` keeps the default, so it shows the full month.
+- **Media:** `enqueueMessage` checks the stored file's real type and size against WhatsApp limits (`messaging/lib.MEDIA_LIMITS`), whatever type the caller claims. B's Inbox composer gets `VALIDATION` / `field: "media"` for disallowed files.
+- **Audit log:** new entries for connecting the demo channels, changing the default channel, archiving templates, segments and capture links, and deleting draft campaigns.
+- **§9.4 review of A modules:**
+  - Every public function checks membership or permission first, except the documented public `capture.redirects.scan`. The secret-creating actions check through internal mutations before returning a secret.
+  - No query returns secrets or key hashes.
+  - No `dangerouslySetInnerHTML`, AI calls or CSV exports in A code.
+  - A's form controls are labelled.
+- **Tests:** `tests/hardening-integration.test.ts` (4); the core credit test was updated for settlement.
 
 ### Integrations and API (pull request `claude/agent-a-integrations`)
 
@@ -354,6 +372,7 @@ expectAppError(promise, code): Promise<data>                        // asserts a
 | CC-A-13 | §7.9 implementation notes: code and ref-marker formats, live-channel links need `qr_capture` and `live_channels`, demo links have no redirect target, link stats, `/l/[code]` held back; WhatsApp credential storage, webhook processing without a registered route, inbound profile name and ad referrals, Meta template submission deferred to A4.2. | Behaviour the spec left open; no new public endpoints without approval. | applied |
 | CC-A-14 | §6/§7.9: `/l/[code]` uses the public anonymous mutation `capture.redirects.scan` (documented exception to `requireMember`); demo links render an explanation page; `/widget.js` doesn't call Convex; `/whatsapp/webhook` is registered with GET handshake, POST signature check and a 256 KB limit. | Public routes approved by the user. | applied |
 | CC-A-15 | §7.9 channel management functions (`connectDemo`, `setDefault`, `disconnect`, `sendTest`, `list`, `overview`) and `segments.queries.ruleOptions` for A's pickers. | Needed by the Channels, QR and segment builder screens. | applied |
+| CC-A-18 | §5.5 implementation notes: live sends never write `businessUsage`. Period usage is in sharded rollups, which `readUsage` adds to the row (`{ period: false }` skips them). Campaign SMS credits are settled once at the end (`settleReservation`); `debitSmsCredits` no longer takes `fromReservation`. | K9: avoid write contention on the usage row at campaign volume. Matches §7.11 "balance changes only on … reservation and settlement". | applied |
 | CC-A-17 | §7.10 implementation notes: feature gating per card, `requestGuards` rate limits and replay markers (additive), website form details (honeypot `company_website`, consent never overrides an opt-out, conversation marked as needing a reply), webhook retry schedule and auto-pause, signature over `timestamp.body`, `ck_live_` keys generated in actions, `GET /api/v1/events`, HTTP status mapping. | Behaviour the spec left open; the timestamp is signed so receivers can reject replays. | applied |
 | CC-A-16 | §7.6 implementation notes: `automationVersions` snapshots and `by_status_trigger` index (additive), trigger events and the `firstInbound` / `resumedRun` metadata, no `tag_added` from automations, unmatched choice replies keep waiting, `gte`/`lte` conditions, test runs not attributed, B-dependent blocks log skips, hourly scan at 08:00, `pauseRunsOnAgentReply` for B. | Behaviour the spec left open; deterministic runs. | applied |
 
@@ -361,5 +380,6 @@ expectAppError(promise, code): Promise<data>                        // asserts a
 
 - **Run `npx tsc -p convex --noEmit` before every push.** The production deploy type-checks Convex functions with `convex/tsconfig.json` (`lib: ["ES2021", "dom"]`, no `DOM.Iterable`), which is stricter than the root `npx tsc --noEmit`. After #15 merged, `Object.fromEntries(headers)` in `convex/integrations/routes.ts` passed the root check but failed the Vercel/Convex deploy. That is fixed in `claude/agent-a-fix-convex-typecheck`. Agent A now runs both type-checks.
 
-- (A, own area) Live (non-demo) sends still write the single `businessUsage` row per message (credit debit and period usage). That's fine for demo channels, which skip it, but a hot document at live campaign volume; to be sharded in A4.4 before real providers are switched on.
+- (A, own area) New contacts still increment `businessUsage.contactCount` on one row (`adjustContactCount`). This is fine for single creates and the 30/min form limit. Bulk import (B1.4) should batch its count updates, as it does today.
+- (A, own area) A running campaign can send slightly more than it reserved, for example when rendered messages are longer than estimated. The extra is charged at settlement as a `send` ledger row, not blocked mid-campaign.
 - None in B's area. Note for everyone: `npm run lint` reports 6 pre-existing "Unused eslint-disable directive" warnings in generated files (`convex/_generated/*`, `convex/betterAuth/_generated/*`); 0 errors.

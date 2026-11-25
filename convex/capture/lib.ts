@@ -4,6 +4,7 @@ import { bumpEntityStat, readEntityStats, recordEvent } from "../core/events";
 import { fail } from "../lib/errors";
 import { captureCode, refToken } from "../lib/ids";
 import { isDemoProvider } from "../messaging/providers";
+import { consumeRateLimit } from "../integrations/lib";
 
 // Spec §7.9 capture links: QR codes, WhatsApp/SMS links, website widget, Instagram and Google
 // Business links. A link's `code` is its URL slug (/l/<code>); its `refToken` marks the opening
@@ -12,6 +13,7 @@ import { isDemoProvider } from "../messaging/providers";
 export const CAPTURE_KINDS = ["qr", "whatsapp_link", "website_widget", "instagram", "google_business", "ad"] as const;
 export type CaptureKind = (typeof CAPTURE_KINDS)[number];
 export const OPENING_MESSAGE_LIMIT = 300;
+export const SCANS_RECORDED_PER_MINUTE = 60;
 
 /** Use-case presets for the QR generator (§7.9). */
 export const CAPTURE_PRESETS = [
@@ -81,10 +83,14 @@ export async function recordScan(ctx: MutationCtx, code: string): Promise<{ targ
   if (!link || link.archivedAt !== undefined) return null;
   const channel = await ctx.db.get(link.channelId);
   if (!channel) return null;
-  await bumpEntityStat(ctx, { businessId: link.businessId, entityType: "captureLink", entityId: link._id, counts: { scans: 1 } });
-  await recordEvent(ctx, {
-    businessId: link.businessId, type: "capture.scanned", summary: `Someone opened "${link.name}".`,
-    captureLinkId: link._id, channel: link.destination, source: link.kind, metadata: { kind: link.kind },
-  });
+  // A4.4: customers are never blocked, but at most SCANS_RECORDED_PER_MINUTE opens per link are
+  // counted, so scripted requests can't inflate stats or fill the events table.
+  if ((await consumeRateLimit(ctx, `scan:${link._id}`, SCANS_RECORDED_PER_MINUTE)) === null) {
+    await bumpEntityStat(ctx, { businessId: link.businessId, entityType: "captureLink", entityId: link._id, counts: { scans: 1 } });
+    await recordEvent(ctx, {
+      businessId: link.businessId, type: "capture.scanned", summary: `Someone opened "${link.name}".`,
+      captureLinkId: link._id, channel: link.destination, source: link.kind, metadata: { kind: link.kind },
+    });
+  }
   return { target: redirectTarget(link, channel), demo: isDemoProvider(channel.provider), prefilledText: prefilledText(link) };
 }

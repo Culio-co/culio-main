@@ -127,7 +127,7 @@ export const preview = query({
       if (status === "do_not_message" || contact.optOut.whatsapp !== undefined || contact.optOut.sms !== undefined) optedOut++;
       else if (!marketing) noConsent++;
     }
-    const total = (await readUsage(ctx, businessId)).contactCount;
+    const total = (await readUsage(ctx, businessId, { period: false })).contactCount;
     const exact = scannedRows.length < PREVIEW_SCAN;
     const estimatedCount = exact || live.length === 0 ? matched : Math.round((matched / live.length) * Math.max(total, live.length));
     const warnings: string[] = [];

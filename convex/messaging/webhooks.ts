@@ -30,6 +30,9 @@ const templateEvent = v.object({
 });
 const channelEvent = v.object({ kind: v.literal("channel_status"), eventId: v.string(), status: v.string(), detail: v.optional(v.string()), accountId: v.optional(v.string()) });
 
+/** Inbound events older than this are ignored; `webhookEvents` keeps ids for 30 days (A4.4). */
+export const MAX_EVENT_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
 export type ApplyResult = { inbound: number; statuses: number; templates: number; ignored: number };
 
 async function applyTemplateStatus(ctx: MutationCtx, event: Extract<ProviderEvent, { kind: "template_status" }>) {
@@ -57,6 +60,11 @@ export const applyProviderEvents = internalMutation({
     const result: ApplyResult = { inbound: 0, statuses: 0, templates: 0, ignored: 0 };
     for (const event of events) {
       if (event.kind === "inbound") {
+        // Replay guard (A4.4): providers retry for at most a few days, so an older event is a replay.
+        if (event.at < Date.now() - MAX_EVENT_AGE_MS) {
+          result.ignored++;
+          continue;
+        }
         const channel = event.accountId
           ? (await ctx.db.query("channels").withIndex("by_phone_number_id", q => q.eq("phoneNumberId", event.accountId)).take(5)).find(row => row.provider === provider)
           : undefined;

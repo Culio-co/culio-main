@@ -147,7 +147,7 @@ export async function checkSendability(ctx: QueryCtx | MutationCtx, args: {
   // 7. SMS credits (live channels only; demo messages never count against credits).
   if (channelType === "sms" && !demo && !args.compliance) {
     const needed = smsCredits(smsSegments(args.smsBody ?? "").segments, contact.phoneCountry, business.country);
-    const usage = await readUsage(ctx, business._id);
+    const usage = await readUsage(ctx, business._id, { period: false });
     const enough = args.fromReservation ? usage.smsCreditsReserved >= needed : availableCredits(usage) >= needed;
     if (!enough) return { ok: false, reason: "insufficient_credits" };
   }
@@ -189,6 +189,24 @@ async function chooseChannel(ctx: MutationCtx, business: Doc<"businesses">, cont
   return "sms";
 }
 
+/** WhatsApp media types and size limits (A4.4, §9.4: uploads are type- and size-checked). */
+export const MEDIA_LIMITS: Array<{ pattern: RegExp; maxBytes: number; label: string }> = [
+  { pattern: /^image\/(jpeg|png|webp)$/, maxBytes: 5 * 1024 * 1024, label: "Images (JPEG, PNG or WebP) up to 5 MB" },
+  { pattern: /^video\/(mp4|3gpp)$/, maxBytes: 16 * 1024 * 1024, label: "Videos (MP4) up to 16 MB" },
+  { pattern: /^audio\/(aac|mp4|mpeg|amr|ogg)$/, maxBytes: 16 * 1024 * 1024, label: "Audio up to 16 MB" },
+  { pattern: /^(application\/pdf|application\/vnd\.openxmlformats-officedocument\.[a-z.]+|application\/msword|application\/vnd\.ms-(excel|powerpoint)|text\/plain)$/, maxBytes: 100 * 1024 * 1024, label: "Documents (PDF, Office or text) up to 100 MB" },
+];
+
+/** Checks the stored file itself (not the caller's claimed type): it must exist and fit WhatsApp's limits. */
+async function requireSendableMedia(ctx: MutationCtx, media: NonNullable<EnqueueArgs["media"]>) {
+  const file = await ctx.db.system.get(media.storageId);
+  if (!file) fail("NOT_FOUND", "This attachment no longer exists. Upload it again.", { field: "media" });
+  const type = (file.contentType ?? media.mimeType).toLowerCase().split(";")[0].trim();
+  const rule = MEDIA_LIMITS.find(item => item.pattern.test(type));
+  if (!rule) fail("VALIDATION", "This file type can't be sent on WhatsApp. Send an image, video, audio file or document.", { field: "media" });
+  if (file.size > rule.maxBytes) fail("VALIDATION", `This file is too large. ${rule.label}.`, { field: "media" });
+}
+
 /**
  * Validates, renders and checks the message, stores it through appendMessage (`queued`) and
  * schedules delivery at `scheduledFor ?? now` (or the next send window). Blocked sends from
@@ -215,6 +233,7 @@ export async function enqueueMessage(ctx: MutationCtx, args: EnqueueArgs): Promi
   const source = args.body ?? (template ? (channelType === "sms" ? template.smsBody ?? template.body : template.body) : "");
   if (!source.trim() && !args.media) fail("VALIDATION", "Write a message before sending.", { field: "body" });
   if (args.media && channelType === "sms") fail("VALIDATION", "Attachments can only be sent on WhatsApp.", { field: "media" });
+  if (args.media) await requireSendableMedia(ctx, args.media);
   const resolved = await resolveVariables(ctx, { business, contact });
   for (const [name, fallback] of Object.entries(args.variableDefaults ?? {})) if (!resolved[name]) resolved[name] = fallback;
   const vars = { ...resolved, ...args.templateVars };

@@ -3,7 +3,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, type MutationCtx } from "../_generated/server";
 import { requireSegmentRuleAllowance } from "../core/hooks";
 import { requireContact } from "../core/contacts";
-import { requirePermission } from "../core/tenancy";
+import { audit, requirePermission } from "../core/tenancy";
 import { fail } from "../lib/errors";
 import { lit } from "../schema/_shared";
 import { segmentRules } from "../schema/segments";
@@ -99,9 +99,10 @@ export const archive = mutation({
   args: { businessId: v.id("businesses"), segmentId: v.id("segments") },
   returns: v.null(),
   handler: async (ctx, { businessId, segmentId }) => {
-    await requirePermission(ctx, businessId, "campaigns.manage");
-    await requireSegment(ctx, businessId, segmentId);
+    const { user } = await requirePermission(ctx, businessId, "campaigns.manage");
+    const segment = await requireSegment(ctx, businessId, segmentId);
     await ctx.db.patch(segmentId, { archivedAt: Date.now(), updatedAt: Date.now() });
+    await audit(ctx, { businessId, actorType: "user", actorUserId: user._id, action: "segment.archived", entityType: "segment", entityId: segmentId, summary: `Archived segment “${segment.name}”.` });
     return null;
   },
 });

@@ -3,7 +3,7 @@ import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, type MutationCtx } from "../_generated/server";
 import { findSendChannel } from "../channels/lib";
-import { requirePermission } from "../core/tenancy";
+import { audit, requirePermission } from "../core/tenancy";
 import { fail } from "../lib/errors";
 import { DEMO_TEMPLATE_DECISION_MS } from "../messaging/providers/demo";
 import { getAdapter, isDemoProvider } from "../messaging/providers";
@@ -104,9 +104,10 @@ export const archive = mutation({
   args: { businessId: v.id("businesses"), templateId: v.id("templates") },
   returns: v.null(),
   handler: async (ctx, { businessId, templateId }) => {
-    await requirePermission(ctx, businessId, "templates.manage");
-    await requireTemplate(ctx, businessId, templateId);
+    const { user } = await requirePermission(ctx, businessId, "templates.manage");
+    const template = await requireTemplate(ctx, businessId, templateId);
     await ctx.db.patch(templateId, { status: "archived", updatedAt: Date.now() });
+    await audit(ctx, { businessId, actorType: "user", actorUserId: user._id, action: "template.archived", entityType: "template", entityId: templateId, summary: `Archived template “${template.name}”.` });
     return null;
   },
 });
