@@ -2,6 +2,9 @@
 
 import { useState, type ReactNode } from "react"
 import { usePathname, useSearchParams } from "next/navigation"
+import { api } from "../../../../convex/_generated/api"
+import { useWorkspacePaginatedQuery, useWorkspaceQuery } from "./workspace"
+import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 
@@ -157,11 +160,35 @@ function Picker({ label, value, onChange, options }: PickerProps) {
 export function MemberPicker(props: PickerProps) {
   return <Picker label="Member" {...props} />
 }
-export function TagPicker(props: PickerProps) {
-  return <Picker label="Tag" {...props} />
+type WorkspacePickerProps = Omit<PickerProps, "options"> & { options?: Option[] }
+
+function WorkspaceTagPicker(props: Omit<PickerProps, "options">) {
+  const options = useWorkspaceQuery(api.contacts.queries.filterOptions, {})
+  return <Picker label="Tag" {...props} options={options?.tags.map(tag => ({ value: tag._id, label: tag.name })) ?? []} />
 }
-export function ContactPicker(props: PickerProps) {
-  return <Picker label="Contact" {...props} />
+export function TagPicker({ options, ...props }: WorkspacePickerProps) {
+  return options ? <Picker label="Tag" {...props} options={options} /> : <WorkspaceTagPicker {...props} />
+}
+
+function WorkspaceContactPicker(props: Omit<PickerProps, "options">) {
+  const [search, setSearch] = useState("")
+  const contacts = useWorkspacePaginatedQuery(api.contacts.queries.listForPicker, { search: search.trim() || undefined }, 25)
+  const [chosen, setChosen] = useState<Option>()
+  const options = chosen?.value === props.value && !contacts.results.some(option => option.value === chosen.value)
+    ? [chosen, ...contacts.results] : contacts.results
+  return (
+    <div className="grid gap-2">
+      <Input aria-label="Search contacts to pick" placeholder="Search name or phone" value={search} onChange={event => setSearch(event.target.value)} />
+      <Picker label="Contact" {...props} options={options} onChange={value => {
+        setChosen(options.find(option => option.value === value))
+        props.onChange(value)
+      }} />
+      {contacts.status === "CanLoadMore" && <Button type="button" variant="outline" onClick={() => contacts.loadMore(25)}>More contacts</Button>}
+    </div>
+  )
+}
+export function ContactPicker({ options, ...props }: WorkspacePickerProps) {
+  return options ? <Picker label="Contact" {...props} options={options} /> : <WorkspaceContactPicker {...props} />
 }
 export function BranchPicker(props: PickerProps) {
   return <Picker label="Branch" {...props} />

@@ -1,6 +1,6 @@
 "use client"
 
-import type { ReactNode } from "react"
+import { useMemo, useSyncExternalStore, type ReactNode } from "react"
 import {
   tableFeatures,
   createSortedRowModel,
@@ -13,6 +13,9 @@ import {
 } from "@tanstack/react-table"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+
+const visibilityChanged = "dashboard-columns-changed"
+const emptyVisibility = () => "{}"
 
 const features = tableFeatures({
   rowSortingFeature,
@@ -30,6 +33,8 @@ export function DataTable<T extends object>({
   loading,
   loadMore,
   loadingMore,
+  columnStorageKey,
+  selectLabel,
 }: {
   rows: T[]
   columns: ColumnDef<typeof features, T>[]
@@ -39,8 +44,42 @@ export function DataTable<T extends object>({
   loading?: boolean
   loadMore?: () => void
   loadingMore?: boolean
+  columnStorageKey?: string
+  selectLabel?: (row: T) => string
 }) {
-  const table = useTable({ features, data: rows, columns, getRowId })
+  const persisted = useSyncExternalStore(
+    (listener) => {
+      if (!columnStorageKey) return () => {}
+      window.addEventListener("storage", listener)
+      window.addEventListener(visibilityChanged, listener)
+      return () => {
+        window.removeEventListener("storage", listener)
+        window.removeEventListener(visibilityChanged, listener)
+      }
+    },
+    () => {
+      try { return columnStorageKey ? localStorage.getItem(columnStorageKey) ?? "{}" : "{}" }
+      catch { return "{}" }
+    },
+    emptyVisibility,
+  )
+  const visibility = useMemo(() => {
+    try {
+      return Object.fromEntries(Object.entries(JSON.parse(persisted)).filter(([, value]) => typeof value === "boolean")) as Record<string, boolean>
+    } catch { return {} }
+  }, [persisted])
+  const table = useTable({
+    features, data: rows, columns, getRowId,
+    ...(columnStorageKey && {
+      state: { columnVisibility: visibility },
+      onColumnVisibilityChange: (updater) => {
+        try {
+          localStorage.setItem(columnStorageKey, JSON.stringify(typeof updater === "function" ? updater(visibility) : updater))
+          window.dispatchEvent(new Event(visibilityChanged))
+        } catch { /* Storage may be disabled. */ }
+      },
+    }),
+  })
   if (loading)
     return (
       <div aria-busy="true" aria-label="Loading rows" className="grid gap-2">
@@ -49,7 +88,7 @@ export function DataTable<T extends object>({
         ))}
       </div>
     )
-  if (!rows.length) return <>{empty}</>
+  if (!rows.length) return <>{empty}{loadMore && <Button variant="outline" onClick={loadMore} disabled={loadingMore}>{loadingMore ? "Loading…" : "Load more"}</Button>}</>
   const selected = table.getSelectedRowModel().rows.map((row) => row.original)
   return (
     <section className="grid gap-3">
@@ -70,7 +109,7 @@ export function DataTable<T extends object>({
         </div>
       </details>
       {bulkActions && selected.length > 0 && (
-        <div className="flex items-center gap-3" role="group" aria-label="Bulk actions">
+        <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Bulk actions">
           {selected.length} selected {bulkActions(selected)}
         </div>
       )}
@@ -104,8 +143,8 @@ export function DataTable<T extends object>({
                   >
                     {!h.isPlaceholder &&
                       (h.column.getCanSort() ? (
-                        <button onClick={h.column.getToggleSortingHandler()}>
-                          <table.FlexRender header={h} /> ↕
+                        <button className="inline-flex items-center gap-1 text-left" onClick={h.column.getToggleSortingHandler()}>
+                          <table.FlexRender header={h} /><span aria-hidden>↕</span>
                         </button>
                       ) : (
                         <table.FlexRender header={h} />
@@ -121,7 +160,7 @@ export function DataTable<T extends object>({
                 {bulkActions && (
                   <td>
                     <input
-                      aria-label={`Select row ${row.id}`}
+                      aria-label={selectLabel ? `Select ${selectLabel(row.original)}` : `Select row ${row.id}`}
                       type="checkbox"
                       checked={row.getIsSelected()}
                       onChange={row.getToggleSelectedHandler()}

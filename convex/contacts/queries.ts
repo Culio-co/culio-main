@@ -7,12 +7,22 @@ import {
 import schema from "../schema";
 import type { Doc } from "../_generated/dataModel";
 import { lit } from "../schema/_shared";
-import { query } from "../_generated/server";
+import { query, internalQuery } from "../_generated/server";
 import { requirePermission } from "../core/tenancy";
 import { requireContact, contactDisplayName } from "../core/contacts";
 import { evaluateContact } from "../segments/lib";
 import { listActiveMembers } from "../workspace/lib";
 import { businessId, contactId, filters, contactPage, pageResult } from "./lib";
+
+export const countPage = internalQuery({
+  args: { businessId, filters, cursor: v.union(v.string(), v.null()) },
+  returns: v.object({ count: v.number(), cursor: v.string(), done: v.boolean() }),
+  handler: async (ctx, args) => {
+    const { business } = await requirePermission(ctx, args.businessId, "contacts.view");
+    const page = await contactPage(ctx, business, args.filters, { cursor: args.cursor, numItems: 200 });
+    return { count: page.page.length, cursor: page.continueCursor, done: page.isDone };
+  },
+});
 
 export const list = query({
   args: {

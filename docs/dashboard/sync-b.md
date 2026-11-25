@@ -4,7 +4,13 @@
 
 Phase 0 merged into `master`. G0 ran on `f9184cf` and again after the Agent A capture and WhatsApp merges on `143a849`. B1.1 contacts backend is ready for review on `agent-b/b1-1-contacts`.
 
-## B1.1 for review
+## B1.2 for review
+
+- Contacts now has the workspace list, applied filters, search, persisted columns, manual creation, and tag management. Bulk actions support loaded rows and an all-matching selection, with an affected count before confirmation and a CSV download banner for queued exports.
+- The shared ContactPicker searches the workspace when called without options. TagPicker loads the workspace tags when called without options. Both continue to accept caller-provided options.
+- Contact rows open a read-only overview. B1.3 adds the full profile workflow. B1.4 and B1.7 cover import and sample data.
+
+## B1.1
 
 - `contacts.queries.list`, `listForPicker`, `filterOptions`, `get`, and `timeline` serve the Contacts list and profile. Search, tags, static and dynamic segments, lifecycle, channel, owner, consent, source, dates, preferences, and custom fields are supported.
 - Contact edits, consent, suppression and deletion use the kernel. Tags and notes enforce workspace permissions. Bulk operations accept explicit IDs or the current filter, process 200 contacts per step, and notify the requester when a queued operation finishes. Campaign selections create a draft subject to the campaign limit of 1,000 recipients.
