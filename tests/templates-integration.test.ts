@@ -86,6 +86,9 @@ describe("template lifecycle", () => {
     const rejected = await t.run(ctx => ctx.db.get(id));
     expect(rejected?.status).toBe("rejected");
     expect(rejected?.rejectionReason).toMatch(/guarantee/);
+    expect(await t.run(ctx => ctx.db.query("notifications").collect())).toMatchObject([
+      { userId: owner.id, type: "template_rejected", title: 'Template "Spring promo" rejected', href: `/dashboard/templates/${id}`, severity: "warning" },
+    ]);
     const picker = await owner.as.query(api.templates.queries.listForPicker, { businessId, channel: "whatsapp", approvedOnly: true });
     expect(picker).toEqual([]);
     expect(await owner.as.mutation(api.templates.mutations.update, { businessId, templateId: id, ...whatsappDraft })).toBe(id);

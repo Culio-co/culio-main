@@ -410,6 +410,8 @@ describe("inbound pipeline", () => {
     await receive("Also, price for braids?", "e2");
     const events = await t.run(ctx => ctx.db.query("events").collect());
     expect(events.filter(event => event.type === "enquiry.created")).toHaveLength(1);
+    // One "new enquiry" notification for the owner (the only inbox.manage member).
+    expect(await t.run(ctx => ctx.db.query("notifications").collect())).toMatchObject([{ type: "enquiry.new", title: "New enquiry from +••••••••4567" }]);
     expect(events.filter(event => event.type === "message.inbound")).toHaveLength(2);
     const c = await t.run(ctx => ctx.db.query("contacts").first());
     expect(c).toMatchObject({ source: "inbound", sms: "yes", lifecycleStage: "new_lead", phone: "+233241234567" });

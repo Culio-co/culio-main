@@ -72,12 +72,11 @@ export const templateDecision = internalMutation({
       summary: decision.status === "approved" ? `Template "${template.name}" was approved.` : `Template "${template.name}" was rejected.`,
       metadata: { templateId, status: decision.status },
     });
-    if (decision.status === "rejected") {
-      await notifyTeam(ctx, {
-        businessId: template.businessId, to: { permission: "templates.manage" }, type: "template.rejected",
-        title: "Template rejected", body: decision.reason, href: `/dashboard/templates/${templateId}`, severity: "warning",
-      });
-    }
+    await notifyTeam(ctx, decision.status === "rejected"
+      ? { businessId: template.businessId, to: { permission: "templates.manage" }, type: "template.rejected",
+        title: `Template "${template.name}" rejected`, body: decision.reason, href: `/dashboard/templates/${templateId}`, severity: "warning" }
+      : { businessId: template.businessId, to: { permission: "templates.manage" }, type: "template_approved",
+        title: `Template "${template.name}" approved`, href: `/dashboard/templates/${templateId}`, severity: "info" });
     return null;
   },
 });

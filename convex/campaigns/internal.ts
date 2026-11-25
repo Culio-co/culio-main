@@ -224,7 +224,7 @@ export const completeCheck = internalMutation({
       summary: `Campaign "${campaign.name}" delivered to ${stats.delivered} contact${stats.delivered === 1 ? "" : "s"}.`,
     });
     await notifyTeam(ctx, {
-      businessId: campaign.businessId, to: { userIds: [campaign.createdBy] }, type: "campaign.completed",
+      businessId: campaign.businessId, to: { userIds: [campaign.createdBy] }, type: "campaign_completed",
       title: `"${campaign.name}" finished sending`, href: `/dashboard/campaigns/${campaignId}`, severity: "info",
     });
     return null;
@@ -240,7 +240,7 @@ async function failCampaign(ctx: MutationCtx, campaign: Campaign, detail: string
     summary: `Campaign "${campaign.name}" could not be sent: ${detail}`,
   });
   await notifyTeam(ctx, {
-    businessId: campaign.businessId, to: { userIds: [campaign.createdBy] }, type: "campaign.failed",
+    businessId: campaign.businessId, to: { userIds: [campaign.createdBy] }, type: "campaign_failed",
     title: `"${campaign.name}" could not be sent`, body: detail, href: `/dashboard/campaigns/${campaign._id}`, severity: "warning",
   });
 }
