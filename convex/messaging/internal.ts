@@ -5,6 +5,7 @@ import { internalAction, internalMutation, internalQuery, type MutationCtx } fro
 import { contactDisplayName } from "../core/contacts";
 import { bumpEntityStat, recordEvent } from "../core/events";
 import { addPeriodUsage, debitSmsCredits } from "../core/usage";
+import { decryptSecret, messagingKey } from "../lib/crypto";
 import { RATE_CURRENCY, smsCredits, whatsappCostMinor } from "../lib/rates";
 import { failureReason } from "../schema/_shared";
 import { scheduleDemoLifecycle } from "./demo";
@@ -148,10 +149,18 @@ export const deliver = internalAction({
     if (!adapter) {
       result = { ok: false, retryable: false, reason: "provider_error", detail: `No adapter for provider "${payload.provider}".` };
     } else {
-      const channel = await ctx.runQuery(internal.messaging.internal.channelForSend, { channelId: payload.channelId });
+      const { channel, secret } = await ctx.runQuery(internal.messaging.internal.channelForSend, { channelId: payload.channelId });
       const mediaUrl = payload.media ? await ctx.storage.getUrl(payload.media.storageId) : null;
+      let secrets: unknown = null;
+      if (secret) {
+        try {
+          secrets = JSON.parse(await decryptSecret(secret, messagingKey()));
+        } catch {
+          secrets = null; // the adapter reports missing credentials as channel_disconnected
+        }
+      }
       const input: SendInput = {
-        channel: channel!, secrets: null, to: payload.to, body: payload.body, template: payload.template,
+        channel: channel!, secrets, to: payload.to, body: payload.body, template: payload.template,
         media: payload.media && mediaUrl ? { url: mediaUrl, mimeType: payload.media.mimeType, fileName: payload.media.fileName } : undefined,
       };
       try {
@@ -166,8 +175,13 @@ export const deliver = internalAction({
   },
 });
 
-/** Channel row for the adapter (secrets are decrypted here once real adapters land in Phase 4). */
+/** Channel row and its encrypted credentials for the adapter (decrypted in the action, never returned to clients). */
 export const channelForSend = internalQuery({
   args: { channelId: v.id("channels") },
-  handler: async (ctx, { channelId }): Promise<Doc<"channels"> | null> => ctx.db.get(channelId),
+  handler: async (ctx, { channelId }): Promise<{ channel: Doc<"channels"> | null; secret: { ciphertext: string; iv: string } | null }> => {
+    const channel = await ctx.db.get(channelId);
+    if (!channel || isDemoProvider(channel.provider)) return { channel, secret: null };
+    const row = await ctx.db.query("channelSecrets").withIndex("by_channel", q => q.eq("channelId", channelId)).first();
+    return { channel, secret: row ? { ciphertext: row.ciphertext, iv: row.iv } : null };
+  },
 });

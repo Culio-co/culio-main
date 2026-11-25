@@ -24,6 +24,11 @@ export type SubmitTemplateResult = { providerTemplateId: string; status: "submit
 export type InboundEvent = {
   kind: "inbound"; eventId: string; channelType: ChannelType; from: string; to?: string; body: string;
   providerMessageId?: string; at: number; media?: { providerMediaId: string; mimeType: string; fileName?: string };
+  /** Provider account the message arrived on (Meta: phone_number_id). */
+  accountId?: string;
+  profileName?: string;
+  /** Click-to-WhatsApp ad referral (Meta): attributed to source "ads". */
+  referral?: { sourceType?: string; sourceId?: string; headline?: string };
 };
 export type StatusEvent = {
   kind: "status"; eventId: string; providerMessageId: string; status: "sent" | "delivered" | "read" | "failed";
@@ -33,7 +38,7 @@ export type TemplateStatusEvent = {
   kind: "template_status"; eventId: string; providerTemplateId: string; status: "approved" | "rejected"; reason?: string;
 };
 export type ChannelStatusEvent = {
-  kind: "channel_status"; eventId: string; status: Doc<"channels">["status"]; detail?: string;
+  kind: "channel_status"; eventId: string; status: Doc<"channels">["status"]; detail?: string; accountId?: string;
 };
 export type ProviderEvent = InboundEvent | StatusEvent | TemplateStatusEvent | ChannelStatusEvent;
 

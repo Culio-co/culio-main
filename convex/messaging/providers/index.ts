@@ -1,12 +1,14 @@
 import { DEMO_PROVIDER, demoAdapter } from "./demo";
+import { META_PROVIDER, metaCloudAdapter } from "./metaCloud";
 import type { ProviderAdapter } from "./types";
 
-// Adapter selection by `channel.provider`. Real adapters land in Phase 4: `meta_cloud` (A4.1)
-// and `sms:<provider>` (A4.3). Until then a non-demo channel has no adapter and its sends fail
-// with provider_error (they are also blocked earlier by the plan gate).
+// Adapter selection by `channel.provider`: demo, and `meta_cloud` (A4.1). `sms:<provider>` lands
+// with A4.3; until then an SMS channel without an adapter fails sends with provider_error. A
+// meta_cloud channel can only exist once embedded signup (A4.2) stores its credentials.
 
 const ADAPTERS: Record<string, ProviderAdapter> = {
   [DEMO_PROVIDER]: demoAdapter,
+  [META_PROVIDER]: metaCloudAdapter,
 };
 
 export function getAdapter(provider: string): ProviderAdapter | null {

@@ -1,0 +1,15 @@
+{
+  "object": "whatsapp_business_account",
+  "entry": [{
+    "id": "209000000000001",
+    "changes": [{
+      "field": "messages",
+      "value": {
+        "messaging_product": "whatsapp",
+        "metadata": { "display_phone_number": "233200000000", "phone_number_id": "109000000000001" },
+        "contacts": [{ "profile": { "name": "Ama Mensah" }, "wa_id": "233241234567" }],
+        "messages": [{ "from": "233241234567", "id": "wamid.INBOUND1", "timestamp": "1795608000", "type": "text", "text": { "body": "Hi, do you have braids appointments on Saturday?" } }]
+      }
+    }]
+  }]
+}
