@@ -1,0 +1,112 @@
+"use client"
+
+import { useState, type FormEvent } from "react"
+import { useMutation } from "convex/react"
+import { api } from "../../../../convex/_generated/api"
+import type { Doc } from "../../../../convex/_generated/dataModel"
+import { useRunAction, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Textarea } from "@/components/ui/textarea"
+
+type Reply = Doc<"savedReplies">
+
+export function SavedRepliesDialog({ onClose, onInsert }: { onClose: () => void; onInsert?: (body: string) => void }) {
+  const { businessId } = useWorkspace()
+  const replies = useWorkspaceQuery(api.inbox.savedReplies.list, {})
+  const create = useMutation(api.inbox.savedReplies.create)
+  const update = useMutation(api.inbox.savedReplies.update)
+  const remove = useMutation(api.inbox.savedReplies.remove)
+  const run = useRunAction()
+  const [search, setSearch] = useState("")
+  const [editor, setEditor] = useState<Reply | "new">()
+  const [deleting, setDeleting] = useState<Reply>()
+  const [busy, setBusy] = useState(false)
+  const query = search.trim().replace(/^\//, "").toLowerCase()
+  const matches = replies?.filter(row => [row.title, row.shortcut].some(value => value?.toLowerCase().includes(query)))
+  const edited = typeof editor === "object" ? editor : undefined
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy) return
+    const form = new FormData(event.currentTarget)
+    const data = {
+      businessId,
+      title: String(form.get("title") ?? ""),
+      body: String(form.get("body") ?? ""),
+      shortcut: String(form.get("shortcut") ?? "") || undefined,
+    }
+    setBusy(true)
+    try {
+      const saved = edited
+        ? await run(() => update({ ...data, replyId: edited._id }))
+        : await run(() => create(data))
+      if (saved !== undefined) {
+        setEditor(undefined)
+        setSearch("")
+      }
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Dialog open onOpenChange={open => { if (!open && !busy) onClose() }}>
+      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg" showCloseButton={!busy}>
+        <DialogTitle>Saved replies</DialogTitle>
+        <DialogDescription>Save responses your team can reuse in the Inbox.</DialogDescription>
+        {editor ? (
+          <form key={edited?._id ?? "new"} className="grid gap-3" onSubmit={save}>
+            <label className="grid gap-1 text-sm">Title<Input name="title" maxLength={80} defaultValue={edited?.title} required /></label>
+            <label className="grid gap-1 text-sm">Shortcut (optional)<Input name="shortcut" maxLength={33} placeholder="/hours" defaultValue={edited?.shortcut} /></label>
+            <label className="grid gap-1 text-sm">Reply text<Textarea name="body" maxLength={4096} defaultValue={edited?.body} required /></label>
+            <DialogFooter>
+              <Button type="button" variant="outline" disabled={busy} onClick={() => setEditor(undefined)}>Cancel</Button>
+              <Button type="submit" loading={busy}>Save reply</Button>
+            </DialogFooter>
+          </form>
+        ) : deleting ? (
+          <div className="grid gap-3">
+            <p>Delete “{deleting.title}” for the whole team?</p>
+            <DialogFooter>
+              <Button variant="outline" disabled={busy} onClick={() => setDeleting(undefined)}>Cancel</Button>
+              <Button variant="destructive" loading={busy} onClick={async () => {
+                setBusy(true)
+                try {
+                  if (await run(() => remove({ businessId, replyId: deleting._id })) !== undefined) setDeleting(undefined)
+                } finally {
+                  setBusy(false)
+                }
+              }}>Delete reply</Button>
+            </DialogFooter>
+          </div>
+        ) : (
+          <>
+            <div className="flex gap-2">
+              <Input aria-label="Search saved replies" placeholder="Search title or shortcut" value={search} onChange={event => setSearch(event.target.value)} />
+              <Button variant="outline" onClick={() => setEditor("new")}>New reply</Button>
+            </div>
+            {!matches ? <p role="status">Loading saved replies…</p>
+              : matches.length === 0 ? <p>{query ? "No matching replies." : "No saved replies yet."}</p>
+                : <ul className="divide-y">
+                  {matches.map(row => (
+                    <li className="space-y-2 py-3" key={row._id}>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="font-semibold">{row.title} {row.shortcut && <code className="font-normal text-muted-foreground">/{row.shortcut}</code>}</h3>
+                        <div className="flex flex-wrap gap-1">
+                          {onInsert && <Button size="xs" onClick={() => onInsert(row.body)} aria-label={`Insert ${row.title}`}>Insert</Button>}
+                          <Button size="xs" variant="outline" onClick={() => setEditor(row)} aria-label={`Edit ${row.title}`}>Edit</Button>
+                          <Button size="xs" variant="ghost" onClick={() => setDeleting(row)} aria-label={`Delete ${row.title}`}>Delete</Button>
+                        </div>
+                      </div>
+                      <p className="line-clamp-3 whitespace-pre-wrap break-words text-muted-foreground">{row.body}</p>
+                    </li>
+                  ))}
+                </ul>}
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  )
+}

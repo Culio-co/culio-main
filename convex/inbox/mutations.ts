@@ -5,18 +5,18 @@ import {
   mutation,
   type MutationCtx,
 } from "../_generated/server";
-import type { Id } from "../_generated/dataModel";
+import type { Doc, Id } from "../_generated/dataModel";
 import { pauseRunsOnAgentReply } from "../automations/lib";
 import { findSendChannel } from "../channels/lib";
-import { requireContact } from "../core/contacts";
+import { optOutContact, requireContact, setTags } from "../core/contacts";
 import { getOrCreateConversation } from "../core/conversations";
 import { recordEvent } from "../core/events";
-import { requirePermission } from "../core/tenancy";
+import { audit, findActiveMember, requirePermission } from "../core/tenancy";
 import { fail } from "../lib/errors";
 import { DAY } from "../lib/time";
 import { enqueueMessage, MAX_BODY_LENGTH } from "../messaging/lib";
 import { isDemoProvider } from "../messaging/providers";
-import { channelType, lit } from "../schema/_shared";
+import { channelType, leadTemperature, lit } from "../schema/_shared";
 import type { FailureReason } from "../schema/_shared";
 import { scheduleConversationFollowUp } from "../tasks/lib";
 import {
@@ -36,6 +36,12 @@ const status = lit(
   "closed",
   "spam",
 );
+const followUp = {
+  title: v.string(),
+  dueAt: v.number(),
+  assigneeUserId: v.optional(v.string()),
+  note: v.optional(v.string()),
+};
 const sendResult = v.object({
   messageId: v.id("messages"),
   channel: channelType,
@@ -107,6 +113,7 @@ export const sendMessage = mutation({
     templateVars: v.optional(v.record(v.string(), v.string())),
     attachmentId: v.optional(v.id("inboxAttachments")),
     requestId: v.optional(v.string()),
+    followUp: v.optional(v.object(followUp)),
   },
   returns: sendResult,
   handler: async (ctx, args) => {
@@ -203,6 +210,7 @@ export const sendMessage = mutation({
       });
     }
     await pauseRunsOnAgentReply(ctx, conversation._id);
+    if (args.followUp) await addFollowUp(ctx, conversation, actor.userId, args.followUp);
     const result = {
       messageId: queued.messageId,
       channel: queued.channelType,
@@ -360,24 +368,101 @@ export const markConverted = mutation({
   },
 });
 
+type FollowUp = { title: string; dueAt: number; assigneeUserId?: string; note?: string };
+
+async function addFollowUp(ctx: MutationCtx, conversation: Doc<"conversations">, userId: string, fields: FollowUp) {
+  if (!Number.isFinite(fields.dueAt) || fields.dueAt <= Date.now())
+    fail("VALIDATION", "Choose a follow-up time in the future.");
+  const assigned = !fields.assigneeUserId && conversation.assigneeUserId
+    ? await findActiveMember(ctx, conversation.businessId, conversation.assigneeUserId)
+    : null;
+  return scheduleConversationFollowUp(ctx, {
+    ...fields, businessId: conversation.businessId, conversationId: conversation._id,
+    assigneeUserId: fields.assigneeUserId ?? assigned?.userId ?? userId, createdBy: userId,
+  });
+}
+
 export const scheduleFollowUp = mutation({
-  args: {
-    ...thread,
-    title: v.string(),
-    dueAt: v.number(),
-    assigneeUserId: v.optional(v.string()),
-    note: v.optional(v.string()),
-  },
+  args: { ...thread, ...followUp },
   returns: v.id("tasks"),
+  handler: async (ctx, { businessId, conversationId, ...fields }) => {
+    const { conversation, actor } = await editableThread(ctx, { businessId, conversationId });
+    return addFollowUp(ctx, conversation, actor.userId, fields);
+  },
+});
+
+export const close = mutation({
+  args: { ...thread, note: v.optional(v.string()) },
+  returns: v.null(),
   handler: async (ctx, args) => {
     const { conversation, actor } = await editableThread(ctx, args);
-    if (!Number.isFinite(args.dueAt) || args.dueAt <= Date.now())
-      fail("VALIDATION", "Choose a follow-up time in the future.");
-    return scheduleConversationFollowUp(ctx, {
-      ...args,
-      assigneeUserId:
-        args.assigneeUserId ?? conversation.assigneeUserId ?? actor.userId,
-      createdBy: actor.userId,
+    if (conversation.status === "closed") return null;
+    const note = args.note?.trim();
+    if (note && note.length > MAX_BODY_LENGTH) fail("VALIDATION", "Use up to 4,096 characters for the closing note.");
+    if (note) await appendInternal(ctx, conversation, note, actor, "note");
+    await setConversationStatus(ctx, { conversationId: conversation._id, status: "closed", actor });
+    return null;
+  },
+});
+
+export const markSpam = mutation({
+  args: thread,
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const { actor } = await editableThread(ctx, args);
+    await setConversationStatus(ctx, { conversationId: args.conversationId, status: "spam", actor });
+    return null;
+  },
+});
+
+export const setLeadTemperature = mutation({
+  args: { ...thread, temperature: v.union(leadTemperature, v.null()) },
+  returns: v.null(),
+  handler: async (ctx, { temperature, ...args }) => {
+    const { conversation, actor } = await editableThread(ctx, args);
+    const next = temperature ?? undefined;
+    if (next === conversation.leadTemperature) return null;
+    const summary = temperature ? `Lead temperature set to ${temperature}.` : "Lead temperature reset to the contact’s value.";
+    await ctx.db.patch(conversation._id, { leadTemperature: next });
+    await appendInternal(ctx, conversation, summary, actor, "system");
+    await audit(ctx, {
+      businessId: args.businessId, actorType: "user", actorUserId: actor.userId,
+      action: "conversation.lead_temperature_changed", entityType: "conversation", entityId: conversation._id,
+      summary, metadata: { from: conversation.leadTemperature ?? null, to: temperature },
     });
+    return null;
+  },
+});
+
+export const optOut = mutation({
+  args: { ...thread, channel: lit("all", "whatsapp", "sms") },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const { contact, conversation, actor } = await editableThread(ctx, args);
+    const { channel } = args;
+    const alreadyOptedOut = channel === "all"
+      ? contact.consent.status === "do_not_message" && contact.optOut.sms !== undefined && contact.optOut.whatsapp !== undefined
+      : contact.optOut[channel] !== undefined;
+    await optOutContact(ctx, { contactId: contact._id, channel, reason: "manual", source: "inbox", actor });
+    if (!alreadyOptedOut) {
+      const label = channel === "all" ? "all channels" : channel === "sms" ? "SMS" : "WhatsApp";
+      await appendInternal(ctx, conversation, `Contact opted out of ${label}.`, actor, "system");
+    }
+    return null;
+  },
+});
+
+export const changeTag = mutation({
+  args: { ...thread, tagId: v.id("tags"), add: v.boolean() },
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const { actor, contact } = await editableThread(ctx, args);
+    await setTags(ctx, {
+      businessId: args.businessId, contactIds: [contact._id],
+      add: args.add ? [args.tagId] : undefined,
+      remove: args.add ? undefined : [args.tagId],
+      actor,
+    });
+    return null;
   },
 });

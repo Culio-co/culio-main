@@ -7,7 +7,7 @@ import { useMutation } from "convex/react"
 import { useVirtualizer } from "@tanstack/react-virtual"
 import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
-import { RelativeTime, StatusBadge, TagChip, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { RelativeTime, StatusBadge, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { ChannelGlyph } from "@/components/dashboard/messaging/channel-icon"
 import { MessageBubble } from "@/components/dashboard/messaging/message-bubble"
 import { Button } from "@/components/ui/button"
@@ -17,6 +17,8 @@ import { deepLinks } from "@/lib/dashboard/deep-links"
 import { Composer, type ContactPanel } from "./composer"
 import { ConversationList, inboxUrl } from "./conversation-list"
 import { SimulateMessage } from "./simulate-message"
+import { ContextTools, OpenTasks, ThreadActions, WorkflowDialog, type WorkflowAction } from "./workflow"
+import type { InboxMember } from "./follow-up-dialog"
 
 const tablet = "(min-width: 768px)"
 const desktop = "(min-width: 1280px)"
@@ -92,6 +94,8 @@ function Thread({ conversationId }: { conversationId: Id<"conversations"> }) {
   const desktopContext = useMedia(desktop)
   const [contextOpen, setContextOpen] = useState(true)
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [action, setAction] = useState<WorkflowAction>()
+  const members = useWorkspaceQuery(api.inbox.workflow.members, {}) ?? []
   const panel = useWorkspaceQuery(api.inbox.queries.contactPanel, { conversationId })
   const channels = useWorkspaceQuery(api.channels.queries.list, {})
   const { results, status, loadMore } = useWorkspacePaginatedQuery(api.inbox.queries.messages, { conversationId }, 40)
@@ -168,6 +172,7 @@ function Thread({ conversationId }: { conversationId: Id<"conversations"> }) {
             {desktopContext && contextOpen ? "Hide details" : "Contact details"}
           </Button>}
         </div>
+        {panel && <ThreadActions panel={panel} members={members} onOpen={setAction} />}
       </header>
       {canPage && (
         <div className="flex justify-center border-b px-3 py-1">
@@ -205,7 +210,7 @@ function Thread({ conversationId }: { conversationId: Id<"conversations"> }) {
           })}
         </div>
       </div>
-      {panel && <div className="max-h-[48%] shrink-0 overflow-y-auto"><Composer panel={panel} /></div>}
+      {panel && <div className="max-h-[48%] shrink-0 overflow-y-auto"><Composer panel={panel} members={members} /></div>}
     </section>
   )
   return (
@@ -218,7 +223,7 @@ function Thread({ conversationId }: { conversationId: Id<"conversations"> }) {
             <ResizablePanel id="contact-context" defaultSize="340px" minSize="230px" maxSize="460px" groupResizeBehavior="preserve-pixel-size">
               <aside aria-label="Contact context" className="h-full overflow-y-auto p-4">
                 <h2 className="mb-3 font-semibold">Contact details</h2>
-                <ContextDetails panel={panel} />
+                <ContextDetails panel={panel} members={members} onOpen={value => { setSheetOpen(false); setAction(value) }} />
               </aside>
             </ResizablePanel>
           )}
@@ -228,16 +233,17 @@ function Thread({ conversationId }: { conversationId: Id<"conversations"> }) {
         <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
           <SheetContent className="overflow-y-auto p-4">
             <SheetTitle className="pr-10">Contact details</SheetTitle>
-            <ContextDetails panel={panel} />
+            <ContextDetails panel={panel} members={members} onOpen={value => { setSheetOpen(false); setAction(value) }} />
           </SheetContent>
         </Sheet>
       )}
+      {panel && action && <WorkflowDialog key={action} panel={panel} members={members} action={action} onClose={() => setAction(undefined)} />}
     </>
   )
 }
 
-function ContextDetails({ panel }: { panel: ContactPanel }) {
-  const { contact, tags, campaign, notes, timeline, tasks, activeRun, conversions } = panel
+function ContextDetails({ panel, members, onOpen }: { panel: ContactPanel; members: InboxMember[]; onOpen: (action: WorkflowAction) => void }) {
+  const { contact, campaign, notes, timeline, tasks, activeRun, conversions } = panel
   return (
     <div className="space-y-4 text-sm">
       <dl className="space-y-2">
@@ -252,9 +258,9 @@ function ContextDetails({ panel }: { panel: ContactPanel }) {
         {conversions[0] && <div><dt className="text-muted-foreground">Last conversion</dt><dd className="capitalize">{conversions[0].type}</dd></div>}
         {activeRun && <div><dt className="text-muted-foreground">Automation</dt><dd>Active run</dd></div>}
       </dl>
-      {tags.length > 0 && <div className="flex flex-wrap gap-1">{tags.map(tag => <TagChip key={tag.id} label={tag.name} />)}</div>}
+      <ContextTools panel={panel} members={members} onOpen={onOpen} />
       {notes.length > 0 && <section><h3 className="font-medium">Contact notes</h3><ul className="space-y-2">{notes.slice(0, 3).map(note => <li className="whitespace-pre-wrap break-words text-muted-foreground" key={note._id}>{note.body}</li>)}</ul></section>}
-      {tasks.length > 0 && <section><h3 className="font-medium">Open tasks</h3><ul className="space-y-2">{tasks.slice(0, 3).map(task => <li className="text-muted-foreground" key={task._id}>{task.title}</li>)}</ul></section>}
+      <OpenTasks tasks={tasks} />
       {timeline.length > 0 && <section><h3 className="font-medium">Recent activity</h3><ul className="space-y-2">{timeline.slice(0, 4).map(item => <li className="text-muted-foreground" key={item._id}>{item.summary}</li>)}</ul></section>}
       <Link className="inline-block underline underline-offset-4" href={deepLinks.contact(contact._id)}>View contact profile</Link>
     </div>

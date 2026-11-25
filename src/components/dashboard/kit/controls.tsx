@@ -145,17 +145,19 @@ export function StepWizard({
 }
 
 type Option = { value: string; label: string }
-type PickerProps = { value: string; onChange: (value: string) => void; options: Option[]; label?: string }
-function Picker({ label, value, onChange, options }: PickerProps) {
+type PickerProps = { value: string; onChange: (value: string) => void; options: Option[]; label?: string; emptyLabel?: string; disabled?: boolean }
+function Picker({ label, value, onChange, options, emptyLabel = "Select…", disabled }: PickerProps) {
   return (
     <label className="inline-flex items-center gap-2 text-sm">
       {label}
       <select
         className="rounded border bg-background p-2"
+        aria-label={label}
+        disabled={disabled}
         value={value}
         onChange={(event) => onChange(event.target.value)}
       >
-        <option value="">Select…</option>
+        <option value="">{emptyLabel}</option>
         {options.map((option) => (
           <option key={option.value} value={option.value}>
             {option.label}

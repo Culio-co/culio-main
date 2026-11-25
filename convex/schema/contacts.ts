@@ -53,11 +53,12 @@ export const contactsTables = {
     businessId: v.id("businesses"), type: lit("follow_up", "task"), title: v.string(), note: v.optional(v.string()),
     contactId: v.optional(v.id("contacts")), conversationId: v.optional(v.id("conversations")),
     assigneeUserId: userId, dueAt: v.number(), status: lit("open", "done"),
-    createdBy: v.union(userId, v.literal("automation")), completedAt: v.optional(v.number()), createdAt: v.number(),
+    createdBy: v.union(userId, v.literal("automation")), completedAt: v.optional(v.number()), dueNotifiedAt: v.optional(v.number()), createdAt: v.number(),
   }).index("by_business_status_due", ["businessId", "status", "dueAt"])
     .index("by_assignee_status_due", ["businessId", "assigneeUserId", "status", "dueAt"])
     .index("by_contact", ["contactId"]).index("by_conversation", ["conversationId"])
-    .index("by_conversation_type_status_due", ["conversationId", "type", "status", "dueAt"]),
+    .index("by_conversation_type_status_due", ["conversationId", "type", "status", "dueAt"])
+    .index("by_pending_due", ["type", "status", "dueNotifiedAt", "dueAt"]),
 
   contactImportUploads: defineTable({
     businessId: v.id("businesses"), createdBy: userId, size: v.number(), sha256: v.string(), expiresAt: v.number(),
