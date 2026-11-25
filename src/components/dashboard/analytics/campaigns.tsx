@@ -1,0 +1,159 @@
+"use client"
+
+import Link from "next/link"
+import { useConvex } from "convex/react"
+import type { FunctionReturnType } from "convex/server"
+import Papa from "papaparse"
+import { useState } from "react"
+import { api } from "../../../../convex/_generated/api"
+import { PageHeader, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { Button } from "@/components/ui/button"
+import { Bars, card, number, percentage, rate, Trend } from "./charts"
+import { useReportScope } from "./filters"
+
+type Row = FunctionReturnType<typeof api.analytics.queries.campaignReport>["page"][number]
+type Column = { label: string; value: (row: Row) => string | number | null; format?: (value: number) => string }
+const currency = new Intl.NumberFormat(undefined, { style: "currency", currency: "USD" })
+const money = (amount: number) => currency.format(amount / 100)
+const dividedCost = (cost: number | null, count: number) => cost !== null && count ? cost / count : null
+const columns: Column[] = [
+  { label: "Campaign", value: row => row.name },
+  { label: "Audience", value: row => row.audience },
+  { label: "Sent", value: row => row.sent },
+  { label: "Delivered", value: row => row.delivered },
+  { label: "Replies", value: row => row.replies },
+  { label: "Conversions", value: row => row.conversions },
+  { label: "Cost", value: row => row.costMinor, format: money },
+  { label: "Cost per reply", value: row => dividedCost(row.costMinor, row.replies), format: money },
+  { label: "Cost per conversion", value: row => dividedCost(row.costMinor, row.conversions), format: money },
+]
+const goals: Record<Row["goal"], string> = {
+  promo: "Promotion", winback: "Win back customers", appointment_reminder: "Appointment reminder",
+  enquiry_follow_up: "Enquiry follow-up", review_request: "Review request", referral_request: "Referral request", event_invite: "Event invitation", announcement: "Announcement",
+}
+
+function compare(a: ReturnType<Column["value"]>, b: ReturnType<Column["value"]>, ascending: boolean) {
+  if (a === null) return b === null ? 0 : 1
+  if (b === null) return -1
+  const order = typeof a === "number" && typeof b === "number" ? a - b : String(a).localeCompare(String(b))
+  return ascending ? order : -order
+}
+
+function rank<T extends { value: number | null }>(rows: T[]) {
+  return rows.sort((a, b) => (b.value ?? -1) - (a.value ?? -1)).slice(0, 8)
+}
+
+function grouped(rows: Row[], family: "segment" | "goal") {
+  const groups = new Map<string, { key: string; label: string; delivered: number; numerator: number }>()
+  for (const row of rows) {
+    const key = family === "goal" ? row.goal : row.segmentId
+    if (!key) continue
+    const stats = groups.get(key) ?? { key, label: family === "goal" ? goals[row.goal] : row.segmentName ?? "Segment", delivered: 0, numerator: 0 }
+    stats.delivered += row.delivered
+    stats.numerator += family === "goal" ? row.conversions : row.replies
+    groups.set(key, stats)
+  }
+  return rank([...groups.values()].map(group => {
+    const value = rate(group.numerator, group.delivered)
+    return { ...group, value, display: percentage(value) }
+  }))
+}
+
+function Breakdowns({ rows, more }: { rows: Row[]; more: boolean }) {
+  const replies = rank(rows.map(row => ({ key: row.id, label: row.name, value: row.replies, display: number(row.replies) })))
+  const optOuts = rank(rows.map(row => {
+    const value = rate(row.optOuts, row.delivered)
+    return { key: row.id, label: row.name, value, display: percentage(value) }
+  }))
+  return <section aria-label="Campaign breakdowns" className="space-y-2">
+    {more && <p className="text-xs text-muted-foreground">Breakdowns use the campaigns loaded in the table. Load more campaigns to include them.</p>}
+    <div className="grid gap-3 md:grid-cols-2">
+      <Bars title="Campaign comparison by replies" rows={replies} />
+      <Bars title="Reply rate by segment" rows={grouped(rows, "segment")} />
+      <Bars title="Conversion rate by campaign type" rows={grouped(rows, "goal")} />
+      <Bars title="Opt-out rate by campaign" rows={optOuts} />
+    </div>
+  </section>
+}
+
+export function CampaignPerformance() {
+  const scope = useReportScope()
+  const { businessId, can, entitlements } = useWorkspace()
+  const trend = useWorkspaceQuery(api.analytics.queries.campaigns, scope)
+  const report = useWorkspacePaginatedQuery(api.analytics.queries.campaignReport, scope, 8)
+  const [sort, setSort] = useState({ column: 4, ascending: false })
+  const [exporting, setExporting] = useState(false)
+  const client = useConvex()
+  const run = useRunAction()
+  const sorted = [...report.results].sort((a, b) => compare(columns[sort.column].value(a), columns[sort.column].value(b), sort.ascending))
+  const more = report.status === "CanLoadMore" || report.status === "LoadingMore"
+
+  async function exportCsv() {
+    setExporting(true)
+    try {
+      await run(async () => {
+        const rows: Row[] = []
+        let cursor: string | null = null
+        for (;;) {
+          const chunk: FunctionReturnType<typeof api.analytics.queries.campaignExport> = await client.query(
+            api.analytics.queries.campaignExport, { ...scope, businessId, paginationOpts: { numItems: 8, cursor } },
+          )
+          rows.push(...chunk.page)
+          if (chunk.isDone) break
+          cursor = chunk.continueCursor
+        }
+        rows.sort((a, b) => compare(columns[sort.column].value(a), columns[sort.column].value(b), sort.ascending))
+        const csv = Papa.unparse([
+          columns.map(column => column.format ? column.label + " (USD)" : column.label),
+          ...rows.map(row => columns.map(column => {
+            const value = column.value(row)
+            return typeof value === "number" && column.format ? (value / 100).toFixed(2) : value
+          })),
+        ], { escapeFormulae: true })
+        const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }))
+        const a = document.createElement("a")
+        a.href = url
+        a.download = `campaign-performance-${scope.fromDay}-${scope.toDay}.csv`
+        a.click()
+        setTimeout(() => URL.revokeObjectURL(url), 1000)
+      })
+    } finally { setExporting(false) }
+  }
+
+  return <div className="space-y-4">
+    <PageHeader title="Campaign performance" />
+    {scope.channel && <p className="text-sm text-muted-foreground">Older activity can appear in the all-channels report if a campaign channel breakdown was unavailable at the time.</p>}
+    {trend ? <Trend title="Campaign performance over time" current={trend.current} previous={trend.previous} />
+      : <p role="status">Loading campaign trends…</p>}
+    <section className={card}>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold">Campaigns</h2>
+        {entitlements.features.advanced_analytics && <Button variant="outline" loading={exporting} onClick={exportCsv}>Export CSV</Button>}
+      </div>
+      {report.status === "LoadingFirstPage" ? <p role="status" className="text-sm">Loading campaigns…</p>
+        : !sorted.length ? <p className="text-sm text-muted-foreground">{more ? "No matching campaigns on this page." : "No matching campaign activity in this range."}</p>
+        : <div className="overflow-x-auto">
+          <table className="w-full whitespace-nowrap text-left text-sm">
+            <thead><tr className="border-b">{columns.map((column, index) => <th key={column.label} scope="col"
+              aria-sort={sort.column === index ? sort.ascending ? "ascending" : "descending" : undefined}>
+              <button type="button" className="px-3 py-2 text-left font-medium hover:underline"
+                onClick={() => setSort({ column: index, ascending: sort.column === index ? !sort.ascending : index === 0 })}>
+                {column.label}{sort.column === index && <span aria-hidden> {sort.ascending ? "↑" : "↓"}</span>}
+              </button>
+            </th>)}</tr></thead>
+            <tbody>{sorted.map(row => <tr key={row.id} className="border-b last:border-0">
+              <th scope="row" className="p-3 font-medium">{can("campaigns.manage")
+                ? <Link className="underline-offset-4 hover:underline" href={`/dashboard/campaigns/${row.id}`}>{row.name}</Link> : row.name}</th>
+              {columns.slice(1).map(column => {
+                const value = column.value(row)
+                return <td className="p-3 tabular-nums" key={column.label}>{typeof value === "number" ? (column.format ?? number)(value) : value ?? "—"}</td>
+              })}
+            </tr>)}</tbody>
+          </table>
+        </div>}
+      <p className="mt-3 text-xs text-muted-foreground">Cost shows recorded WhatsApp cost estimates in USD. Audience is the full campaign audience.</p>
+      {more && <Button className="mt-3" variant="outline" loading={report.status === "LoadingMore"} onClick={() => report.loadMore(8)}>Load more campaigns</Button>}
+    </section>
+    {report.status !== "LoadingFirstPage" && <Breakdowns rows={sorted} more={more} />}
+  </div>
+}

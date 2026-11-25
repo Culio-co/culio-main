@@ -81,7 +81,7 @@ async function logConsent(ctx: MutationCtx, contact: Pick<ContactDoc, "_id" | "b
  */
 export async function upsertContactByPhone(ctx: MutationCtx, args: {
   businessId: Id<"businesses">; phone: string; defaults?: Partial<ContactInput>;
-  source: LeadSource; sourceDetail?: string; actor: Actor;
+  source: LeadSource; sourceDetail?: string; sourceChannel?: ChannelType; actor: Actor;
 }): Promise<{ contactId: Id<"contacts">; created: boolean }> {
   const business = await requireBusiness(ctx, args.businessId);
   const normalized = normalizePhone(args.phone, business.country);
@@ -129,7 +129,7 @@ export async function upsertContactByPhone(ctx: MutationCtx, args: {
   await recordEvent(ctx, {
     businessId: args.businessId, type: "contact.created", at: now, showInFeed: !contact.isSample,
     summary: `New contact: ${contactDisplayName(contact)}.`, contactId, actorUserId: args.actor.userId,
-    source: args.source, metadata: { lifecycleStage: contact.lifecycleStage },
+    source: args.source, channel: args.sourceChannel, metadata: { lifecycleStage: contact.lifecycleStage },
   });
   if (contact.leadTemperature === "hot") await notifyHotLead(ctx, contact);
   return { contactId, created: true };

@@ -2,7 +2,16 @@
 
 ## Status
 
-B2.3 merged into `master` in PR #24. B2.4 Settings I is on `agent-b/b2-4-settings`. Next is B3.1 Analytics Overview and Campaign Performance (depends on A2.3).
+Current: B3.1 Analytics Overview and Campaign Performance on `agent-b/b3-1-analytics`. Next: B3.2 Analytics report sections.
+
+## B3.1 for review
+
+- `analytics.queries.overview` and `campaigns` read daily rollups, with workspace time-zone date ranges and a previous period of equal length. `campaignReport` paginates campaign activity, and `campaignExport` enforces Pro CSV export server-side.
+- Overview includes nine metrics, a daily trend, and insights. Campaign Performance includes charts, a sortable campaign table, and a full export for the selected scope. The campaign breakdown charts reflect the rows loaded in the table.
+- Additive contract change: event rollups now record campaign-by-channel, conversion-type-by-channel, first-response-by-channel, and inbound-lead source channel dimensions. Existing dimensions and readers are preserved. Older events without these dimensions are omitted from the new channel-level breakdowns. No recomputation from raw messages runs as part of a report.
+- Cost displays the recorded WhatsApp cost estimate in USD. SMS provider fees are not in the cost rollup.
+
+B2.4 merged into `master` in PR #25.
 
 ## B2.4 for review
 

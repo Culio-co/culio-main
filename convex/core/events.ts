@@ -94,7 +94,7 @@ export function rollupsFor(event: EventInput): Rollup[] {
     case "campaign.launched":
       return [one("campaigns_sent", [...dim("channel", meta.strategy), ...dim("goal", meta.goal)])];
     case "conversation.first_response":
-      return [one("first_response", assignee, value)];
+      return [one("first_response", [...assignee, ...channel], value)];
     case "conversation.closed":
       return [one("conversations_closed", assignee), one("resolution", assignee, value)];
     case "conversion.recorded": {
@@ -174,8 +174,9 @@ export async function recordEvent(ctx: MutationCtx, event: EventInput): Promise<
 function homeGroups(event: EventInput, rollup: Rollup, campaign: Doc<"campaigns"> | null, at: number, timeZone: string) {
   const groups: string[] = [];
   if (rollup.metric === "leads_new" || rollup.metric === "enquiries_new") groups.push(...dim("source", event.source));
-  if (event.campaignId && ["messages_sent", "messages_delivered", "replies", "conversions"].includes(rollup.metric))
-    groups.push(CAMPAIGN_ACTIVITY);
+  if (event.campaignId && ["messages_sent", "messages_delivered", "replies", "conversions", "opt_outs", "cost"].includes(rollup.metric))
+    groups.push(CAMPAIGN_ACTIVITY, ...dim("campaign", event.campaignId));
+  if (rollup.metric === "conversions") groups.push(...dim("type", event.metadata?.conversionType));
   if (rollup.metric === "messages_sent" || rollup.metric === "replies") {
     groups.push(...dim("segment", campaign?.audience.segmentId), ...dim("goal", campaign?.goal));
     const sentAt = rollup.metric === "messages_sent" ? at : event.metadata?.attributedSendAt;
