@@ -4,6 +4,7 @@ import { notify } from "./notifications/lib";
 import { authComponent } from "./auth";
 import { effectivePaidAccess, shouldApplySubscription, type BillingSummary } from "./lib/billing";
 import { developmentBillingEnabled } from "./lib/developmentBilling";
+import { offeredTier, type TierProduct } from "./lib/tierPricing";
 import { regionalPricing } from "./lib/regionalPricing";
 import { prepaidExpiry, prepaidPrice } from "./lib/prepaidBilling";
 import { parseCheckoutReference } from "./lib/checkoutReturn";
@@ -40,7 +41,7 @@ export async function billingSummaryForUser(ctx: QueryCtx, userId: string, email
         ? Math.max(row?.prepaidUntil ?? 0, row?.status === "active" ? row.currentPeriodEnd ?? 0 : 0)
         : row?.currentPeriodEnd;
     return {
-        plan: hasAccess ? row?.plan === "enterprise" ? "enterprise" : "culio" : "free",
+        plan: hasAccess && row?.plan && row.plan !== "free" ? row.plan : hasAccess ? "culio" : "free",
         status: override === undefined ? prepaid || testAccess ? "active" : row?.status ?? "inactive" : override ? "active" : "inactive",
         hasAccess, frequency: row?.frequency,
         currentPeriodEnd: override === undefined ? testAccess ? testUntil : paidPeriodEnd : undefined,
@@ -76,26 +77,40 @@ export const getAccount = internalQuery({
 });
 
 export const reserveCheckout = internalMutation({
-    args: { userId: v.string(), frequency: v.union(v.literal("monthly"), v.literal("annual")), currency: v.union(v.literal("USD"), v.literal("GHS")), successUrl: v.optional(v.string()), paidTest: v.optional(v.literal(true)) },
-    handler: async (ctx, { userId, frequency, currency, successUrl, paidTest }) => {
+    args: { userId: v.string(), frequency: v.union(v.literal("monthly"), v.literal("annual")), currency: v.union(v.literal("USD"), v.literal("GHS")), successUrl: v.optional(v.string()), paidTest: v.optional(v.literal(true)), tier: v.optional(v.union(v.literal("starter"), v.literal("pro"))) },
+    handler: async (ctx, { userId, frequency, currency, successUrl, paidTest, tier }) => {
         const account = await ctx.db.query("billing").withIndex("by_user", q => q.eq("userId", userId)).unique();
         // Recovery, cancellation, and cadence changes belong in the portal, not a second subscription.
         if (!paidTest && account?.subscriptionId && ["active", "past_due", "unpaid", "trialing"].includes(account.status)) return { portal: true as const, customerId: account.customerId };
         const findLatest = (planCurrency: "USD" | "GHS" | undefined) => ctx.db
             .query("billingCheckouts")
             .withIndex("by_plan", q => q.eq("userId", userId).eq("frequency", frequency).eq("currency", planCurrency).eq("paidTest", paidTest))
+            .filter(q => q.eq(q.field("tier"), undefined))
             .order("desc")
             .first();
-        // Checkouts created before regional pricing were USD and did not store a currency.
-        const previous = await findLatest(currency) ?? (!paidTest && currency === "USD" ? await findLatest(undefined) : null);
+        const product = tier && !paidTest && currency === "USD" ? offeredTier(process.env, tier, frequency) : undefined;
+        if (tier && !product) throw new ConvexError("This tier is unavailable for checkout.");
         const now = Date.now();
+        // Serialize tier changes against any other outstanding paid checkout for this account.
+        if (!paidTest) {
+            const conflicting = await ctx.db.query("billingCheckouts")
+                .withIndex("by_user_expiry", q => q.eq("userId", userId).gt("expiresAt", now))
+                .filter(q => q.and(q.neq(q.field("paidTest"), true), q.neq(q.field("state"), "failed"), q.neq(q.field("state"), "completed"),
+                    tier ? q.or(q.neq(q.field("tier"), tier), q.neq(q.field("frequency"), frequency)) : q.neq(q.field("tier"), undefined)))
+                .first();
+            if (conflicting) throw new ConvexError("Finish your existing checkout or wait for it to expire before changing plans.");
+        }
+        // Checkouts created before regional pricing were USD and did not store a currency.
+        const previous = tier ? await ctx.db.query("billingCheckouts").withIndex("by_checkout_tier",
+            q => q.eq("userId", userId).eq("tier", tier).eq("frequency", frequency)).order("desc").first()
+            : await findLatest(currency) ?? (!paidTest && currency === "USD" ? await findLatest(undefined) : null);
         if (previous && previous.expiresAt > now && previous.state !== "failed" && previous.state !== "completed") {
             if (previous.state === "creating" && now - previous.createdAt < 30_000) throw new ConvexError("Checkout is being prepared. Please try again in a moment.");
             return { portal: false as const, attempt: previous, customerId: account?.customerId };
         }
         if (!account) await ctx.db.insert("billing", { userId, plan: "free", status: "inactive", cancelAtPeriodEnd: false, eventCreatedAt: 0, updatedAt: now });
-        const amount = paidTest ? paidCheckoutTestAmount : currency === "GHS" ? prepaidPrice(frequency) : frequency === "monthly" ? 49 : 468;
-        const id = await ctx.db.insert("billingCheckouts", { userId, frequency, currency, amount, paidTest, state: "creating", expiresAt: now + 3_600_000, createdAt: now });
+        const amount = product?.amount ?? (paidTest ? paidCheckoutTestAmount : currency === "GHS" ? prepaidPrice(frequency) : frequency === "monthly" ? 49 : 468);
+        const id = await ctx.db.insert("billingCheckouts", { userId, frequency, currency, amount, paidTest, tier, productId: product?.productId, state: "creating", expiresAt: now + 3_600_000, createdAt: now });
         if (successUrl) {
             const returnUrl = new URL(successUrl);
             // The hosted receipt can return without adding the provider's checkout ID.
@@ -146,7 +161,7 @@ export const applyPrepaidPayment = internalMutation({
         const checkout = await ctx.db.query("billingPayments").withIndex("by_checkout", q => q.eq("checkoutId", args.checkoutId)).unique();
         if (!payment && !checkout) {
             const attempt = await ctx.db.get(args.attemptId);
-            if (!attempt?.currency || (attempt.checkoutId && attempt.checkoutId !== args.checkoutId)) throw new Error("Payment reservation mismatch");
+            if (!attempt?.currency || attempt.tier || (attempt.checkoutId && attempt.checkoutId !== args.checkoutId)) throw new Error("Payment reservation mismatch");
             const { paidTest, currency, frequency, amount, userId } = attempt;
             const expectedAmount = paidTest ? paidCheckoutTestAmount : prepaidPrice(frequency);
             if (amount !== expectedAmount || (!paidTest && currency !== "GHS")) {
@@ -181,12 +196,29 @@ export const eventKnown = internalQuery({
     handler: async (ctx, { eventId }) => !!(await ctx.db.query("billingEvents").withIndex("by_event", q => q.eq("eventId", eventId)).unique()),
 });
 
+export const tierSnapshot = internalQuery({
+    args: { subscriptionId: v.string(), productId: v.string(), attemptId: v.optional(v.string()) },
+    handler: async (ctx, { subscriptionId, productId, attemptId }): Promise<TierProduct | null> => {
+        const account = await ctx.db.query("billing").withIndex("by_subscription", q => q.eq("subscriptionId", subscriptionId)).unique();
+        if (account && (account.plan === "starter" || account.plan === "pro") && account.tierProductId === productId &&
+            account.tierAmount !== undefined && account.frequency) {
+            return { tier: account.plan, productId, amount: account.tierAmount, frequency: account.frequency };
+        }
+        const id = attemptId ? ctx.db.normalizeId("billingCheckouts", attemptId) : null;
+        const attempt = id ? await ctx.db.get(id) : null;
+        return attempt?.tier && (!account || attempt.userId === account.userId) && attempt.productId === productId && attempt.amount !== undefined
+            ? { tier: attempt.tier, productId, amount: attempt.amount, frequency: attempt.frequency }
+            : null;
+    },
+});
+
 export const applySubscription = internalMutation({
     args: {
         eventId: v.string(), eventType: v.string(), eventCreatedAt: v.number(),
         subscriptionId: v.string(), customerId: v.string(), frequency: v.union(v.literal("monthly"), v.literal("annual")),
         status: v.string(), currentPeriodEnd: v.number(), subscriptionCreatedAt: v.number(), cancelAtPeriodEnd: v.boolean(),
         userId: v.optional(v.string()), attemptId: v.optional(v.string()),
+        tier: v.optional(v.union(v.literal("starter"), v.literal("pro"))), productId: v.optional(v.string()), amount: v.optional(v.number()),
     },
     handler: async (ctx, args) => {
         if (await ctx.db.query("billingEvents").withIndex("by_event", q => q.eq("eventId", args.eventId)).unique()) return;
@@ -195,18 +227,23 @@ export const applySubscription = internalMutation({
         const attempt = attemptId ? await ctx.db.get(attemptId) : null;
         const userId = known?.userId ?? args.userId;
         // A first subscription must link to a checkout created by our authenticated server.
-        if (!userId || (!known && (!attempt || attempt.paidTest || attempt.userId !== userId || attempt.frequency !== args.frequency))) throw new Error("Subscription ownership could not be confirmed");
+        const matchesAttempt = attempt && !attempt.paidTest && attempt.userId === userId &&
+            attempt.frequency === args.frequency && attempt.tier === args.tier &&
+            (args.tier ? attempt.currency === "USD" && attempt.productId === args.productId && attempt.amount === args.amount :
+                attempt.currency !== "GHS");
+        if (!userId || (!known && !matchesAttempt)) throw new Error("Subscription ownership could not be confirmed");
         const current = await ctx.db.query("billing").withIndex("by_user", q => q.eq("userId", userId)).unique();
         if (!current) throw new Error("Billing account is missing");
         const sameSubscription = current.subscriptionId === args.subscriptionId;
         if (shouldApplySubscription(current, args)) {
             if (sameSubscription && current.customerId !== args.customerId) throw new Error("Subscription customer mismatch");
             await ctx.db.patch(current._id, {
-                plan: "culio", status: args.status, customerId: args.customerId, subscriptionId: args.subscriptionId,
+                plan: args.tier ?? "culio", tierProductId: args.productId, tierAmount: args.amount,
+                status: args.status, customerId: args.customerId, subscriptionId: args.subscriptionId,
                 frequency: args.frequency, currentPeriodEnd: args.currentPeriodEnd, cancelAtPeriodEnd: args.cancelAtPeriodEnd,
                 subscriptionCreatedAt: args.subscriptionCreatedAt, eventCreatedAt: args.eventCreatedAt, updatedAt: Date.now(),
             });
-            if (attempt) await ctx.db.patch(attempt._id, { state: "completed" });
+            if (matchesAttempt) await ctx.db.patch(attempt._id, { state: "completed" });
             const paymentIssue = (status: string) => status === "past_due" || status === "unpaid";
             if (paymentIssue(args.status) && (!sameSubscription || !paymentIssue(current.status)) &&
                 (current.prepaidUntil ?? 0) <= Date.now()) {

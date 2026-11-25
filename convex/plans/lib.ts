@@ -15,7 +15,7 @@ export async function getEntitlements(ctx: QueryCtx, business: Business) {
     ? plans.find((key) => key === process.env.CULIO_DEV_PLAN)
     : undefined;
   const plan: PlanKey =
-    override ?? (billing.hasAccess ? (billing.plan === "enterprise" ? "business" : "growth") : "trial");
+    override ?? (billing.hasAccess ? (billing.plan === "enterprise" ? "business" : billing.plan === "starter" || billing.plan === "pro" ? billing.plan : "growth") : "trial");
   const status =
     !override && billing.status === "past_due"
       ? ("past_due" as const)

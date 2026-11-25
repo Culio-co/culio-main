@@ -18,6 +18,7 @@ import {
   StepWizard,
   useRunAction,
   useUpgradeGate,
+  upgradeReason,
   useWorkspace,
   useWorkspaceQuery,
 } from "@/components/dashboard/kit"
@@ -159,10 +160,7 @@ function useImportCall() {
           ? data.message
           : "The operation couldn’t finish. Please try again."
       if (data?.code === "PLAN_LIMIT")
-        upgrade({
-          message,
-          recommendedPlan: typeof data.recommendedPlan === "string" ? data.recommendedPlan : undefined,
-        })
+        upgrade(upgradeReason(message, data))
       throw new Error(message)
     }
   }

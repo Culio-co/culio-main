@@ -9,7 +9,11 @@ import { requirePermission } from "../core/tenancy";
 import { LIVE_SMS_METRIC } from "../core/usage";
 import { developmentBillingEnabled } from "../lib/developmentBilling";
 import { fail } from "../lib/errors";
-import { smsCreditPacks } from "../lib/plans";
+import { smsCreditPacks, plans, catalog as planCatalog } from "../lib/plans";
+import { regionalPricing } from "../lib/regionalPricing";
+import { tierProducts } from "../lib/tierPricing";
+import { paidCheckoutTestAllowed } from "../lib/paidCheckoutTest";
+import { getEntitlements } from "./lib";
 import { getUsageState, periodStat } from "./usage";
 
 const scope = { businessId: v.id("businesses") };
@@ -86,5 +90,42 @@ export const portalOwner = internalQuery({
     const { business, user } = await requirePermission(ctx, businessId, "billing.manage");
     if (user._id !== business.ownerUserId) fail("FORBIDDEN", "Only the workspace owner may manage billing.");
     return user._id;
+  },
+});
+
+export const catalog = query({
+  args: { businessId: v.id("businesses") },
+  handler: async (ctx, { businessId }) => {
+    const { business, member, user } = await requirePermission(ctx, businessId, "billing.view");
+    const [profile, owner, account, entitlement] = await Promise.all([
+      ctx.db.query("onboarding").withIndex("by_user", q => q.eq("userId", business.ownerUserId)).unique(),
+      authComponent.getAnyUserById(ctx, business.ownerUserId),
+      ctx.db.query("billing").withIndex("by_user", q => q.eq("userId", business.ownerUserId)).unique(),
+      getEntitlements(ctx, business),
+    ]);
+    const pricing = regionalPricing(profile?.country, profile?.phone);
+    const paidTest = paidCheckoutTestAllowed(owner?.email ?? "");
+    const canManage = member.role === "owner" && user._id === business.ownerUserId;
+    const portal = !!account?.customerId && !!account.subscriptionId &&
+      ["active", "past_due", "unpaid", "trialing"].includes(account.status);
+    const enabled = !!process.env.BACHS_WEBHOOK_SECRET && !!process.env.BACHS_API_KEY &&
+      (process.env.BACHS_ENVIRONMENT === "sandbox" || process.env.BACHS_ENVIRONMENT === "production");
+    const canStart = canManage && enabled && !pricing.issue && !paidTest;
+    const tiers = !pricing.issue && pricing.currency === "USD" && !paidTest ? tierProducts(process.env) : [];
+    const hasGrowthProducts = !!process.env.BACHS_CULIO_MONTHLY && !!process.env.BACHS_CULIO_ANNUAL;
+    return {
+      current: entitlement.plan, currency: pricing.currency, pricingIssue: pricing.issue, paidTest, canManage, portal,
+      plans: plans.map(key => {
+        const tier = (frequency: "monthly" | "annual") => tiers.find(product => product.tier === key && product.frequency === frequency)?.amount ?? null;
+        const monthly = key === "growth" && !pricing.issue ? pricing.monthlyPrice : tier("monthly");
+        const annual = key === "growth" && !pricing.issue ? pricing.annualTotal : tier("annual");
+        const listed = key !== "growth" || pricing.currency === "GHS" || hasGrowthProducts;
+        return {
+          key, ...planCatalog(key), monthly, annual,
+          canStartMonthly: listed && canStart && monthly !== null,
+          canStartAnnual: listed && canStart && annual !== null,
+        };
+      }),
+    };
   },
 });

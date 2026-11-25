@@ -85,12 +85,12 @@ function Account({ data, date }: { data: Overview; date: (value: number) => stri
     {account.frequency && account.hasAccess && <p className="text-sm text-muted-foreground">
       {account.frequency === "annual" ? "Annual" : "Monthly"} billing{account.prepaid ? " · Prepaid" : ""}
     </p>}
-    {data.canManage && <div className="flex flex-wrap items-center gap-2">
-      {account.hasPortal ? <PortalButton>{account.paymentIssue ? "Update billing" : "Change plan"}</PortalButton>
-        : <Link className="text-sm font-medium underline underline-offset-4" href="/activate">
-          {account.prepaid ? "Renew or change plan" : "Change plan"}
-        </Link>}
-    </div>}
+    <div className="flex flex-wrap items-center gap-3">
+      <Link className="text-sm font-medium underline underline-offset-4" href="/dashboard/billing/plans">
+        {data.canManage ? "Change plan" : "Compare plans"}
+      </Link>
+      {data.canManage && account.paymentIssue && account.hasPortal && <PortalButton>Update billing</PortalButton>}
+    </div>
     {process.env.NODE_ENV === "development" && data.canGrantTestCredits && <DevelopmentAccess />}
   </section>
 }

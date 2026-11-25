@@ -5,6 +5,7 @@ import { ConvexError, v } from "convex/values";
 import { action, internalAction } from "./_generated/server";
 import { api, internal } from "./_generated/api";
 import { record, subscriptionSnapshot, timestamp } from "./lib/billing";
+import { matchesTierProduct, offeredTier, tierProducts } from "./lib/tierPricing";
 import { prepaidPrice, verifyPrepaidPayment } from "./lib/prepaidBilling";
 import { isLoopbackSite } from "./lib/checkoutReturn";
 import { freeCheckoutAllowed, isCompletedFreeCheckout } from "./lib/freeCheckout";
@@ -34,14 +35,18 @@ function checkoutDestinations(environment: "sandbox" | "production") {
 }
 
 export const createCheckout = action({
-    args: { frequency: v.union(v.literal("monthly"), v.literal("annual")), paidTest: v.optional(v.boolean()) },
+    args: { frequency: v.union(v.literal("monthly"), v.literal("annual")), paidTest: v.optional(v.boolean()), businessId: v.optional(v.id("businesses")), tier: v.optional(v.union(v.literal("starter"), v.literal("pro"))) },
     handler: async (ctx, args): Promise<{ url: string; kind: "checkout" | "portal" }> => {
         const user = await ctx.runQuery(api.auth.getCurrentUser, {});
         if (!user.emailVerified) throw new ConvexError("Verify your email before subscribing.");
+        if (args.tier && !args.businessId) throw new ConvexError("Choose a workspace before subscribing.");
+        if (args.businessId) await ctx.runQuery(internal.plans.queries.portalOwner, { businessId: args.businessId });
         if (!process.env.BACHS_WEBHOOK_SECRET) throw new ConvexError("Payments are being configured. Please try again shortly.");
         const client = bachsClient();
         const pricing = await ctx.runQuery(api.billing.getPricing, {});
         const paidTest = pricing.paidTest;
+        const offer = args.tier && !paidTest && pricing.currency === "USD" ? offeredTier(process.env, args.tier, args.frequency) : undefined;
+        if (args.tier && !offer) throw new ConvexError("This tier is unavailable for checkout.");
         if (paidTest !== Boolean(args.paidTest)) throw new ConvexError("Checkout pricing has changed. Refresh this page and try again.");
         const frequency = paidTest ? "monthly" : args.frequency;
         const account = await ctx.runQuery(internal.billing.getAccount, { userId: user._id });
@@ -50,17 +55,21 @@ export const createCheckout = action({
             return { url: portal.url, kind: "portal" };
         }
         if (pricing.issue) throw new ConvexError(pricing.issue);
+        if (offer && !matchesTierProduct(await client.products.get(offer.productId), offer))
+            throw new ConvexError("This tier’s checkout price could not be verified. Please contact support.");
         const prepaid = pricing.currency === "GHS";
-        const productId = prepaid || paidTest ? undefined : subscriptionProducts()[frequency];
+        const legacyProductId = prepaid || paidTest || args.tier ? undefined : subscriptionProducts()[frequency];
         const paymentMethod = prepaid ? "MOMO_GHS" : "USD_CARD";
         const { successUrl, cancelUrl } = checkoutDestinations(client.environment);
-        const reservation = await ctx.runMutation(internal.billing.reserveCheckout, { userId: user._id, frequency, currency: pricing.currency, successUrl, paidTest: paidTest ? true : undefined });
+        const reservation = await ctx.runMutation(internal.billing.reserveCheckout, { userId: user._id, frequency, currency: pricing.currency, successUrl, paidTest: paidTest ? true : undefined, tier: args.tier });
         if (reservation.portal) {
             if (!reservation.customerId) throw new ConvexError("Please contact support to manage this subscription.");
             const portal = await client.customerPortal.createSession(reservation.customerId);
             return { url: portal.url, kind: "portal" };
         }
         const attempt = reservation.attempt;
+        if (offer && (attempt.productId !== offer.productId || attempt.amount !== offer.amount))
+            throw new ConvexError("Pricing changed during an existing checkout. Wait for it to expire before trying again.");
         if (attempt.checkoutUrl && attempt.state === "ready") return { url: attempt.checkoutUrl, kind: "checkout" };
         // Keep the original parameters when retrying an existing reservation.
         const checkoutSuccessUrl = attempt.successUrl ?? (cancelUrl ? successUrl : undefined);
@@ -69,7 +78,7 @@ export const createCheckout = action({
                 ...(prepaid || paidTest ? {
                     pricing: { currency: pricing.currency, price_type: "fixed" as const, amount: (paidTest ? paidCheckoutTestAmount : prepaidPrice(frequency)).toFixed(2) },
                 } : {
-                    product_cart: [{ product_id: productId!, quantity: 1 }],
+                    product_cart: [{ product_id: (attempt.productId ?? legacyProductId)!, quantity: 1 }],
                 }),
                 billing_currency: pricing.currency, payment_method_types: [paymentMethod],
                 customer: reservation.customerId ? { customer_id: reservation.customerId } : { email: user.email, name: user.name || user.email },
@@ -196,7 +205,18 @@ export const processWebhook = internalAction({
             if (typeof id !== "string") return { status: 200 }; // Non-subscription invoices do not grant access.
             sub = await client.subscriptions.get(id);
         }
-        const snapshot = subscriptionSnapshot(sub, subscriptionProducts());
+        const details = record(sub);
+        const subscriptionId = details.id ?? details.subscription_id;
+        const productId = details.product_id ?? record(details.product).id;
+        const metadata = record(details.metadata);
+        const saved = typeof subscriptionId === "string" && typeof productId === "string"
+            ? await ctx.runQuery(internal.billing.tierSnapshot, {
+                subscriptionId, productId,
+                attemptId: typeof metadata.checkout_attempt_id === "string" ? metadata.checkout_attempt_id : undefined,
+            }) : null;
+        const tiers = tierProducts(process.env);
+        const snapshot = subscriptionSnapshot(sub, { monthly: process.env.BACHS_CULIO_MONTHLY, annual: process.env.BACHS_CULIO_ANNUAL },
+            saved ? [saved, ...tiers.filter(product => product.productId !== saved.productId)] : tiers);
         await ctx.runMutation(internal.billing.applySubscription, {
             ...snapshot, eventId: event.id, eventType: event.type, eventCreatedAt: timestamp(event.created_at),
         });

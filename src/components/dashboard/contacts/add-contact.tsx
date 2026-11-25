@@ -7,7 +7,7 @@ import Link from "next/link"
 import { toast } from "sonner"
 import { api } from "../../../../convex/_generated/api"
 import type { Doc } from "../../../../convex/_generated/dataModel"
-import { useWorkspace, useUpgradeGate } from "@/components/dashboard/kit"
+import { useWorkspace, useUpgradeGate, upgradeReason } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -57,10 +57,7 @@ export function AddContact({ onClose }: { onClose: () => void }) {
         typeof data?.message === "string" ? data.message : "Unable to add contact. Please try again."
       if (data?.code === "PLAN_LIMIT") {
         onClose()
-        upgrade({
-          message,
-          recommendedPlan: typeof data.recommendedPlan === "string" ? data.recommendedPlan : undefined,
-        })
+        upgrade(upgradeReason(message, data))
       } else {
         setError(message)
         if (data?.code === "CONFLICT" && typeof data.contactId === "string") setExisting(data.contactId)

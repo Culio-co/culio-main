@@ -102,6 +102,7 @@ import type * as lib_render from "../lib/render.js";
 import type * as lib_signupAlertsEnabled from "../lib/signupAlertsEnabled.js";
 import type * as lib_sms from "../lib/sms.js";
 import type * as lib_statsScope from "../lib/statsScope.js";
+import type * as lib_tierPricing from "../lib/tierPricing.js";
 import type * as lib_time from "../lib/time.js";
 import type * as lib_verificationEmail from "../lib/verificationEmail.js";
 import type * as messaging_demo from "../messaging/demo.js";
@@ -267,6 +268,7 @@ declare const fullApi: ApiFromModules<{
   "lib/signupAlertsEnabled": typeof lib_signupAlertsEnabled;
   "lib/sms": typeof lib_sms;
   "lib/statsScope": typeof lib_statsScope;
+  "lib/tierPricing": typeof lib_tierPricing;
   "lib/time": typeof lib_time;
   "lib/verificationEmail": typeof lib_verificationEmail;
   "messaging/demo": typeof messaging_demo;
