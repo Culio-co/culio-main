@@ -1211,6 +1211,17 @@ Preview refreshes 400 ms after the last change. Trial/Starter are limited to 2 r
 - Quiet hours: marketing sends are deferred by the engine; the run waits for the deferred time before continuing.
 - Cron (A): daily at 03:00 business time is approximated by an hourly sweep `automations.internal.dailyScan` that processes businesses whose local hour is 8, paging contacts 500 per step, for `inactivity` and `date_field` triggers.
 
+**Implementation notes (CC-A-16).**
+- **Versioning.** Runs execute the snapshot in the new `automationVersions` table for their `automationVersion` (additive table; `automations` gains the index `by_status_trigger`). `updateGraph` bumps `version`; `activate` publishes the current version. In-flight runs keep their version.
+- **Trigger events.** `recordEvent` calls `matchTriggers` for `message.inbound` (`inbound_message`, `capture_link`, `campaign_reply`), `contact.created`, `conversation.closed` and `conversion.recorded`. `message.inbound` carries `firstInbound` (for `firstMessageOnly`) and `resumedRun` (a reply consumed by a waiting question starts no trigger).
+- **Tag triggers.** `tag_added` comes from `setTags`; tags added by an automation don't trigger other automations, to prevent loops.
+- **Unmatched replies.** An unmatched reply to a choice question keeps the run waiting.
+- **Conditions.** They also support `gte` / `lte` on a saved answer, for ratings.
+- **Test runs.** They aren't attributed to the automation: no stats, no reply attribution.
+- **Blocks that depend on Agent B.** `assign_conversation`, `mark_converted` and `create_task` call B's helpers and log a skipped step when a helper refuses. `notify_team` uses the notification type `follow_up_due` until a dedicated type exists.
+- **Daily scan.** An hourly cron (`automation daily scan`) processes businesses at local 08:00. `date_field` runs start at that scan; a per-trigger time of day is not supported yet.
+- **For Agent B's Inbox `sendMessage`.** Call `automations/lib.pauseRunsOnAgentReply(ctx, conversationId)`.
+
 **Builder** `/dashboard/automations/[automationId]` (`@xyflow/react`, full height): canvas with the trigger at the top, "+" handles to add a block from a palette (grouped: Messages, Logic, Actions), drag to rearrange, edge labels for branches; right panel configures the selected block (forms with validation, variable picker, template picker); top bar: name, status, Save (draft autosave), Test, Activate/Pause, version indicator ("Draft has unpublished changes"). Mobile: read-only vertical step list with a notice that editing needs a larger screen.
 
 **Validation** (`automations/lib.validateGraph`, shown as a checklist and as node badges): exactly one trigger; every non-terminal branch connected; no cycles without a `wait` or `ask_question`; send blocks have content; WhatsApp template sends reference an approved template; required config present; referenced tags/users/templates exist. **Warnings**: Missing channel connection · Missing consent (trigger population includes contacts without marketing consent) · Template pending approval · Branch phone number not configured.

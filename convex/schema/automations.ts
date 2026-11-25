@@ -4,7 +4,9 @@ import { fieldValue, lit, userId } from "./_shared";
 
 const node = v.object({ id: v.string(), type: v.string(), position: v.object({ x: v.number(), y: v.number() }), config: v.any() });
 const edge = v.object({ id: v.string(), source: v.string(), target: v.string(), branch: v.optional(v.string()) });
-const graph = v.object({ nodes: v.array(node), edges: v.array(edge) });
+/** Validator for an automation graph, reused by function arguments. */
+export const automationGraph = v.object({ nodes: v.array(node), edges: v.array(edge) });
+const graph = automationGraph;
 
 // Spec §4.5. Owned by Agent A.
 export const automationsTables = {
@@ -16,7 +18,13 @@ export const automationsTables = {
     settings: v.object({ reentry: lit("never", "after_completion", "always"), respectQuietHours: v.boolean() }),
     lastRunAt: v.optional(v.number()), createdBy: userId, createdAt: v.number(), updatedAt: v.number(),
   }).index("by_business", ["businessId", "createdAt"]).index("by_business_status", ["businessId", "status"])
-    .index("by_trigger", ["businessId", "status", "triggerType"]),
+    .index("by_trigger", ["businessId", "status", "triggerType"])
+    .index("by_status_trigger", ["status", "triggerType"]), // daily scan: active scheduled triggers across businesses
+  // Graph snapshot per (automation, version). Runs execute the snapshot of their automationVersion,
+  // so edits and re-publishing never change in-flight runs (K11). Additive (CC-A-16).
+  automationVersions: defineTable({
+    businessId: v.id("businesses"), automationId: v.id("automations"), version: v.number(), graph, createdAt: v.number(),
+  }).index("by_automation_version", ["automationId", "version"]),
   automationRuns: defineTable({
     businessId: v.id("businesses"), automationId: v.id("automations"), automationVersion: v.number(),
     contactId: v.id("contacts"), conversationId: v.optional(v.id("conversations")),

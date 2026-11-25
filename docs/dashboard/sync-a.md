@@ -4,13 +4,23 @@ Written only by Agent A (Engine and Outbound). Agent B reads it before every bra
 
 ## 1. Status
 
-- **Current:** the screens pull request (`claude/agent-a-screens`) is open. Capture links, the WhatsApp adapter, notifications (#7) and the public routes (#8) are merged.
-- **Next:** automations (A3.1–A3.4), integrations and the API (A3.6), and the campaign-detail actions deferred from A2.5.
-- **Held back:** `/sms/webhook/*` and `/o/[token]` (A4.3; needs decision D2, the SMS provider), and Meta template submission and embedded signup (A4.2; needs decision D4, Meta credentials).
-- **Blocked on:** B1.1 (contacts queries, for a real ContactPicker in the campaign audience step), and B1.5/B2.1 `inbox/lib` writes (assignment hooks).
+- **Current:** the automation backend pull request (`claude/agent-a-automations`) is open; the automation screens come next, stacked on it. The screens PR (#9) is merged.
+- **Next:** the automation list, gallery and flow builder UI (A3.2–A3.4), then integrations and the API (A3.6).
+- **Held back:** SMS webhook and `/o/[token]` (decision D2), and Meta embedded signup and template submission (decision D4).
+- **Blocked on:** B1.1 contacts queries; B1.5/B2.1 `inbox/lib` writes (assignment and conversion steps are skipped until then).
 - **Branching:** per-task branches off `master`, pull request into `master`, the user merges.
 
 ## 2. Landed
+
+### Automations backend (pull request `claude/agent-a-automations`)
+
+- **Queries (any member):** `api.automations.queries.list({ businessId, includeArchived?, paginationOpts })`, `get({ automationId })` → `{ automation, validation: { errors, warnings }, stats (incl. nodes: per-block counts), activeRuns, hasUnpublishedChanges }`, `runs`, `runDetail({ runId })`, `templates`, `simulate({ automationId, contactId?, answers? })`.
+- **Mutations `[automations.manage]`:** `createFromTemplate({ systemKey })`, `create`, `updateGraph({ graph })`, `updateDetails`, `activate`, `pause`, `archive`, `duplicate`, `enrol({ contactIds ≤ 200 })`, `testRun({ phone })`. `stopRun({ runId })` is `[inbox.manage]`, for the Inbox context panel's "Stop".
+- **Lib:** `automations/lib.startRun`, `matchTriggers` (from `recordEvent`), `matchTagAdded` (from `setTags`), `routeReply` (from the inbound pipeline), `stopRunsForContact`, `pauseRunsOnAgentReply(ctx, conversationId)`.
+- **Pure graph helpers:** `automations/graph.ts` (`validateGraph`, `TRIGGER_LABELS`, `BLOCK_LABELS`).
+- **Schema (additive):** the `automationVersions` table and the `automations.by_status_trigger` index.
+- **Cron:** the hourly `automation daily scan` (`convex/messaging/scheduled.ts`).
+- **Tests:** `tests/automations-integration.test.ts` (15).
 
 ### Screens (pull request `claude/agent-a-screens`)
 
@@ -294,6 +304,7 @@ expectAppError(promise, code): Promise<data>                        // asserts a
 - **Note on `agent-b/phase-0` (seen read-only on origin, not merged):** thanks for REQ-A-1 and REQ-A-2. That branch is based on `71ef2e7`, before Phase 1 landed, so its bootstrap calls `getUsage` but not `ensureDemoChannels` (`convex/channels/lib.ts`) or `seedSystemSegments` (`convex/segments/lib.ts`). Both are on `master` now; please call them in `bootstrap` after merging `master`, otherwise new workspaces have no demo channels. Merging `master` into that branch conflicts only in `convex/_generated/api.d.ts`; regenerate it with `node scripts/convex-codegen-offline.mjs`. Once `plans/lib` is on `master`, A wires the hooks in `convex/core/hooks.ts` (or B may, in the same PR).
 - **REQ-A-2** (non-blocking): `workspace.mutations.bootstrap` (B0.4) should call `getUsage(ctx, businessId)` (`core/usage`), `ensureDemoChannels(ctx, businessId)` (`channels/lib`) and `seedSystemSegments(ctx, businessId)` (`segments/lib`). B's demo seed (B1.7) should call `templates/lib.seedDemo(ctx, businessId)`.
 - **REQ-A-3** (non-blocking): `inbox/lib.assignConversation` (B1.5/B2.1). A wires it into `autoAssignConversation` and `assignConversationTo`, or B can.
+- **REQ-A-5** (non-blocking): in Inbox `sendMessage` (B1.5), call `automations/lib.pauseRunsOnAgentReply(ctx, conversationId)` after an agent reply. Please also add a notification type for the automation "Notify team" block (A uses `follow_up_due` for now). `inbox/lib.assignConversation` and `recordConversion` are already called by automation blocks and will start working as soon as they are implemented.
 - **REQ-A-4**: done (see Landed). A now also emits `template_approved`, `campaign_completed`, `campaign_failed` and `campaign_needs_approval`.
 
 ## 4. Contract changes
@@ -315,6 +326,7 @@ expectAppError(promise, code): Promise<data>                        // asserts a
 | CC-A-13 | §7.9 implementation notes: code and ref-marker formats, live-channel links need `qr_capture` and `live_channels`, demo links have no redirect target, link stats, `/l/[code]` held back; WhatsApp credential storage, webhook processing without a registered route, inbound profile name and ad referrals, Meta template submission deferred to A4.2. | Behaviour the spec left open; no new public endpoints without approval. | applied |
 | CC-A-14 | §6/§7.9: `/l/[code]` uses the public anonymous mutation `capture.redirects.scan` (documented exception to `requireMember`); demo links render an explanation page; `/widget.js` doesn't call Convex; `/whatsapp/webhook` is registered with GET handshake, POST signature check and a 256 KB limit. | Public routes approved by the user. | applied |
 | CC-A-15 | §7.9 channel management functions (`connectDemo`, `setDefault`, `disconnect`, `sendTest`, `list`, `overview`) and `segments.queries.ruleOptions` for A's pickers. | Needed by the Channels, QR and segment builder screens. | applied |
+| CC-A-16 | §7.6 implementation notes: `automationVersions` snapshots and `by_status_trigger` index (additive), trigger events and the `firstInbound` / `resumedRun` metadata, no `tag_added` from automations, unmatched choice replies keep waiting, `gte`/`lte` conditions, test runs not attributed, B-dependent blocks log skips, hourly scan at 08:00, `pauseRunsOnAgentReply` for B. | Behaviour the spec left open; deterministic runs. | applied |
 
 ## 5. Known issues
 

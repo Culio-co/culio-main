@@ -6,6 +6,7 @@ import { CUSTOM_FIELD_KEY } from "../lib/render";
 import type { ChannelType, ConsentStatus, LeadSource } from "../schema/_shared";
 import { recordEvent } from "./events";
 import { requireContactCapacity } from "./hooks";
+import { matchTagAdded, stopRunsForContact } from "../automations/lib";
 import { audit, auditActor, type Actor } from "./tenancy";
 import { adjustContactCount } from "./usage";
 
@@ -25,7 +26,6 @@ export type ContactInput = Editable & Pick<ContactDoc, "consent" | "isSample">;
 /** Fields patchContact may change. `phone` is re-normalised and must stay unique. */
 export type ContactPatch = Partial<Editable> & { phone?: string };
 
-const OPEN_RUN_STATUSES = ["running", "waiting_time", "waiting_reply"] as const;
 
 export function contactSearchText(contact: Pick<ContactDoc, "firstName" | "lastName" | "phone" | "email">): string {
   return [contact.firstName, contact.lastName, contact.phone, contact.phone.replace(/^\+/, ""), contact.email]
@@ -176,11 +176,7 @@ export async function setConsent(ctx: MutationCtx, args: {
 }
 
 async function stopOpenRuns(ctx: MutationCtx, contactId: Id<"contacts">, reason: string) {
-  const now = Date.now();
-  for (const status of OPEN_RUN_STATUSES) {
-    const runs = await ctx.db.query("automationRuns").withIndex("by_contact_status", q => q.eq("contactId", contactId).eq("status", status)).take(100);
-    for (const run of runs) await ctx.db.patch(run._id, { status: "stopped", endReason: reason, endedAt: now, updatedAt: now });
-  }
+  await stopRunsForContact(ctx, contactId, reason);
 }
 
 /**
@@ -276,6 +272,7 @@ export async function setTags(ctx: MutationCtx, args: {
     if (!tag || tag.businessId !== args.businessId) fail("NOT_FOUND", "This tag no longer exists.");
   }
   const deltas = new Map<Id<"tags">, number>();
+  const added = new Map<Id<"contacts">, Id<"tags">[]>();
   const now = Date.now();
   for (const contactId of contactIds) {
     const contact = await requireContact(ctx, contactId, args.businessId);
@@ -285,6 +282,7 @@ export async function setTags(ctx: MutationCtx, args: {
       current.add(tagId);
       await ctx.db.insert("contactTags", { businessId: args.businessId, contactId, tagId });
       deltas.set(tagId, (deltas.get(tagId) ?? 0) + 1);
+      added.set(contactId, [...(added.get(contactId) ?? []), tagId]);
     }
     if (remove.some(tagId => current.has(tagId))) {
       const links = await ctx.db.query("contactTags").withIndex("by_contact", q => q.eq("contactId", contactId)).collect();
@@ -297,6 +295,10 @@ export async function setTags(ctx: MutationCtx, args: {
     if (current.size !== contact.tagIds.length || contact.tagIds.some(tagId => !current.has(tagId))) {
       await ctx.db.patch(contactId, { tagIds: [...current], updatedAt: now });
     }
+  }
+  // tag_added automations (§7.6). Tags added by an automation don't trigger others, to avoid loops.
+  if (args.actor.type !== "automation") {
+    for (const [contactId, tagIds] of added) await matchTagAdded(ctx, args.businessId, contactId, tagIds);
   }
   for (const [tagId, delta] of deltas) {
     if (delta === 0) continue;
