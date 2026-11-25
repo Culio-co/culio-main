@@ -769,13 +769,20 @@ readUsage(ctx: QueryCtx, businessId): Promise<UsageView>                // queri
 adjustContactCount(ctx, businessId, delta): Promise<void>
 addPeriodUsage(ctx, businessId, { smsSegments?, whatsappMessages? }): Promise<void>
 grantSmsCredits(ctx, { businessId, amount, reason?, paymentRef?, createdBy? }): Promise<void>
-debitSmsCredits(ctx, { businessId, amount, messageId?, campaignId?, fromReservation?, allowOverdraft?, createdBy? }): Promise<void>
+debitSmsCredits(ctx, { businessId, amount, messageId?, campaignId?, allowOverdraft?, createdBy? }): Promise<void>
                                                          // allowOverdraft: the provider already accepted the message, record the charge
 reserveSmsCredits(ctx, { businessId, amount, campaignId?, createdBy? }): Promise<void>
+settleReservation(ctx, { businessId, campaignId, reserved, used }): Promise<number>        // at campaign end; amount released
 releaseSmsCredits(ctx, { businessId, amount, campaignId?, createdBy? }): Promise<number>   // amount actually released
 // available = smsCreditBalance − smsCreditsReserved; ledger deltas track available credits,
 // so a send paid from a reservation writes no ledger row. INSUFFICIENT_CREDITS when short.
 ```
+
+**Implementation notes (CC-A-18, A4.4: no hot `businessUsage` writes, K9).**
+- **Live sends never write `businessUsage`.**
+  - `addPeriodUsage` bumps the sharded `statsDaily` metrics `live_whatsapp_messages` (count) and `live_sms_segments` (sum). `readUsage` adds this month's rollups to the row's own period counters, which now only hold usage recorded before this change in the current period.
+  - `readUsage(ctx, businessId, { period: false })` skips the rollups. Engine paths that only need credits or `contactCount` use it, so they never read rows that concurrent sends write.
+- **Running campaigns.** An SMS send counts `credits_used` on the campaign's sharded stats and nothing else. When the campaign ends (completed, cancelled or failed), `settleReservation` charges what was used and releases the rest in one write. Use beyond the reservation is recorded as a `send` ledger row. Sends that report after the campaign ended are debited from available credits as single sends.
 
 ### 5.6 Messaging engine — `convex/messaging/lib.ts` (A)
 
