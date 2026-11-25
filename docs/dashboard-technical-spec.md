@@ -314,6 +314,7 @@ contacts: defineTable({
   customFields: v.record(v.string(), fieldValue),
   isSample: v.boolean(), deletedAt: v.optional(v.number()), createdAt: v.number(), updatedAt: v.number(),
 }).index("by_business_phone", ["businessId", "phone"])
+  .index("by_business_setup", ["businessId", "isSample", "deletedAt"])
   .index("by_business_created", ["businessId", "createdAt"])
   .index("by_business_interaction", ["businessId", "lastInteractionAt"])
   .index("by_business_lifecycle", ["businessId", "lifecycleStage"])
@@ -609,6 +610,8 @@ notifications: defineTable({
   href: v.string(), severity: lit("info", "warning", "critical"), readAt: v.optional(v.number()), createdAt: v.number(),
 }).index("by_user", ["userId", "businessId", "createdAt"]),
 notificationPrefs: defineTable({ businessId: v.id("businesses"), userId,
+  readThrough: v.optional(v.number()),
+  emailDigest: v.optional(v.object({ titles: v.array(v.string()), count: v.number() })),
   prefs: v.record(v.string(), v.object({ inApp: v.boolean(), email: v.boolean(), whatsapp: v.boolean() })) })
   .index("by_user", ["userId", "businessId"]),
 
@@ -699,7 +702,7 @@ requireCanSendLive(ctx, business): Promise<void>                       // trial_
 | businesses | 1 | 1 | 1 | 1 | null |
 | live_channels | – | ✓ | ✓ | ✓ | ✓ |
 | campaign_builder, saved_replies | ✓ (demo) | ✓ | ✓ | ✓ | ✓ |
-| segment_builder | basic (≤ 2 rules) | basic | ✓ | ✓ | ✓ |
+| segment_builder (full builder; basic creation allows ≤ 2 rules without this flag) | basic (≤ 2 rules) | basic | ✓ | ✓ | ✓ |
 | automations, qr_capture, review_referral_flows | demo only | 1 automation, no QR | ✓ | ✓ | ✓ |
 | standard_analytics (inbox, lead sources, automations) | ✓ (demo) | – | ✓ | ✓ | ✓ |
 | advanced_analytics, integrations, role_permissions, custom_fields, api_webhooks, multi_branch, sla_tools, advanced_automations | – | – | – | ✓ | ✓ |

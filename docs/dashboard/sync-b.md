@@ -1,0 +1,42 @@
+# Agent B dashboard handoff
+
+## Status
+
+Phase 0 on `agent-b/phase-0`, updated through the Agent A Phase 1 merge (`1d541c5`). Human review and the post-merge G0 run precede B1.1.
+
+## Landed
+
+- B0.7 — Home shows the business-local greeting, first-visit welcome, setup progress and permission-aware links. `home.queries.setup`, `home.mutations.acknowledgeWelcome` and `home.mutations.dismissSetup` enforce tenant access. A confirmed checkout still opens `PlanWelcome`. Existing billing management and development controls are available on Billing. Sample seed and live Home metrics have their own later tasks.
+
+- B0.3 — The verified dashboard layout bootstraps once and supplies `WorkspaceProvider`. The shell provides the role-filtered 12-section navigation, tablet rail, mobile navigation, create links, command menu, switcher, profile, help, plan banners and notification bell. `src/lib/dashboard/deep-links.ts` provides §5.11 URLs. Dashboard route placeholders are in place. The command menu searches navigation now. Entity search is B4.2 and live inbox counts are B1.5.
+
+- B0.5 — `notifications/lib.notify` resolves active recipients, applies channel preferences, and creates a five-minute email digest per recipient and workspace. The bell uses `notifications.queries.recent` and `notifications.mutations.markAllRead`. `tasks/lib.createTask` validates the assignee and linked entities. `inbox/lib` exports the agreed assignment, status and conversion signatures. They raise a user-facing conflict until B1.5 implements workflow writes.
+
+- B0.4 — `workspace.mutations.bootstrap()` returns the active business ID or `null` for an account without onboarding or a membership. `workspace.queries.current()`, `setActiveBusiness({businessId})`, and owner-only `addBusiness({businessId,name})` power the switcher. `workspace/lib` exposes `getSettings`, `listActiveMembers`, `nextSendWindow`. `plans/lib` exposes all §5.3 guards. Plan access comes from the owner's billing summary. `CULIO_DEV_PLAN` uses the existing sandbox billing guard.
+
+- B0.6 — Existing contact and social onboarding steps now persist industry, subcategory, website, social profiles and timezone. Legacy calls with just a phone number preserve any saved profile fields. The additional onboarding columns are optional.
+
+- B0.2 — Import from `@/components/dashboard/kit`. `PageHeader({title, description?, breadcrumb?, actions?})`, `PageBody`, `PageTabs({tabs, active})`, `EmptyState({title, body, icon?, actions?})`, `StatCard({label,value,comparison?,split?})`, `ChartCard({title,insight?,children})`. Badges take `status`, tags take `label`, money takes `minor,currency`, time takes epoch `at`.
+- `DataTable({rows,columns,getRowId,empty,bulkActions?,loading?,loadMore?,loadingMore?})` uses the locked TanStack v9 API. Pickers accept `{value,onChange,options:[{value,label}]}`. Date/channel filters update the URL. `ConfirmDialog` requires a consequence, a confirm label and an onConfirm callback. `StepWizard` takes steps with title, content and optional validation, plus onSave/onFinish.
+- `useWorkspace()`, authenticated `useWorkspaceQuery(query,args)` and `useWorkspacePaginatedQuery(query,args,pageSize?)`, `useRunAction()`, `PermissionGate`, `FeatureGate`, `useUpgradeGate()`, `UpgradeModal`, `UsageBanner`, and `SystemBanner` are exported. Development preview at `/dashboard/kit-preview`.
+- B0.1 — All required shadcn primitives are already present in `src/components/ui`.
+
+## Requests
+
+None.
+
+## Responses
+
+- REQ-A-1 implemented, including the three approved engine hooks. Trial/Starter retain basic segments. Growth and above may use more than two rules.
+- REQ-A-2 implemented. Workspace creation calls `getUsage`, `ensureDemoChannels`, and `seedSystemSegments` in the same transaction. B1.7 will call `templates/lib.seedDemo`.
+- REQ-A-3 accepted for B1.5/B2.1. A should keep its assignment hooks until the Phase 1 workflow implementation is ready.
+- REQ-A-4 accepted. `notify` supports `enquiry.new` and normalizes `template.rejected` to the template rejection preference. Agent A can narrow `TeamNotification.type` to the emitted literals and connect its notification hook.
+
+## Contract changes
+
+- CC-B-2 (applied with Agent A approval in REQ-A-1). The three plan hooks in `core/hooks.ts` delegate to the workspace plan guards. `features.segment_builder` denotes the full builder. Trial and Starter can create segments with up to two rules without that flag.
+- CC-B-1 (applied, additive). The Home checklist uses the `contacts.by_business_setup` index to find the first live non-sample contact without scanning contacts. Optional `notificationPrefs.readThrough` and `emailDigest` support marking all notifications read in one write and batching email per business and user. Older preference records keep the default behaviour.
+
+## Known issues
+
+The G0 browser review uses a local backend and a synthetic verified user with a completed checkout. The post-merge gate on `master` remains pending. Existing account deletion in the protected admin area predates workspace data. The account lifecycle owner should review tenant retention and ownership transfer before enabling workspace deletion.

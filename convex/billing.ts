@@ -1,5 +1,5 @@
 import { ConvexError, v } from "convex/values";
-import { internalMutation, internalQuery, mutation, query } from "./_generated/server";
+import { internalMutation, internalQuery, mutation, query, type QueryCtx } from "./_generated/server";
 import { authComponent } from "./auth";
 import { effectivePaidAccess, shouldApplySubscription, type BillingSummary } from "./lib/billing";
 import { developmentBillingEnabled } from "./lib/developmentBilling";
@@ -20,36 +20,40 @@ export const getPricing = query({
     },
 });
 
+export async function billingSummaryForUser(ctx: QueryCtx, userId: string, email: string): Promise<BillingSummary> {
+    const row = await ctx.db.query("billing").withIndex("by_user", q => q.eq("userId", userId)).unique();
+    const devControls = developmentBillingEnabled();
+    const override = devControls ? row?.devAccessOverride : undefined;
+    const now = Date.now();
+    const paidAccess = effectivePaidAccess(row, devControls, now);
+    const prepaid = (row?.prepaidUntil ?? 0) > now;
+    const freeTest = override === undefined && !paidAccess && freeCheckoutAllowed(email)
+        ? await latestFreeCheckoutAccess(ctx, userId, email.toLowerCase())
+        : null;
+    const testUntil = override === undefined && !paidAccess
+        ? Math.max(freeTest?.accessUntil ?? 0, row?.paidTestUntil ?? 0)
+        : 0;
+    const testAccess = testUntil > now;
+    const hasAccess = paidAccess || testAccess;
+    const paidPeriodEnd = prepaid
+        ? Math.max(row?.prepaidUntil ?? 0, row?.status === "active" ? row.currentPeriodEnd ?? 0 : 0)
+        : row?.currentPeriodEnd;
+    return {
+        plan: hasAccess ? row?.plan === "enterprise" ? "enterprise" : "culio" : "free",
+        status: override === undefined ? prepaid || testAccess ? "active" : row?.status ?? "inactive" : override ? "active" : "inactive",
+        hasAccess, frequency: row?.frequency,
+        currentPeriodEnd: override === undefined ? testAccess ? testUntil : paidPeriodEnd : undefined,
+        cancelAtPeriodEnd: row?.cancelAtPeriodEnd ?? false,
+        canManageBilling: !!row?.customerId, devAccessOverride: override, prepaid, testAccess,
+    };
+}
+
 export const getMine = query({
     args: {},
     handler: async (ctx): Promise<BillingSummary> => {
         const user = await authComponent.getAuthUser(ctx);
         if (!user.emailVerified) throw new ConvexError("Verify your email first.");
-        const row = await ctx.db.query("billing").withIndex("by_user", q => q.eq("userId", user._id)).unique();
-        const devControls = developmentBillingEnabled();
-        const override = devControls ? row?.devAccessOverride : undefined;
-        const now = Date.now();
-        const paidAccess = effectivePaidAccess(row, devControls, now);
-        const prepaid = (row?.prepaidUntil ?? 0) > now;
-        const freeTest = override === undefined && !paidAccess && freeCheckoutAllowed(user.email)
-            ? await latestFreeCheckoutAccess(ctx, user._id, user.email.toLowerCase())
-            : null;
-        const testUntil = override === undefined && !paidAccess
-            ? Math.max(freeTest?.accessUntil ?? 0, row?.paidTestUntil ?? 0)
-            : 0;
-        const testAccess = testUntil > now;
-        const hasAccess = paidAccess || testAccess;
-        const paidPeriodEnd = prepaid
-            ? Math.max(row?.prepaidUntil ?? 0, row?.status === "active" ? row.currentPeriodEnd ?? 0 : 0)
-            : row?.currentPeriodEnd;
-        return {
-            plan: hasAccess ? row?.plan === "enterprise" ? "enterprise" : "culio" : "free",
-            status: override === undefined ? prepaid || testAccess ? "active" : row?.status ?? "inactive" : override ? "active" : "inactive",
-            hasAccess, frequency: row?.frequency,
-            currentPeriodEnd: override === undefined ? testAccess ? testUntil : paidPeriodEnd : undefined,
-            cancelAtPeriodEnd: row?.cancelAtPeriodEnd ?? false,
-            canManageBilling: !!row?.customerId, devAccessOverride: override, prepaid, testAccess,
-        };
+        return billingSummaryForUser(ctx, user._id, user.email);
     },
 });
 

@@ -9,10 +9,19 @@ type SaveResult = { ok: true } | { ok: false; error: string; sessionExpired?: bo
 
 const sessionExpired = (): SaveResult => ({ ok: false, sessionExpired: true, error: "Your session has expired. Please sign in again to save your details." })
 
-export async function saveBusinessContact(phone: string): Promise<SaveResult> {
+export async function saveBusinessSocials(socials: Record<string, string>): Promise<SaveResult> {
     try {
         if (!(await isAuthenticated())) return sessionExpired()
-        await fetchAuthMutation(api.onboarding.saveContact, { phone })
+        await fetchAuthMutation(api.onboarding.saveSocials, { socials })
+        return { ok: true }
+    } catch (error) {
+        return { ok: false, error: error instanceof ConvexError && typeof error.data === "string" ? error.data : "Unable to save your social profiles. Please try again." }
+    }
+}
+export async function saveBusinessContact(phone: string, profile?: { industry: string; subcategory: string; website: string; timezone: string }): Promise<SaveResult> {
+    try {
+        if (!(await isAuthenticated())) return sessionExpired()
+        await fetchAuthMutation(api.onboarding.saveContact, { phone, ...profile })
         return { ok: true }
     } catch (error) {
         return { ok: false, error: error instanceof ConvexError && typeof error.data === "string" ? error.data : "We couldn’t save your phone number. Please try again." }

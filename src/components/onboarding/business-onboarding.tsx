@@ -8,7 +8,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { IconChevronDown, IconDots, IconMessage, IconCheck, IconArrowLeft, IconWorld } from "@tabler/icons-react"
 import { AsYouType, getCountries, getCountryCallingCode, parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js/min"
 import flags from "react-phone-number-input/flags"
-import { saveBusinessContact, saveBusinessDetails } from "@/app/onboarding/actions"
+import { saveBusinessContact, saveBusinessDetails, saveBusinessSocials } from "@/app/onboarding/actions"
 import { countryCodes } from "../../../convex/lib/countries"
 import { authClient } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
@@ -33,7 +33,7 @@ function PhoneCountryFlag({ country }: { country?: CountryCode }) {
     return <span aria-hidden="true" className="h-3 w-[18px] shrink-0 overflow-hidden rounded-[2px] [&>svg]:block [&>svg]:size-full"><Flag title="" /></span>
 }
 
-type BusinessDetails = { businessName: string; branches: number; country: string; city: string; phone?: string }
+type BusinessDetails = { businessName: string; branches: number; country: string; city: string; phone?: string; industry?: string; subcategory?: string; website?: string; socials?: Record<string, string> }
 
 const businessCategories = [
     "Beauty, grooming, and wellness", "Restaurant, cafe, or bar", "Home services",
@@ -95,11 +95,11 @@ export default function BusinessOnboarding({ userId, initial, name, step: initia
         return { country: saved?.country, number: saved?.nationalNumber ?? initial?.phone ?? "" }
     })
     const [phoneError, setPhoneError] = useState("")
-    const [website, setWebsite] = useState("")
-    const [noWebsite, setNoWebsite] = useState(false)
-    const [category, setCategory] = useState("")
-    const [subcategory, setSubcategory] = useState("")
-    const [socials, setSocials] = useState<Record<string, string>>({})
+    const [website, setWebsite] = useState(initial?.website?.replace(/^https?:\/\//i, "") ?? "")
+    const [noWebsite, setNoWebsite] = useState(Boolean(initial?.industry && !initial.website))
+    const [category, setCategory] = useState(initial?.industry ?? "")
+    const [subcategory, setSubcategory] = useState(initial?.subcategory ?? "")
+    const [socials, setSocials] = useState<Record<string, string>>(initial?.socials ?? {})
     const [pending, setPending] = useState(false)
     const [error, setError] = useState("")
     const [sessionExpired, setSessionExpired] = useState(false)
@@ -230,10 +230,23 @@ export default function BusinessOnboarding({ userId, initial, name, step: initia
         setPending(true)
         setError("")
         try {
-            const result = await saveBusinessContact(phone)
+            const result = await saveBusinessContact(phone, { industry: category, subcategory, website: noWebsite ? "" : "https://" + website.trim(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone })
             if (!result.ok) { setError(result.error); return }
             navigateStep(3)
         } catch { setError("We couldn’t save your details. Please try again.") }
+        finally { setPending(false) }
+    }
+
+    async function submitSocials(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault()
+        if (pending) return
+        setPending(true)
+        setError("")
+        try {
+            const result = await saveBusinessSocials(socials)
+            if (!result.ok) { setError(result.error); setSessionExpired(Boolean(result.sessionExpired)); return }
+            navigateStep(4)
+        } catch { setError("Unable to save your social profiles. Please try again.") }
         finally { setPending(false) }
     }
 
@@ -399,7 +412,7 @@ export default function BusinessOnboarding({ userId, initial, name, step: initia
                         <BusinessCategoryPicker categories={businessCategories} category={category} subcategory={subcategory} onChange={(nextCategory, nextSubcategory) => { setCategory(nextCategory); setSubcategory(nextSubcategory) }} />
                         <Button type="submit" variant="bevel" disabled={!validBusinessDetails || pending} loading={pending} className="mt-6 h-9 w-full rounded-[8px]! text-xs">Continue</Button>
                         {error && <p role="alert" className="mt-3 text-xs text-red-600">{error}</p>}
-                    </form> : step === 3 ? <form onSubmit={event => event.preventDefault()} className="mt-7 sm:mt-[clamp(18px,2vw,28px)]">
+                    </form> : step === 3 ? <form onSubmit={submitSocials} className="mt-7 sm:mt-[clamp(18px,2vw,28px)]">
                         <div className="space-y-3">
                             <h2 className="text-xs font-medium">Social profiles <span className="ml-1 font-normal text-[#aaa]">Optional</span></h2>
                             <div className="mt-3 space-y-2">
@@ -412,7 +425,8 @@ export default function BusinessOnboarding({ userId, initial, name, step: initia
                                 ].map(platform => <label key={platform.name} className={fieldClass}><span className="block text-[11px]">{platform.name}</span><input name={platform.name.toLowerCase()} type="url" inputMode="url" placeholder={platform.placeholder} value={socials[platform.name] ?? ""} onChange={event => setSocials(values => ({ ...values, [platform.name]: event.target.value }))} className={inputClass} /></label>)}
                             </div>
                         </div>
-                        <Button type="button" variant="bevel" nativeButton={false} render={<Link href="/onboarding?step=4" onClick={event => { event.preventDefault(); navigateStep(4) }} />} className="mt-6 h-9 w-full rounded-[8px]! text-xs">Continue</Button>
+                        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+                        <Button type="submit" variant="bevel" disabled={pending} className="mt-6 h-9 w-full rounded-[8px]! text-xs">Continue</Button>
                     </form> : <AgentDesign category={category} creating={creatingAgent} onCreate={createAgentPreview} />}
                 </motion.section>
                 </AnimatePresence>
