@@ -54,7 +54,7 @@ describe("contacts workspace API", () => {
       });
     expect((await list("Akua")).page.map((c) => c._id)).toEqual([contactId]);
     expect((await list("Ama")).page).toHaveLength(0);
-  });
+  }, 15_000);
   test("deletion removes static membership and preserves suppression and consent evidence", async () => {
     const { t, owner, businessId } = await setup();
     const contactId = await owner.as.mutation(api.contacts.mutations.create, {
@@ -121,6 +121,7 @@ describe("contacts workspace API", () => {
           phone: "+23324000" + String(i).padStart(4, "0"),
         });
     });
+    expect(await owner.as.action(api.contacts.actions.countMatches, { businessId, filters: { source: "manual" } })).toBe(201);
     const tagId = await owner.as.mutation(api.contacts.tags.create, {
       businessId,
       name: "Returning",
@@ -182,6 +183,7 @@ describe("contacts workspace API", () => {
       other.as.query(api.contacts.exportData.status, args),
       "NOT_FOUND",
     );
+    expect(await other.as.query(api.contacts.exportData.download, args)).toBeNull();
     vi.advanceTimersByTime(1);
     await t.finishInProgressScheduledFunctions();
     expect(

@@ -2,7 +2,7 @@ import { action, internalAction, type ActionCtx } from "../_generated/server";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
 import { v, type Infer } from "convex/values";
-import { businessId, selection } from "./lib";
+import { businessId, filters, selection } from "./lib";
 import { fail } from "../lib/errors";
 // Quoting alone does not stop spreadsheets interpreting a phone or name as a formula.
 function csvCell(value: string) {
@@ -10,6 +10,21 @@ function csvCell(value: string) {
   return '"' + safe.replaceAll('"', '""') + '"';
 }
 const args = { businessId, selection };
+
+export const countMatches = action({
+  args: { businessId, filters },
+  returns: v.number(),
+  handler: async (ctx, args): Promise<number> => {
+    let cursor: string | null = null;
+    let count = 0;
+    for (;;) {
+      const page: { count: number; cursor: string; done: boolean } = await ctx.runQuery(internal.contacts.queries.countPage, { ...args, cursor });
+      count += page.count;
+      if (page.done) return count;
+      cursor = page.cursor;
+    }
+  },
+});
 async function writeCsv(
   ctx: ActionCtx,
   args: {

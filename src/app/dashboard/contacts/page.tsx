@@ -1,4 +1,17 @@
-import { Placeholder } from "@/components/dashboard/shell/placeholder"
+import { Suspense } from "react"
+import { ContactsList } from "@/components/dashboard/contacts/contacts-list"
+import { PageBody, PageHeader } from "@/components/dashboard/kit"
+
 export default function Page() {
-  return <Placeholder title="Contacts" />
+  return (
+    <Suspense
+      fallback={
+        <PageBody>
+          <PageHeader title="Contacts" />
+        </PageBody>
+      }
+    >
+      <ContactsList />
+    </Suspense>
+  )
 }

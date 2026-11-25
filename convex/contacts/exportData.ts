@@ -135,32 +135,41 @@ export const failed = internalMutation({
     });
   },
 });
+const downloadStatus = v.object({
+  status: v.union(v.literal("pending"), v.literal("ready"), v.literal("failed")),
+  count: v.number(), url: v.union(v.null(), v.string()), expiresAt: v.union(v.null(), v.number()),
+});
 export const status = query({
   args: { businessId, jobId },
-  returns: v.object({
-    status: v.union(
-      v.literal("pending"),
-      v.literal("ready"),
-      v.literal("failed"),
-    ),
-    count: v.number(),
-    url: v.union(v.null(), v.string()),
-    expiresAt: v.union(v.null(), v.number()),
-  }),
+  returns: downloadStatus,
   handler: async (ctx, a) => {
+    const status = await findDownload(ctx, a);
+    if (!status) fail("NOT_FOUND", "Export unavailable.");
+    return status;
+  },
+});
+
+export const download = query({
+  args: { businessId, jobId: v.string() },
+  returns: v.union(v.null(), downloadStatus),
+  handler: findDownload,
+});
+
+async function findDownload(ctx: QueryCtx, a: { businessId: Id<"businesses">; jobId: string }) {
     const { user } = await requirePermission(
       ctx,
       a.businessId,
       "contacts.export",
     );
-    const job = await ctx.db.get(a.jobId);
+    const id = ctx.db.normalizeId("contactExports", a.jobId);
+    const job = id ? await ctx.db.get(id) : null;
     if (
       !job ||
       job.businessId !== a.businessId ||
       job.userId !== user._id ||
       (job.expiresAt !== undefined && job.expiresAt <= Date.now())
     )
-      fail("NOT_FOUND", "Export unavailable.");
+      return null;
     const url = job.file ? await ctx.storage.getUrl(job.file) : null;
     return {
       status: job.status,
@@ -168,5 +177,4 @@ export const status = query({
       url,
       expiresAt: job.expiresAt ?? null,
     };
-  },
-});
+}
