@@ -18,6 +18,7 @@ import { enqueueMessage, MAX_BODY_LENGTH } from "../messaging/lib";
 import { isDemoProvider } from "../messaging/providers";
 import { channelType, leadTemperature, lit } from "../schema/_shared";
 import type { FailureReason } from "../schema/_shared";
+import { notifyHotLead } from "../notifications/events";
 import { scheduleConversationFollowUp } from "../tasks/lib";
 import {
   appendInternal,
@@ -419,11 +420,13 @@ export const setLeadTemperature = mutation({
   args: { ...thread, temperature: v.union(leadTemperature, v.null()) },
   returns: v.null(),
   handler: async (ctx, { temperature, ...args }) => {
-    const { conversation, actor } = await editableThread(ctx, args);
+    const { conversation, contact, actor } = await editableThread(ctx, args);
     const next = temperature ?? undefined;
     if (next === conversation.leadTemperature) return null;
     const summary = temperature ? `Lead temperature set to ${temperature}.` : "Lead temperature reset to the contact’s value.";
     await ctx.db.patch(conversation._id, { leadTemperature: next });
+    if ((conversation.leadTemperature ?? contact.leadTemperature) !== "hot" &&
+      (next ?? contact.leadTemperature) === "hot") await notifyHotLead(ctx, contact, conversation);
     await appendInternal(ctx, conversation, summary, actor, "system");
     await audit(ctx, {
       businessId: args.businessId, actorType: "user", actorUserId: actor.userId,

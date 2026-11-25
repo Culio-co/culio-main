@@ -1,3 +1,4 @@
+import { notifyHotLead } from "../notifications/events";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { fail } from "../lib/errors";
@@ -130,6 +131,7 @@ export async function upsertContactByPhone(ctx: MutationCtx, args: {
     summary: `New contact: ${contactDisplayName(contact)}.`, contactId, actorUserId: args.actor.userId,
     source: args.source, metadata: { lifecycleStage: contact.lifecycleStage },
   });
+  if (contact.leadTemperature === "hot") await notifyHotLead(ctx, contact);
   return { contactId, created: true };
 }
 
@@ -154,6 +156,7 @@ export async function patchContact(ctx: MutationCtx, contactId: Id<"contacts">, 
   }
   const merged = { ...contact, ...next };
   await ctx.db.patch(contactId, { ...next, searchText: contactSearchText(merged), updatedAt: Date.now() });
+  if (contact.leadTemperature !== "hot" && merged.leadTemperature === "hot") await notifyHotLead(ctx, merged);
   if (patch.lifecycleStage !== undefined && patch.lifecycleStage !== contact.lifecycleStage) {
     await audit(ctx, {
       businessId: contact.businessId, ...auditActor(actor), action: "contact.lifecycle_changed", entityType: "contact",

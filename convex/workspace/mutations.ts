@@ -4,6 +4,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { requireUser, requireMember, requirePermission, type AuthUser } from "../core/tenancy";
 import { ensureDemoChannels } from "../channels/lib";
 import { seedSystemSegments } from "../segments/lib";
+import { activateMember } from "./members";
 import { getUsage } from "../core/usage";
 import { requireWithinLimit } from "../plans/lib";
 import { fail } from "../lib/errors";
@@ -88,14 +89,13 @@ async function createWorkspace(ctx: MutationCtx, user: AuthUser, profile: Busine
     isDefault: true,
     createdAt: now,
   });
-  await ctx.db.insert("businessMembers", {
+  await activateMember(ctx, {
     businessId,
     userId: user._id,
     role: "owner",
     email: user.email,
     name: user.name,
     branchIds: [branch],
-    status: "active",
     createdAt: now,
   });
   await getSettings(ctx, businessId);
