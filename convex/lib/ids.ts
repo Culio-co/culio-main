@@ -53,8 +53,15 @@ export function findRefToken(text: string): string | null {
   return match ? `REF-${match[1].toUpperCase()}` : null;
 }
 
-/** New API key: the full secret (shown once) and its display prefix. */
+export const API_KEY_PREFIX = "ck_live_";
+
+/** New API key (§7.10): the full secret (shown once) and its display prefix ("ck_live_" + 8 characters). */
 export function apiKey(): { key: string; prefix: string } {
-  const key = `culio_${randomToken(30)}`;
-  return { key, prefix: key.slice(0, 12) };
+  const key = `${API_KEY_PREFIX}${randomToken(32)}`;
+  return { key, prefix: key.slice(0, API_KEY_PREFIX.length + 8) };
+}
+
+/** Signing secret for an outbound webhook endpoint. */
+export function webhookSecret(): string {
+  return `whsec_${randomToken(32)}`;
 }

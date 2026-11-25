@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { apiKey, base64UrlEncode, captureCode, CODE_ALPHABET, findRefToken, randomCode, randomToken, refToken } from "../convex/lib/ids.ts";
+import { apiKey, base64UrlEncode, captureCode, CODE_ALPHABET, findRefToken, randomCode, randomToken, refToken, webhookSecret } from "../convex/lib/ids.ts";
 
 test("tokens are URL-safe and unique", () => {
     const tokens = new Set(Array.from({ length: 200 }, () => randomToken()));
@@ -31,6 +31,7 @@ test("ref tokens round-trip through message text", () => {
 
 test("api keys expose a prefix but keep the secret long", () => {
     const { key, prefix } = apiKey();
-    assert.match(key, /^culio_[A-Za-z0-9_-]{40}$/);
-    assert.equal(prefix, key.slice(0, 12));
+    assert.match(key, /^ck_live_[A-Za-z0-9_-]{43}$/);
+    assert.equal(prefix, key.slice(0, 16));
+    assert.match(webhookSecret(), /^whsec_[A-Za-z0-9_-]{43}$/);
 });
