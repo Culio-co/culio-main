@@ -44,6 +44,19 @@ export async function findSendChannel(ctx: QueryCtx | MutationCtx, businessId: I
   return connected.find(channel => channel.isDefault) ?? connected[0] ?? null;
 }
 
+/**
+ * The branch's own sender for `type` (REQ-B-8): its default WhatsApp or SMS channel when the branch
+ * is active and that channel belongs to the business and is connected. Otherwise null, and callers
+ * fall back to the workspace default.
+ */
+export async function findBranchChannel(ctx: QueryCtx | MutationCtx, businessId: Id<"businesses">, type: ChannelType, branchId: Id<"branches">): Promise<Doc<"channels"> | null> {
+  const branch = await ctx.db.get(branchId);
+  if (!branch || branch.businessId !== businessId || branch.archivedAt !== undefined) return null;
+  const channelId = type === "whatsapp" ? branch.defaultWhatsappChannelId : branch.defaultSmsChannelId;
+  const channel = channelId ? await ctx.db.get(channelId) : null;
+  return channel && channel.businessId === businessId && channel.type === type && channel.status === "connected" ? channel : null;
+}
+
 /** The business's connected demo channel of `type`, or null. */
 export async function findDemoChannel(ctx: QueryCtx | MutationCtx, businessId: Id<"businesses">, type: ChannelType): Promise<Doc<"channels"> | null> {
   return (await channelsOfType(ctx, businessId, type)).find(channel => channel.provider === DEMO_PROVIDER && channel.status === "connected") ?? null;
