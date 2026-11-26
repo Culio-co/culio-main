@@ -7,7 +7,7 @@ import Papa from "papaparse"
 import { toast } from "sonner"
 import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
-import { PageHeader, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { ListSkeleton, PageHeader, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { field, panel, SaveForm, selectClass, TextField, Toggle } from "./forms"
@@ -37,7 +37,7 @@ export function ConsentSettings() {
       <Toggle label="Require double opt-in" name="double" checked={data.settings.consent.doubleOptIn} />
       <p className="text-xs text-muted-foreground">This saves your preference. Capture confirmation is pending.</p>
       <Toggle label="Require consent for contact imports" name="import" checked={data.settings.consent.importRequiresConsent} />
-    </SaveForm> : <p role="status">Loading consent preferences…</p>}
+    </SaveForm> : <ListSkeleton label="Loading consent preferences…" />}
     <SuppressionList />
     <AuditLog />
   </div>
@@ -149,8 +149,11 @@ function SuppressionList() {
     </SaveForm>
     <Input value={phone} onChange={event => setPhone(event.target.value)} placeholder="Search by phone or country-code prefix" aria-label="Search suppressed numbers" />
     <div className="divide-y rounded-md border">
-      {list.status === "LoadingFirstPage" ? <p className="p-3 text-sm">Loading…</p> : !list.results.length &&
-        <p className="p-3 text-sm text-muted-foreground">No suppression entries found.</p>}
+      {list.status === "LoadingFirstPage" ? <ListSkeleton label="Loading suppression entries…" className="p-3" /> : !list.results.length &&
+        <div className="space-y-2 p-3">
+          <p role="status" className="text-sm text-muted-foreground">{phone.trim() ? "No matching suppression entries." : "No numbers are suppressed."}</p>
+          {phone.trim() && <Button variant="outline" size="sm" onClick={() => setPhone("")}>Clear search</Button>}
+        </div>}
       {list.results.map(row => <div key={row._id} className="space-y-2 p-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-sm">{row.phone} · {row.channel} · {row.reason}</span>
@@ -212,14 +215,17 @@ function AuditLog() {
         </select></label>}
       <TextField label="From (UTC)" type="date" value={from} onChange={event => setFrom(event.target.value)} />
       <TextField label="Through (UTC)" type="date" value={to} onChange={event => setTo(event.target.value)} />
+      {(status || action || from || to) && <Button size="sm" variant="outline" onClick={() => {
+        setStatus(undefined); setAction(undefined); setFrom(""); setTo("")
+      }}>Clear audit filters</Button>}
     </div>
     <ul className="divide-y rounded-md border">
-      {result.status === "LoadingFirstPage" ? <li className="p-3 text-sm">Loading…</li> : !result.results.length &&
-        <li className="p-3 text-sm text-muted-foreground">No matching entries.</li>}
+      {result.status === "LoadingFirstPage" ? <li><ListSkeleton label="Loading audit entries…" className="p-3" /></li> : !result.results.length &&
+        <li className="p-3 text-sm text-muted-foreground"><span role="status">No matching entries.</span></li>}
       {kind === "consent" ? consent.results.map(row =>
-        <li className="p-3 text-sm" key={row._id}>{date.format(row.at)} · {row.phone} · {row.to.replaceAll("_", " ")} · {row.source}</li>
+        <li className="p-3 text-sm" key={row._id} data-defer-row={result.results.length > 25 ? true : undefined}>{date.format(row.at)} · {row.phone} · {row.to.replaceAll("_", " ")} · {row.source}</li>
       ) : suppression.results.map(row =>
-        <li className="p-3 text-sm" key={row._id}>{date.format(row.at)} · {row.summary} {row.metadata?.phone} {row.metadata?.reason}</li>
+        <li className="p-3 text-sm" key={row._id} data-defer-row={result.results.length > 25 ? true : undefined}>{date.format(row.at)} · {row.summary} {row.metadata?.phone} {row.metadata?.reason}</li>
       )}
     </ul>
     {result.status === "CanLoadMore" && <div><Button variant="outline" onClick={() => result.loadMore(25)}>Load more</Button></div>}

@@ -4,7 +4,8 @@ import { useState } from "react"
 import Link from "next/link"
 import { useMutation } from "convex/react"
 import { api } from "../../../../convex/_generated/api"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { EmptyState, ListSkeleton } from "@/components/dashboard/kit"
 import { useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit/workspace"
 import { NotificationFeed } from "@/components/dashboard/notifications/feed"
 
@@ -29,10 +30,13 @@ export default function NotificationsPage() {
           Mark all read
         </Button>
       </div>
-      {feed.status === "LoadingFirstPage" ? <p role="status">Loading notifications…</p> :
-        !feed.results.length && <p className="rounded-md border p-6 text-sm text-muted-foreground">
-          {unreadOnly ? "You’re all caught up." : "No notifications yet."}
-        </p>}
+      {feed.status === "LoadingFirstPage" ? <ListSkeleton label="Loading notifications…" /> :
+        !feed.results.length && <EmptyState
+          title={unreadOnly ? "You’re all caught up." : "No notifications yet."}
+          body={unreadOnly ? "There are no unread notifications." : "New workspace alerts will appear here."}
+          actions={unreadOnly
+            ? <Button variant="outline" onClick={() => setUnreadOnly(false)}>Show all notifications</Button>
+            : <Link className={buttonVariants({ variant: "outline" })} href="/dashboard/notifications/preferences">Review preferences</Link>} />}
       <NotificationFeed items={feed.results} />
       {(feed.status === "CanLoadMore" || feed.status === "LoadingMore") && (
         <Button variant="outline" disabled={feed.status === "LoadingMore"} onClick={() => feed.loadMore(25)}>

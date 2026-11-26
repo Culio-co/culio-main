@@ -1,5 +1,7 @@
 "use client"
 
+import { ListSkeleton } from "@/components/dashboard/kit/states"
+
 import { useMutation } from "convex/react"
 import { api } from "../../../../convex/_generated/api"
 import { PageHeader, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
@@ -9,7 +11,7 @@ import { field, SaveForm, selectClass, TextField, Toggle } from "./forms"
 export function MessagingSettings() {
   const { businessId } = useWorkspace()
   const data = useWorkspaceQuery(api.workspace.settings.get, {})
-  if (!data) return <p role="status">Loading messaging preferences…</p>
+  if (!data) return <ListSkeleton label="Loading messaging preferences…" />
   return <MessagingForm key={businessId} data={data.settings.messaging} />
 }
 

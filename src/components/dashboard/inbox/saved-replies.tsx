@@ -1,5 +1,7 @@
 "use client"
 
+import { ListSkeleton } from "@/components/dashboard/kit/states"
+
 import { useState, type FormEvent } from "react"
 import { useMutation } from "convex/react"
 import { api } from "../../../../convex/_generated/api"
@@ -87,7 +89,7 @@ export function SavedRepliesDialog({ onClose, onInsert }: { onClose: () => void;
               <Input aria-label="Search saved replies" placeholder="Search title or shortcut" value={search} onChange={event => setSearch(event.target.value)} />
               <Button variant="outline" onClick={() => setEditor("new")}>New reply</Button>
             </div>
-            {!matches ? <p role="status">Loading saved replies…</p>
+            {!matches ? <ListSkeleton label="Loading saved replies…" />
               : matches.length === 0 ? <p>{query ? "No matching replies." : "No saved replies yet."}</p>
                 : <ul className="divide-y">
                   {matches.map(row => (

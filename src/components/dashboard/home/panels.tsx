@@ -1,5 +1,7 @@
 "use client"
 
+import { ListSkeleton } from "@/components/dashboard/kit/states"
+
 import Link from "next/link"
 import type { FunctionReturnType } from "convex/server"
 import { IconArrowUpRight, IconChevronRight } from "@tabler/icons-react"
@@ -95,17 +97,22 @@ export function AttentionQueue({ rows }: { rows?: FunctionReturnType<typeof api.
 }
 
 type Activity = FunctionReturnType<typeof api.home.queries.activity>["page"]
-export function RecentActivity({ entries, pending, more, loadMore }: { entries: Activity; pending: boolean; more: boolean; loadMore: () => void }) {
+export function RecentActivity({ entries, pending, more, loadMore, clearFilters }: {
+  entries: Activity; pending: boolean; more: boolean; loadMore: () => void; clearFilters?: () => void
+}) {
   return (
     <section aria-label="Recent activity" className="min-w-0 rounded-xl border bg-card p-5">
       <h2 className="text-lg font-semibold">Recent activity</h2>
-      {!entries.length && <p className="mt-2 text-sm text-muted-foreground" role={pending ? "status" : undefined}>
-        {pending ? "Loading activity…" : "No activity for this selection."}
-      </p>}
+      {!entries.length && (pending ? <ListSkeleton label="Loading activity…" className="mt-2" /> :
+        <div className="mt-2 space-y-2">
+          <p role="status" className="text-sm text-muted-foreground">No activity for this selection.</p>
+          {clearFilters && <Button size="sm" variant="outline" onClick={clearFilters}>Clear activity filters</Button>}
+        </div>)}
       {entries.length > 0 && (
         <ul className="mt-2 divide-y">
           {entries.map(entry => (
-            <li className="flex flex-wrap items-start justify-between gap-2 py-3 text-sm" key={entry.id}>
+            <li className="flex flex-wrap items-start justify-between gap-2 py-3 text-sm" key={entry.id}
+              data-defer-row={entries.length > 25 ? true : undefined}>
               <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
                 {entry.href ? <Link className="wrap-anywhere underline-offset-4 hover:underline" href={entry.href}>{entry.summary}</Link> : <span className="wrap-anywhere">{entry.summary}</span>}
                 {entry.sample && <Badge variant="outline">Sample</Badge>}

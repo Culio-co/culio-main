@@ -1,3 +1,18 @@
+body:has([data-dashboard-shell]) {
+  --primary-foreground: #18120e;
+  --destructive: #a5261d;
+  --dashboard-accent-text: #a23c08;
+}
+
+.dark body:has([data-dashboard-shell]) {
+  --destructive: #ff8074;
+  --dashboard-accent-text: #ff9b6a;
+}
+
+body:has([data-dashboard-shell]) .text-primary {
+  color: var(--dashboard-accent-text);
+}
+
 [data-dashboard-shell] {
   --dashboard-nav-height: 3.5rem;
 }
@@ -93,6 +108,19 @@
     height: 2.75rem;
     cursor: pointer;
     place-items: center;
+  }
+}
+
+/* Let the browser skip offscreen layout while keeping each loaded row in the tab order. */
+[data-defer-row] {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 3.5rem;
+}
+
+@media (width < 48rem) {
+  [data-defer-card] {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 13rem;
   }
 }
 

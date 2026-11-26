@@ -1,5 +1,7 @@
 "use client"
 
+import { ListSkeleton } from "@/components/dashboard/kit/states"
+
 import Link from "next/link"
 import { useConvexAuth, useMutation } from "convex/react"
 import { useEffect, useState, type FormEvent } from "react"
@@ -53,6 +55,14 @@ function WorkspaceHome() {
   const [rangeError, setRangeError] = useState("")
   const [branch, setBranch] = useState<Id<"branches">>()
   const [channel, setChannel] = useState<Scope["channel"]>()
+  const filtered = preset !== "7" || !!branch || !!channel
+  function clearFilters() {
+    setPreset("7")
+    setCustomRange(undefined)
+    setRangeError("")
+    setBranch(undefined)
+    setChannel(undefined)
+  }
   const today = dayKey(now, business.timezone)
   const range = preset === "custom" && customRange ? customRange
     : { from: addDays(today, -(preset === "custom" ? 7 : Number(preset)) + 1), to: today }
@@ -126,6 +136,7 @@ function WorkspaceHome() {
             {rangeError && <p role="alert" className="basis-full text-sm text-destructive">{rangeError}</p>}
           </form>
         )}
+        {filtered && <div><Button type="button" variant="outline" size="sm" onClick={clearFilters}>Clear filters</Button></div>}
         {branchId && <p className="text-xs text-muted-foreground">Branch totals include activity recorded with a branch.</p>}
       </div>
       {business.sampleDataLoaded && <SampleWorkspace />}
@@ -139,17 +150,17 @@ function WorkspaceHome() {
             <LoadSampleData />
           </>} />
       )}
-      {analytics && hasData && (summary ? <MetricCards cards={summary} scope={scope} /> : <p role="status">Loading metrics…</p>)}
+      {analytics && hasData && (summary ? <MetricCards cards={summary} scope={scope} /> : <ListSkeleton label="Loading metrics…" />)}
       <div className="grid min-w-0 gap-3 lg:grid-cols-2">
         <AttentionQueue rows={attention} />
         <RecentActivity entries={activity.results}
           pending={activity.status === "LoadingFirstPage" || activity.status === "LoadingMore"}
           more={activity.status === "CanLoadMore" || activity.status === "LoadingMore"}
-          loadMore={() => activity.loadMore(10)} />
+          loadMore={() => activity.loadMore(10)} clearFilters={filtered ? clearFilters : undefined} />
       </div>
       {analytics && hasData && (
         <>
-          {charts ? <HomeCharts data={charts} scope={scope} /> : <p role="status">Loading performance charts…</p>}
+          {charts ? <HomeCharts data={charts} scope={scope} /> : <ListSkeleton label="Loading performance charts…" />}
           <Insights insights={insights} />
         </>
       )}
@@ -160,14 +171,15 @@ function WorkspaceHome() {
             <h2 className="text-lg font-semibold">Setup checklist</h2>
             {can("settings.manage") && <Button variant="ghost" onClick={() => run(() => dismiss({ businessId }))}>Dismiss</Button>}
           </div>
-          {!setup ? <p role="status">Loading checklist…</p> : (
+          {!setup ? <ListSkeleton label="Loading checklist…" /> : (
             <ul className="divide-y">
               {steps.map(([key, label, href, permission]) => {
                 const done = setup[key]
                 const Icon = done ? IconCircleCheck : IconCircle
                 return (
                   <li key={key} className="flex items-center gap-3 py-3">
-                    <Icon size={18} aria-label={done ? "Complete" : "Incomplete"} />
+                    <Icon size={18} aria-hidden />
+                    <span className="sr-only">{done ? "Complete" : "Incomplete"}</span>
                     {can(permission) && !done ? <Link className="underline-offset-4 hover:underline" href={href}>{label}</Link> : label}
                   </li>
                 )

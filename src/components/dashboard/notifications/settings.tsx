@@ -1,5 +1,7 @@
 "use client"
 
+import { ListSkeleton } from "@/components/dashboard/kit/states"
+
 import { useState } from "react"
 import Link from "next/link"
 import { useMutation } from "convex/react"
@@ -41,7 +43,7 @@ export function NotificationSettings() {
         <p className="mt-1 text-sm text-muted-foreground">Choose how you get notified for activity in {business.name}. Email alerts are grouped in rolling five-minute batches.</p>
       </header>
 
-      {!data ? <p role="status">Loading preferences…</p> : <>
+      {!data ? <ListSkeleton label="Loading preferences…" /> : <>
         <section className="space-y-3 rounded-md border p-4">
           <h2 className="font-semibold">WhatsApp alerts</h2>
           {!data.whatsappAvailable && <p className="text-sm text-muted-foreground">Your workspace needs a connected WhatsApp Business channel.</p>}

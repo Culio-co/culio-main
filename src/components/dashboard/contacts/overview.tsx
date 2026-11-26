@@ -7,6 +7,7 @@ import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
 import {
   LifecycleBadge,
+  ListSkeleton,
   PageBody,
   PageHeader,
   useWorkspace,
@@ -52,7 +53,7 @@ function WorkspaceContact({ contactId }: { contactId: Id<"contacts"> }) {
     return (
       <PageBody>
         <PageHeader title="Contact" breadcrumb={back} />
-        <p role="status">Loading contact…</p>
+        <ListSkeleton label="Loading contact…" />
       </PageBody>
     )
   const { contact } = profile

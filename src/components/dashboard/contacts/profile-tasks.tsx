@@ -1,5 +1,7 @@
 "use client"
 
+import { ListSkeleton } from "@/components/dashboard/kit/states"
+
 import { useState, type FormEvent } from "react"
 import { useMutation } from "convex/react"
 import { toast } from "sonner"
@@ -301,9 +303,8 @@ export function NotesAndTasks({
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-muted-foreground">
-            {status === "LoadingFirstPage" ? "Loading tasks…" : "No tasks yet."}
-          </p>
+          status === "LoadingFirstPage" ? <ListSkeleton label="Loading tasks…" />
+            : <p role="status" className="text-sm text-muted-foreground">No tasks yet.</p>
         )}
         {(status === "CanLoadMore" || status === "LoadingMore") && (
           <Button

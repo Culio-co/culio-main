@@ -1,12 +1,10 @@
 "use client"
 
-import Link from "next/link"
-import { EmptyState, PageBody } from "@/components/dashboard/kit"
-import { buttonVariants } from "@/components/ui/button"
+import { DashboardProblem, PageBody } from "@/components/dashboard/kit"
 
-export default function ContactError() {
+export default function ContactError({ error, reset }: { error: Error; reset: () => void }) {
   return <PageBody>
-    <EmptyState title="Contact unavailable" body="This contact may have been removed, or you may not have access."
-      actions={<Link href="/dashboard/contacts" className={buttonVariants({ variant: "outline" })}>Back to contacts</Link>} />
+    <DashboardProblem error={error} retry={reset} title="Contact couldn’t load" unavailable="Contact unavailable"
+      back={{ href: "/dashboard/contacts", label: "Back to contacts" }} />
   </PageBody>
 }

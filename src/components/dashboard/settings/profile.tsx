@@ -1,5 +1,7 @@
 "use client"
 
+import { ListSkeleton } from "@/components/dashboard/kit/states"
+
 import { useAction, useMutation } from "convex/react"
 import { useRef, useState } from "react"
 import { toast } from "sonner"
@@ -12,7 +14,7 @@ export function ProfileSettings() {
   const { businessId } = useWorkspace()
   const data = useWorkspaceQuery(api.workspace.settings.get, {})
   const save = useMutation(api.workspace.settings.updateBusiness)
-  if (!data) return <p role="status">Loading business profile…</p>
+  if (!data) return <ListSkeleton label="Loading business profile…" />
   const { business, logo } = data
   const socialKeys = Object.keys(business.socials ?? {})
   for (const key of ["Instagram", "Facebook", "LinkedIn", "TikTok", "X"]) {

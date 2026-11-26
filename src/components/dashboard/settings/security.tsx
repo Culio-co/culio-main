@@ -1,5 +1,7 @@
 "use client"
 
+import { ListSkeleton } from "@/components/dashboard/kit/states"
+
 import { useState } from "react"
 import { useMutation } from "convex/react"
 import { toast } from "sonner"
@@ -23,11 +25,11 @@ export function SecuritySettings() {
       {account ? <>
         <div><p>{account.name}</p><p className="text-sm text-muted-foreground">{account.email} · {ROLE_LABELS[account.role]}</p></div>
         <div><Button variant="outline" onClick={() => setConfirm(true)}>Sign out everywhere else</Button></div>
-      </> : <p role="status">Loading account…</p>}
+      </> : <ListSkeleton label="Loading account…" />}
     </section>
     <section className={panel}>
       <h2 className="font-semibold">Recent workspace activity</h2>
-      {history.status === "LoadingFirstPage" ? <p role="status">Loading audit log…</p> :
+      {history.status === "LoadingFirstPage" ? <ListSkeleton label="Loading audit log…" /> :
         !history.results.length && <p className="text-sm text-muted-foreground">No audit activity yet.</p>}
       <ul className="divide-y">{history.results.map(row => <li key={row._id} className="py-2 text-sm">
         <p>{row.summary}</p><time className="text-xs text-muted-foreground" dateTime={new Date(row.at).toISOString()}>{date.format(row.at)} · {row.actorType}</time>

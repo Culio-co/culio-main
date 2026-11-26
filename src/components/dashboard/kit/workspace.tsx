@@ -1,17 +1,19 @@
 "use client"
 
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react"
 import Link from "next/link"
 import {
   useConvexAuth,
   useQuery,
+  useQueries,
   usePaginatedQuery,
+  type RequestForQueries,
   type OptionalRestArgsOrSkip,
   type PaginatedQueryReference,
   type PaginatedQueryArgs,
 } from "convex/react"
-import type { FunctionArgs, FunctionReference } from "convex/server"
-import { ConvexError } from "convex/values"
+import { getFunctionName, makeFunctionReference, type FunctionArgs, type FunctionReference, type FunctionReturnType } from "convex/server"
+import { convexToJson, jsonToConvex, ConvexError, type Value } from "convex/values"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog"
@@ -178,6 +180,22 @@ export function useWorkspaceQuery<Q extends TenantQuery>(
   const scoped = isAuthenticated && args !== "skip" ? ({ ...args, businessId } as FunctionArgs<Q>) : "skip"
   return useQuery(query, ...([scoped] as OptionalRestArgsOrSkip<Q>))
 }
+/** Optional dashboard chrome can display its own error without taking down the route. */
+export function useWorkspaceQueryOutcome<Q extends TenantQuery>(
+  query: Q,
+  args: Omit<FunctionArgs<Q>, "businessId"> | "skip",
+): FunctionReturnType<Q> | Error | undefined {
+  const { businessId } = useWorkspace()
+  const { isAuthenticated } = useConvexAuth()
+  const name = getFunctionName(query)
+  const scope = isAuthenticated && args !== "skip" ? JSON.stringify(convexToJson({ ...args, businessId })) : undefined
+  const request = useMemo((): RequestForQueries => {
+    if (scope === undefined) return {}
+    return { result: { query: makeFunctionReference<"query">(name), args: jsonToConvex(JSON.parse(scope)) as Record<string, Value> } }
+  }, [name, scope])
+  return useQueries(request).result
+}
+
 export function useWorkspacePaginatedQuery<Q extends PaginatedQueryReference & TenantQuery>(
   query: Q,
   args: Omit<PaginatedQueryArgs<Q>, "businessId"> | "skip",

@@ -1,5 +1,7 @@
 "use client"
 
+import { ListSkeleton } from "@/components/dashboard/kit/states"
+
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { useState } from "react"
@@ -41,7 +43,7 @@ function WorkspacePricing() {
   const run = useRunAction()
   return <PageBody>
     <PageHeader title="Compare plans" />
-    {!data ? <p role="status">Loading plans…</p> : <>
+    {!data ? <ListSkeleton label="Loading plans…" /> : <>
       <div className="flex flex-wrap items-center gap-2" aria-label="Billing period" role="group">
         <Button variant={frequency === "monthly" ? "default" : "outline"} onClick={() => setFrequency("monthly")} aria-pressed={frequency === "monthly"}>Monthly</Button>
         <Button variant={frequency === "annual" ? "default" : "outline"} onClick={() => setFrequency("annual")} aria-pressed={frequency === "annual"}>Annual</Button>

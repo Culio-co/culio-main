@@ -1,5 +1,7 @@
 "use client"
 
+import { ListSkeleton } from "@/components/dashboard/kit/states"
+
 import { useState } from "react"
 import { useMutation } from "convex/react"
 import { api } from "../../../../convex/_generated/api"
@@ -33,7 +35,7 @@ function Editor() {
         <h2 className="font-semibold">Contact fields</h2>
         {!locked && <Button onClick={() => setEditing("new")}>Create custom field</Button>}
       </div>
-      {!rows ? <p role="status">Loading custom fields…</p> : !rows.length ? <p className="text-sm text-muted-foreground">No custom fields yet.</p> : (
+      {!rows ? <ListSkeleton label="Loading custom fields…" /> : !rows.length ? <p className="text-sm text-muted-foreground">No custom fields yet.</p> : (
         <ul className="divide-y">
           {rows.map(row => <li key={row._id} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div>
