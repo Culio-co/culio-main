@@ -141,6 +141,7 @@ import type * as schema_platform from "../schema/platform.js";
 import type * as schema_segments from "../schema/segments.js";
 import type * as schema_templates from "../schema/templates.js";
 import type * as schema_tenancy from "../schema/tenancy.js";
+import type * as search_queries from "../search/queries.js";
 import type * as segments_internal from "../segments/internal.js";
 import type * as segments_lib from "../segments/lib.js";
 import type * as segments_mutations from "../segments/mutations.js";
@@ -311,6 +312,7 @@ declare const fullApi: ApiFromModules<{
   "schema/segments": typeof schema_segments;
   "schema/templates": typeof schema_templates;
   "schema/tenancy": typeof schema_tenancy;
+  "search/queries": typeof search_queries;
   "segments/internal": typeof segments_internal;
   "segments/lib": typeof segments_lib;
   "segments/mutations": typeof segments_mutations;

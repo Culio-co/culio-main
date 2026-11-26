@@ -2,7 +2,13 @@
 
 ## Status
 
-Current: B4.1 responsive dashboard pass on `agent-b/b4-1-responsive`. B3.5 merged in PR #30. Next: B4.2 global search and keyboard shortcuts.
+Current: B4.2 global search and keyboard shortcuts on `agent-b/b4-2-global-search`. B4.1 merged in PR #31. Next: B4.3 Inbox smart helper.
+
+## B4.2 for review
+
+- `search.queries.global({ businessId, q })` returns up to five hits each for contacts, conversations, campaigns, templates, segments, and automations. Searches use workspace-scoped indexes and the permissions of the destination routes. Conversations look up indexed contacts and skip deleted contacts.
+- The dashboard command palette searches records and section links. Ctrl/⌘+K opens search, arrows select a result, and Enter opens it. Ctrl/⌘+/ opens the shortcut guide. The plain slash shortcut still opens saved replies in the Inbox composer when available.
+- Vercel Preview’s shared development Convex requires the new search function and Automation index before it can return record results.
 
 ## B4.1 for review
 
@@ -117,6 +123,8 @@ None.
 - REQ-A-4 accepted. `notify` supports `enquiry.new` and normalizes `template.rejected` to the template rejection preference. Agent A can narrow `TeamNotification.type` to the emitted literals and connect its notification hook.
 
 ## Contract changes
+
+- CC-B-5 (applied, additive). The Automation schema adds a workspace-filtered name search index for B4.2. Existing documents and Automation APIs retain their shape.
 
 - CC-B-4 (applied, additive). The conversation kernel accepts an optional preview-preserving system line, and the badge query uses additive assignee and SLA indexes. The existing REQ-A-3 hooks now delegate to Inbox.
 - CC-B-3 (applied, unilateral). Manual opt-outs can pass a consent source to the kernel. The Contacts job uses additive segment membership and campaign draft helpers from §7.3. The owning agent can review the shared helpers at G1. `contactExports` tracks the requesting member and short-lived file for a bulk export.

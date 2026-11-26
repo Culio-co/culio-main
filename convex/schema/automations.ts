@@ -19,7 +19,8 @@ export const automationsTables = {
     lastRunAt: v.optional(v.number()), createdBy: userId, createdAt: v.number(), updatedAt: v.number(),
   }).index("by_business", ["businessId", "createdAt"]).index("by_business_status", ["businessId", "status"])
     .index("by_trigger", ["businessId", "status", "triggerType"])
-    .index("by_status_trigger", ["status", "triggerType"]), // daily scan: active scheduled triggers across businesses
+    .index("by_status_trigger", ["status", "triggerType"]) // daily scan: active scheduled triggers across businesses
+    .searchIndex("search", { searchField: "name", filterFields: ["businessId"] }),
   // Graph snapshot per (automation, version). Runs execute the snapshot of their automationVersion,
   // so edits and re-publishing never change in-flight runs (K11). Additive (CC-A-16).
   automationVersions: defineTable({

@@ -188,7 +188,8 @@ export function Composer({ panel, members }: { panel: ContactPanel; members: Inb
                   }
                 }}
                 onKeyDown={event => {
-                  if (event.key === "/" && canInsertReply && entitlements.features.saved_replies && !body && !event.nativeEvent.isComposing) {
+                  if (event.key === "/" && !event.ctrlKey && !event.metaKey && !event.altKey &&
+                    canInsertReply && entitlements.features.saved_replies && !body && !event.nativeEvent.isComposing) {
                     event.preventDefault()
                     setSavedRepliesOpen(true)
                     return
