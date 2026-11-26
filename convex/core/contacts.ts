@@ -20,7 +20,7 @@ export { CUSTOM_FIELD_KEY } from "../lib/render";
 type ContactDoc = Doc<"contacts">;
 type Editable = Pick<ContactDoc,
   "phoneCountry" | "firstName" | "lastName" | "email" | "whatsapp" | "sms" | "lifecycleStage" | "leadTemperature" |
-  "ownerUserId" | "branchId" | "preferredService" | "birthday" | "lastVisitAt" | "lastInteractionAt" | "customFields">;
+  "ownerUserId" | "branchId" | "preferredService" | "birthday" | "leadDate" | "leadBudget" | "lastVisitAt" | "lastInteractionAt" | "customFields">;
 
 /** Fields a caller may set when creating a contact. Consent is written through setConsent semantics (logged). */
 export type ContactInput = Editable & Pick<ContactDoc, "consent" | "isSample">;
@@ -107,6 +107,7 @@ export async function upsertContactByPhone(ctx: MutationCtx, args: {
     source: args.source, sourceDetail: args.sourceDetail,
     consent: defaults.consent ?? { status: "unknown" as const },
     preferredService: defaults.preferredService, birthday: defaults.birthday,
+    leadDate: defaults.leadDate, leadBudget: defaults.leadBudget,
     lastVisitAt: defaults.lastVisitAt, lastInteractionAt: defaults.lastInteractionAt,
     customFields: defaults.customFields ?? {}, isSample: defaults.isSample ?? false,
     updatedAt: now,
@@ -322,7 +323,8 @@ export async function softDeleteContact(ctx: MutationCtx, contactId: Id<"contact
   const now = Date.now();
   await ctx.db.patch(contactId, {
     deletedAt: now, firstName: undefined, lastName: undefined, email: undefined, customFields: {},
-    preferredService: undefined, birthday: undefined, tagIds: [], searchText: contactSearchText({ phone: contact.phone }), updatedAt: now,
+    preferredService: undefined, birthday: undefined, leadDate: undefined, leadBudget: undefined,
+    tagIds: [], searchText: contactSearchText({ phone: contact.phone }), updatedAt: now,
   });
   await stopOpenRuns(ctx, contactId, "contact_deleted");
   if (!contact.isSample || contact.source !== "sample") await adjustContactCount(ctx, contact.businessId, -1);

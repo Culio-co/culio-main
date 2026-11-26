@@ -18,6 +18,7 @@ export const contactsTables = {
     consent: v.object({ status: consentStatus, source: v.optional(v.string()), capturedAt: v.optional(v.number()) }),
     optOut: v.object({ whatsapp: v.optional(v.number()), sms: v.optional(v.number()) }),
     preferredService: v.optional(v.string()), birthday: v.optional(v.string()), // "MM-DD"
+    leadDate: v.optional(v.string()), leadBudget: v.optional(v.string()),
     lastVisitAt: v.optional(v.number()), lastInteractionAt: v.optional(v.number()), lastInboundAt: v.optional(v.number()),
     lastCampaignId: v.optional(v.id("campaigns")), lastCampaignAt: v.optional(v.number()),
     customFields: v.record(v.string(), fieldValue),
