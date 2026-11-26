@@ -3,10 +3,10 @@
 import { Toaster } from "@/components/ui/sonner"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { useEffect, useState, type ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 import { useConvexAuth, useQuery, useMutation, useConvexConnectionState } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
-import { IconSearch, IconPlus, IconDots, IconHelp, IconLock, IconMenu2 } from "@tabler/icons-react"
+import { IconPlus, IconDots, IconHelp, IconLock, IconMenu2 } from "@tabler/icons-react"
 import { cn } from "@/lib/utils"
 import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
@@ -18,17 +18,11 @@ import { BillingNotices } from "../billing/notices"
 import { Sidebar, SidebarProvider, SidebarContent } from "@/components/ui/sidebar"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
-import {
-  Command,
-  CommandInput,
-  CommandList,
-  CommandEmpty,
-  CommandItem,
-} from "@/components/ui/command"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { openCulioSetupBooking } from "@/components/common/cal-trigger"
 import { NotificationBell } from "./notification-bell"
+import { DashboardSearch } from "./dashboard-search"
 
 type Current = FunctionReturnType<typeof api.workspace.queries.current>
 export function DashboardShell({
@@ -82,7 +76,6 @@ function Shell({
   const upgrade = useUpgradeGate()
   const run = useRunAction()
   const switchBusiness = useMutation(api.workspace.mutations.setActiveBusiness)
-  const [search, setSearch] = useState(false)
   const [more, setMore] = useState(false)
   const addBusiness = useMutation(api.workspace.mutations.addBusiness)
   const [adding, setAdding] = useState(false)
@@ -102,16 +95,6 @@ function Shell({
       {badgeValue(inboxTotal)}
     </span>
   ) : null
-  useEffect(() => {
-    const key = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault()
-        setSearch((open) => !open)
-      }
-    }
-    window.addEventListener("keydown", key)
-    return () => window.removeEventListener("keydown", key)
-  }, [])
   const items = navigation.filter((item) => !item.permission || can(item.permission))
   const section = navigation.find((item) => isActive(path, item.href))
   const allowed = !section?.permission || can(section.permission)
@@ -223,14 +206,7 @@ function Shell({
                 {can("billing.manage") && <option value="new">Add business</option>}
               </select>
             </label>
-            <button
-              aria-label="Search workspace"
-              title="Search (Ctrl or ⌘ K)"
-              className="grid size-10 shrink-0 place-items-center rounded-md hover:bg-muted md:size-9"
-              onClick={() => setSearch(true)}
-            >
-              <IconSearch size={19} />
-            </button>
+            <DashboardSearch />
             {!!actions.length && (
               <Popover>
                 <PopoverTrigger render={<Button variant="bevel" className="min-h-10 shrink-0 md:min-h-0" aria-label="Create" />}>
@@ -394,27 +370,6 @@ function Shell({
           <p>
             {member.role} at {business.name}
           </p>
-        </DialogContent>
-      </Dialog>
-      <Dialog open={search} onOpenChange={setSearch}>
-        <DialogContent><DialogTitle>Search workspace</DialogTitle>
-        <Command>
-          <CommandInput placeholder="Find a section…" />
-          <CommandList>
-            <CommandEmpty>No results</CommandEmpty>
-            {items.map((i) => (
-              <CommandItem
-                key={i.href}
-                onSelect={() => {
-                  setSearch(false)
-                  router.push(i.href)
-                }}
-              >
-                {i.label}
-              </CommandItem>
-            ))}
-          </CommandList>
-        </Command>
         </DialogContent>
       </Dialog>
     </div>
