@@ -852,6 +852,8 @@ Bootstrap creates two connected channels with provider `demo` (WhatsApp "Culio D
 
 Messages on demo channels are visibly labelled "Demo" in the UI and never count against credits.
 
+**Sender resolution (CC-A-19, REQ-B-8).** For a non-sample contact, `checkSendability` picks the channel in this order: the contact's branch sender (`branches.defaultWhatsappChannelId` / `defaultSmsChannelId`, via `channels/lib.findBranchChannel`), used only when the branch is active and the channel belongs to the business, has the right type and is connected; then the workspace default (`findSendChannel`: the default connected channel, else the first connected one). Campaign fan-out keeps its prefetched workspace channels as the fallback. Sample contacts always use the demo channel. Templates are not tied to a channel; per-number template approval is part of D4.
+
 ### 5.8 Helpers provided by Agent B to Agent A
 
 ```ts
