@@ -4,15 +4,22 @@ Written only by Agent A (Engine and Outbound). Agent B reads it before every bra
 
 ## 1. Status
 
-- **Current:** the hardening pull request (`claude/agent-a-hardening`, A4.4) is open. Integrations and the API (#15, #16) are merged.
-- **Next:** A4.2 (WhatsApp embedded signup) needs D4, and A4.3 (SMS adapter, `/o/[token]`) needs D2. Otherwise A's track is complete, pending gate reviews.
+- **Current:** the A4.5 pull request (`claude/agent-a-a4-5`) is open. It covers Agent B's B4.5 cross-review findings and REQ-B-8. A4.4 (#18) is merged.
+- **Next:** A4.2 (WhatsApp embedded signup) needs D4, and A4.3 (SMS adapter, `/o/[token]`) needs D2. REQ-B-9 (double opt-in) waits for the user to define what the toggle does (the spec only lists it).
 - **Held back:** SMS webhook and `/o/[token]` (decision D2), and Meta embedded signup and template submission (decision D4).
-- **Blocked on:** B1.5/B2.1 `inbox/lib` writes (assignment and conversion steps are skipped until then).
+- **Blocked on:** nothing from B. Inbox assignment and conversion steps now run through B's `inbox/lib`.
 - **Branching:** per-task branches off `master`, pull request into `master`, the user merges.
 
 ## 2. Landed
 
-### Hardening (pull request `claude/agent-a-hardening`, A4.4)
+### Cross-review follow-ups (pull request `claude/agent-a-a4-5`, A4.5)
+
+- **Segment preview (B4.5 §7.4 finding):** scans the 1,000 newest *live* contacts through `contacts.by_business_active_created`. Before, newer soft-deleted rows used up the scan and the preview could show 0 while the recount found matches.
+- **Lead capture (B4.5 §7.6 finding):** the built-in flow's question now times out after 20 hours, not 24, so its free-text WhatsApp nudge is still inside the reply window. Copies created earlier keep 24 hours. The checklist now warns about any WhatsApp question with a timeout branch that waits 24 hours or more.
+- **Branch senders (REQ-B-8, CC-A-19):** sends use the contact's branch WhatsApp or SMS channel when the branch is active and that channel is connected, otherwise the workspace default. This applies to every engine send (Inbox, campaigns, automations, API).
+- **REQ-B-9 (double opt-in):** not wired yet. The spec doesn't say what the toggle does, so it waits for a decision from the user.
+
+### Hardening (A4.4, merged, #18)
 
 - **`/l/<code>`:** always redirects, but counts at most 60 opens a minute per link (`capture/lib.SCANS_RECORDED_PER_MINUTE`, using the `requestGuards` limiter).
 - **`/widget.js`:** cached by the CDN (`s-maxage=3600`, `stale-while-revalidate`), so repeated loads don't reach the server.
@@ -30,7 +37,7 @@ Written only by Agent A (Engine and Outbound). Agent B reads it before every bra
   - A's form controls are labelled.
 - **Tests:** `tests/hardening-integration.test.ts` (4); the core credit test was updated for settlement.
 
-### Integrations and API (pull request `claude/agent-a-integrations`)
+### Integrations and API (merged, #15 and #16)
 
 - **HTTP (`convex/http.ts`):**
   - `POST /hooks/lead/wf_<key>`: the website form and Zapier inbound endpoint (CORS).
@@ -375,6 +382,7 @@ expectAppError(promise, code): Promise<data>                        // asserts a
 | CC-A-18 | §5.5 implementation notes: live sends never write `businessUsage`. Period usage is in sharded rollups, which `readUsage` adds to the row (`{ period: false }` skips them). Campaign SMS credits are settled once at the end (`settleReservation`); `debitSmsCredits` no longer takes `fromReservation`. | K9: avoid write contention on the usage row at campaign volume. Matches §7.11 "balance changes only on … reservation and settlement". | applied |
 | CC-A-17 | §7.10 implementation notes: feature gating per card, `requestGuards` rate limits and replay markers (additive), website form details (honeypot `company_website`, consent never overrides an opt-out, conversation marked as needing a reply), webhook retry schedule and auto-pause, signature over `timestamp.body`, `ck_live_` keys generated in actions, `GET /api/v1/events`, HTTP status mapping. | Behaviour the spec left open; the timestamp is signed so receivers can reject replays. | applied |
 | CC-A-16 | §7.6 implementation notes: `automationVersions` snapshots and `by_status_trigger` index (additive), trigger events and the `firstInbound` / `resumedRun` metadata, no `tag_added` from automations, unmatched choice replies keep waiting, `gte`/`lte` conditions, test runs not attributed, B-dependent blocks log skips, hourly scan at 08:00, `pauseRunsOnAgentReply` for B. | Behaviour the spec left open; deterministic runs. | applied |
+| CC-A-19 | §5.7 implementation notes: sender resolution is the contact's active branch's connected default channel (`channels/lib.findBranchChannel`), then the workspace default; campaigns keep their prefetched workspace channels as the fallback. | REQ-B-8: Settings records a sender per branch. | applied |
 
 ## 5. Known issues
 

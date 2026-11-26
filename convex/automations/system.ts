@@ -3,7 +3,8 @@ import { linearGraph, type Graph } from "./graph";
 // Appendix A system automations (gallery). Messages that start a conversation outside WhatsApp's
 // 24-hour window use SMS, or a WhatsApp send that prefers the business's approved copy of a system
 // template (`templateSystemKey`, resolved by createFromTemplate). Lead capture replies on WhatsApp
-// because the customer has just written.
+// because the customer has just written; question timeouts stay under 24 hours (20 h) so a
+// timeout nudge still goes out inside the window.
 
 export type SystemAutomation = {
   systemKey: string; name: string; category: string; description: string; channel: "whatsapp" | "sms" | "both";
@@ -18,7 +19,7 @@ export const SYSTEM_AUTOMATIONS: SystemAutomation[] = [
     description: "New enquiry from a QR code or chat link: thank them, ask what they need, assign it and follow up the next day.",
     graph: linearGraph([
       { id: "trigger", type: "trigger", config: { type: "capture_link" } },
-      { id: "ask", type: "ask_question", config: { channel: "whatsapp", body: "Thanks for contacting {{business_name}}! Which service are you interested in?", saveAs: "service", expects: "text", timeoutMinutes: 1440 }, next: { reply: "save", timeout: "nudge" } },
+      { id: "ask", type: "ask_question", config: { channel: "whatsapp", body: "Thanks for contacting {{business_name}}! Which service are you interested in?", saveAs: "service", expects: "text", timeoutMinutes: 1200 }, next: { reply: "save", timeout: "nudge" } },
       { id: "save", type: "update_contact", config: { field: "preferredService", fromContext: "service" } },
       { id: "assign", type: "assign_conversation", config: { userId: "auto" } },
       { id: "wait", type: "wait", config: { amount: 1, unit: "days" } },

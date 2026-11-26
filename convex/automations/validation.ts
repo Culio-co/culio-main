@@ -28,6 +28,10 @@ export async function validateAutomation(ctx: Ctx, automation: Doc<"automations"
       else if (template.status === "submitted") warnings.push({ nodeId: node.id, message: `Template “${template.name}” is pending approval.` });
       else if (template.status !== "approved") errors.push({ nodeId: node.id, message: `Template “${template.name}” must be approved.` });
     }
+    if (node.type === "ask_question" && c.channel !== "sms" && Number(c.timeoutMinutes) >= 24 * 60
+      && graph.edges.some(edge => edge.source === node.id && edge.branch === "timeout")) {
+      warnings.push({ nodeId: node.id, message: "The WhatsApp reply window closes after 24 hours. Wait less than 24 hours, or send an approved template after the timeout." });
+    }
     if (node.type === "send_whatsapp" && !c.templateId) {
       warnings.push({ nodeId: node.id, message: "Free-text WhatsApp only reaches people who wrote to you in the last 24 hours. Choose an approved template to reach everyone." });
     }

@@ -101,7 +101,7 @@ export const members = query({
   },
 });
 
-/** Builder preview: scans up to 1,000 most recent contacts (exact when the business has no more). */
+/** Builder preview: scans up to 1,000 most recent live contacts (exact when the business has no more). */
 export const preview = query({
   args: { businessId: v.id("businesses"), rules: segmentRules },
   handler: async (ctx, { businessId, rules }) => {
@@ -109,8 +109,10 @@ export const preview = query({
     requireValidRules(rules);
     const evaluate = await makeEvaluator(ctx, businessId, rules);
     const settings = await readMessagingSettings(ctx, businessId);
-    const scannedRows = await ctx.db.query("contacts").withIndex("by_business_created", q => q.eq("businessId", businessId)).order("desc").take(PREVIEW_SCAN);
-    const live = scannedRows.filter(contact => contact.deletedAt === undefined);
+    // Only live contacts: soft-deleted rows must not use up the scan (CC-A-19).
+    const live = await ctx.db.query("contacts")
+      .withIndex("by_business_active_created", q => q.eq("businessId", businessId).eq("deletedAt", undefined))
+      .order("desc").take(PREVIEW_SCAN);
     let matched = 0;
     const channel = { whatsapp: 0, smsOnly: 0 };
     let noConsent = 0;
@@ -128,7 +130,7 @@ export const preview = query({
       else if (!marketing) noConsent++;
     }
     const total = (await readUsage(ctx, businessId, { period: false })).contactCount;
-    const exact = scannedRows.length < PREVIEW_SCAN;
+    const exact = live.length < PREVIEW_SCAN;
     const estimatedCount = exact || live.length === 0 ? matched : Math.round((matched / live.length) * Math.max(total, live.length));
     const warnings: string[] = [];
     if (noConsent > 0) warnings.push(`${noConsent} contact${noConsent === 1 ? "" : "s"} cannot receive marketing because consent is missing.`);
