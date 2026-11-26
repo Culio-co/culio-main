@@ -16,7 +16,7 @@ import { deepLinks } from "@/lib/dashboard/deep-links"
 import type { ContactPanel } from "./composer"
 import { FollowUpDialog, type InboxMember } from "./follow-up-dialog"
 
-export type WorkflowAction = "close" | "convert" | "spam" | "follow-up" | "task" | "opt-out" | "stop"
+export type WorkflowAction = "assign" | "close" | "convert" | "spam" | "follow-up" | "task" | "opt-out" | "stop"
 type WorkflowProps = { panel: ContactPanel; members: InboxMember[] }
 
 export function ThreadActions({ panel, members, onOpen }: WorkflowProps & { onOpen: (action: WorkflowAction) => void }) {
@@ -64,6 +64,7 @@ export function ThreadActions({ panel, members, onOpen }: WorkflowProps & { onOp
 }
 
 const text = {
+  assign: { title: "Assign conversation", description: "Choose who should handle this conversation.", label: "Save assignment" },
   close: { title: "Close conversation", description: "A new customer reply can reopen this conversation.", label: "Close conversation" },
   convert: { title: "Mark as converted", description: "Record the outcome of this conversation.", label: "Record conversion" },
   spam: { title: "Mark as spam", description: "This conversation will move to the Spam filter. You can reopen it from there.", label: "Mark as spam" },
@@ -83,6 +84,7 @@ export function WorkflowDialog({ panel, members, action, onClose }: WorkflowProp
   const { business, businessId } = useWorkspace()
   const args = { businessId, conversationId: panel.conversation._id }
   const run = useRunAction()
+  const assign = useMutation(api.inbox.mutations.assign)
   const close = useMutation(api.inbox.mutations.close)
   const convert = useMutation(api.inbox.mutations.markConverted)
   const spam = useMutation(api.inbox.mutations.markSpam)
@@ -115,6 +117,9 @@ export function WorkflowDialog({ panel, members, action, onClose }: WorkflowProp
     try {
       let saved
       switch (action) {
+        case "assign":
+          saved = await run(() => assign({ ...args, assigneeUserId: String(data.get("assignee") ?? "") || null }))
+          break
         case "close":
           saved = await run(() => close({ ...args, note }))
           break
@@ -158,6 +163,15 @@ export function WorkflowDialog({ panel, members, action, onClose }: WorkflowProp
         <DialogTitle>{labels.title}</DialogTitle>
         <DialogDescription>{labels.description}</DialogDescription>
         <form className="grid gap-3" onSubmit={submit}>
+          {action === "assign" && (
+            <label className="grid gap-1 text-sm">Assignee
+              <select name="assignee" className="rounded border bg-background p-2"
+                defaultValue={members.some(member => member.value === panel.conversation.assigneeUserId) ? panel.conversation.assigneeUserId ?? "" : ""}>
+                <option value="">Unassigned</option>
+                {members.map(member => <option key={member.value} value={member.value}>{member.label}</option>)}
+              </select>
+            </label>
+          )}
           {action === "convert" && (
             <>
               <label className="grid gap-1 text-sm">Outcome

@@ -80,6 +80,32 @@ async function editableThread(
   };
 }
 
+export const reserveAi = mutation({
+  args: thread,
+  handler: async (ctx, args) => {
+    const { user } = await requirePermission(ctx, args.businessId, "inbox.manage");
+    await requireThread(ctx, args.businessId, args.conversationId);
+    const feature = "inbox_smart_helper";
+    const limit = 40;
+    const now = Date.now();
+    const usage = await ctx.db.query("aiUsage")
+      .withIndex("by_account_feature", q => q.eq("userId", user._id).eq("feature", feature))
+      .unique();
+    const requests = (usage?.requests ?? []).filter(at => at > now - DAY);
+    const oldestReserved = requests.at(-limit);
+    if (oldestReserved !== undefined) {
+      fail("RATE_LIMITED", "You’ve reached the smart helper limit. Try again later.", {
+        retryAfter: Math.ceil((oldestReserved + DAY - now) / 1000),
+      });
+    }
+
+    requests.push(now);
+    if (usage) await ctx.db.patch(usage._id, { requests });
+    else await ctx.db.insert("aiUsage", { businessId: args.businessId, userId: user._id, feature, requests });
+    return { remaining: limit - requests.length };
+  },
+});
+
 export const startConversation = mutation({
   args: {
     businessId,

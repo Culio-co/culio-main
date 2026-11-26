@@ -215,7 +215,7 @@ function Thread({ conversationId, tabletOrLarger, desktopContext }: {
           })}
         </div>
       </div>
-      {panel && <div className="max-h-[55%] shrink-0 overflow-y-auto overscroll-contain md:max-h-[48%]"><Composer panel={panel} members={members} /></div>}
+      {panel && <div className="max-h-[55%] shrink-0 overflow-y-auto overscroll-contain md:max-h-[48%]"><Composer panel={panel} members={members} onWorkflow={setAction} /></div>}
     </section>
   )
   return (
@@ -254,6 +254,8 @@ function ContextDetails({ panel, members, onOpen }: { panel: ContactPanel; membe
         <div><dt className="text-muted-foreground">Consent</dt><dd><StatusBadge status={contact.consent.status} /></dd></div>
         <div><dt className="text-muted-foreground">Lead source</dt><dd className="capitalize">{contact.source.replaceAll("_", " ")}</dd></div>
         {contact.preferredService && <div><dt className="text-muted-foreground">Preferred service</dt><dd>{contact.preferredService}</dd></div>}
+        {contact.leadDate && <div><dt className="text-muted-foreground">Requested date</dt><dd>{contact.leadDate}</dd></div>}
+        {contact.leadBudget && <div><dt className="text-muted-foreground">Budget</dt><dd>{contact.leadBudget}</dd></div>}
         {contact.lastInteractionAt && <div><dt className="text-muted-foreground">Last interaction</dt><dd><RelativeTime at={contact.lastInteractionAt} /></dd></div>}
         {contact.lastVisitAt && <div><dt className="text-muted-foreground">Last visit</dt><dd><RelativeTime at={contact.lastVisitAt} /></dd></div>}
         {campaign && <div><dt className="text-muted-foreground">Last campaign</dt><dd>{campaign.name}</dd></div>}

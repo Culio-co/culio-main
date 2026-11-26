@@ -163,6 +163,8 @@ export function ProfileDetails({ profile, options, settings }: OverviewProps) {
                 {branch ?? (contact.branchId ? "Archived branch" : undefined)}
               </Field>
               <Field label="Preferred service">{contact.preferredService}</Field>
+              {contact.leadDate && <Field label="Requested date">{contact.leadDate}</Field>}
+              {contact.leadBudget && <Field label="Budget">{contact.leadBudget}</Field>}
               <Field label="Birthday">{contact.birthday}</Field>
               <Field label="Last visit">
                 {contact.lastVisitAt !== undefined
@@ -227,7 +229,7 @@ function DetailsForm({
     const read = (key: string) => String(form.get(key) ?? "").trim()
     const fields: Update["fields"] = {}
     const clear: NonNullable<Update["clear"]> = []
-    for (const key of ["firstName", "lastName", "email", "preferredService", "birthday"] as const) {
+    for (const key of ["firstName", "lastName", "email", "preferredService", "birthday", "leadDate", "leadBudget"] as const) {
       const value = read(key)
       if (value === (initial[key] ?? "")) continue
       if (value) fields[key] = value
@@ -340,6 +342,12 @@ function DetailsForm({
         <label className="grid gap-1 text-sm">
           Preferred service
           <Input name="preferredService" defaultValue={initial.preferredService} />
+        </label>
+        <label className="grid gap-1 text-sm">Requested date
+          <Input name="leadDate" type="date" defaultValue={initial.leadDate} />
+        </label>
+        <label className="grid gap-1 text-sm">Budget
+          <Input name="leadBudget" maxLength={100} defaultValue={initial.leadBudget} />
         </label>
         <label className="grid gap-1 text-sm">
           Birthday
