@@ -2,7 +2,27 @@
 
 ## Status
 
-Current: B4.4 dashboard loading states, accessibility, and list performance on `agent-b/b4-4-dashboard-quality`. B4.3 merged in PR #33. Next: B4.5 end-to-end checks and cross-review.
+Current is B4.5 release verification on `agent-b/b4-5-release-verification`. B4.4 merged in PR #34. B4.5 is the final planned Agent B task.
+
+## B4.5 for review
+
+- The [release verification guide](release-verification.md) maps the automated suites and browser walkthrough to G0–G4.
+- The new G2 test follows an approved template and dynamic segment through a demo Winback campaign, a redeemed Agent invitation, Inbox assignment, conversion attribution, Home totals, and STOP suppression in the next estimate.
+- The new G3 test creates and scans a QR link, verifies contact attribution, branches and assigns the thread, and sends a next-day follow-up with an approved WhatsApp template. It also verifies the Starter limit, website form submission, and Lead sources reporting.
+- Local Chrome verified all 12 navigation links, a 200-row CSV review at 375 px, QR creation and public scan with an assigned and tagged Inbox lead, the plan badges, and the priority pages at 1280, 768, and 375 px. The Inbox and campaign builder passed keyboard-only checks at 375 px. Checkout confirmation and the Starter activation limit were verified through automated tests.
+
+### Agent A cross-review
+
+| Spec | Evidence and remaining work |
+| --- | --- |
+| §7.4 Segments | Rule/operator coverage, dynamic recount, archived picker exclusion, and a campaign using the live audience have automated coverage. **Open.** Preview takes 1,000 recent rows before filtering soft deletions. A workspace with one older active contact behind 1,000 newer soft deletions returns zero in preview and one in recount. The active-contact creation index already used by Contacts is available for preview. |
+| §7.5 Campaigns | Automated coverage includes deduplication under concurrent dispatch, exclusions, cancellation, the Winback funnel, replies, conversions, and the 5,000-recipient demo run. Agent A's documented difference between estimated and final reserved SMS credits still applies when personalized text expands. |
+| §7.6 Automations | The custom QR flow verifies branch selection, assignment through B's Inbox, and follow-up through an approved template. The current automation suite covers published snapshots, stale timers, and opt-outs. **Open.** The built-in Lead capture flow waits 24 hours, then attempts a free-text WhatsApp nudge. The run logs `Not sent: window_closed`. The built-in flow needs an approved template for the next-day nudge or a timeout within the reply window. |
+| §7.7 Templates | Catalog, cloning, demo submission, rejection, approved-template selection, and variable rendering have automated coverage. Home reads submitted and rejected templates for Needs attention. Live Meta submission remains part of D4. |
+| §7.9 Channels and capture | QR source/tag attribution, link lookup, disconnect and send blocking are covered. The WhatsApp fixtures cover signatures, inbound messages, delivery receipts, and template updates. SMS provider fixtures, the opt-out link, and live WhatsApp onboarding remain open. |
+| §7.10 Integrations and API | Website form submission reaches Inbox in the G3 journey. The integration suite covers replay and size limits, signed outbound webhooks, and immediate key revocation. |
+
+Agent A hardening merged in PR #18. Inbox assignment and conversion hooks are available, as exercised by both new journeys. G4 remains open for Agent A's review items, D2 (SMS provider and opt-out), D4 (Meta setup and live provider checks), and D5 (credit pack pricing).
 
 ## B4.4 for review
 
