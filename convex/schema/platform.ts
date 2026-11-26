@@ -51,5 +51,6 @@ export const platformTables = {
     createdBy: v.optional(userId), createdAt: v.number(),
   }).index("by_business", ["businessId", "createdAt"]).index("by_business_payment", ["businessId", "paymentRef"]),
   aiUsage: defineTable({ businessId: v.id("businesses"), userId, feature: v.string(), requests: v.array(v.number()) })
-    .index("by_user_feature", ["businessId", "userId", "feature"]),
+    .index("by_user_feature", ["businessId", "userId", "feature"])
+    .index("by_account_feature", ["userId", "feature"]),
 };

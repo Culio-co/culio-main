@@ -34,10 +34,12 @@ const fields = v.object({
   birthday: v.optional(v.string()),
   lastVisitAt: v.optional(v.number()),
   preferredService: v.optional(v.string()),
+  leadDate: v.optional(v.string()),
+  leadBudget: v.optional(v.string()),
   customFields: v.optional(v.record(v.string(), fieldValue)),
 });
 const ids = { businessId, contactId };
-const clearable = lit("firstName", "lastName", "email", "branchId", "preferredService", "birthday", "lastVisitAt", "leadTemperature");
+const clearable = lit("firstName", "lastName", "email", "branchId", "preferredService", "birthday", "lastVisitAt", "leadTemperature", "leadDate", "leadBudget");
 const channel = lit("all", "whatsapp", "sms");
 async function editor(
   ctx: MutationCtx,
@@ -79,6 +81,10 @@ async function validate(
     fail("VALIDATION", "Enter a valid birthday in MM-DD format.");
   if (data.lastVisitAt !== undefined && !Number.isFinite(data.lastVisitAt))
     fail("VALIDATION", "Enter a valid last visit date.");
+  if (data.leadDate !== undefined && !isDayKey(data.leadDate))
+    fail("VALIDATION", "Enter a valid requested date.");
+  if (data.leadBudget !== undefined && (!data.leadBudget.trim() || data.leadBudget.length > 100))
+    fail("VALIDATION", "Enter a budget up to 100 characters.");
   if (data.customFields) {
     await requireFeature(ctx, business, "custom_fields");
     const definitions = await ctx.db

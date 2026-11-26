@@ -11,6 +11,8 @@ import { smsSegments } from "../../../../convex/lib/sms"
 import { useInboxTime } from "./conversation-list"
 import { FollowUpDialog, type FollowUpFields, type InboxMember } from "./follow-up-dialog"
 import { SavedRepliesDialog } from "./saved-replies"
+import { InboxSmartHelper } from "./smart-helper"
+import type { WorkflowAction } from "./workflow"
 import { useRunAction, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -20,7 +22,11 @@ import Link from "next/link"
 export type ContactPanel = FunctionReturnType<typeof api.inbox.queries.contactPanel>
 export type Channel = "whatsapp" | "sms"
 
-export function Composer({ panel, members }: { panel: ContactPanel; members: InboxMember[] }) {
+export function Composer({ panel, members, onWorkflow }: {
+  panel: ContactPanel
+  members: InboxMember[]
+  onWorkflow: (action: WorkflowAction) => void
+}) {
   const { business, businessId, member, entitlements } = useWorkspace()
   const now = useInboxTime()
   const { contact, conversation, channels } = panel
@@ -38,6 +44,11 @@ export function Composer({ panel, members }: { panel: ContactPanel; members: Inb
   const [busy, setBusy] = useState(false)
   const [savedRepliesOpen, setSavedRepliesOpen] = useState(false)
   const [followUpOpen, setFollowUpOpen] = useState(false)
+  const [smartOpen, setSmartOpen] = useState(false)
+  const smartButton = useRef<HTMLButtonElement>(null)
+  const smartFinalFocus = useRef<HTMLElement | null>(null)
+  const replyInput = useRef<HTMLTextAreaElement>(null)
+  const templateSelect = useRef<HTMLSelectElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const request = useRef<{ id: string; attachmentId?: Id<"inboxAttachments"> } | undefined>(undefined)
   const send = useMutation(api.inbox.mutations.sendMessage).withOptimisticUpdate((localQueryStore, args) => {
@@ -85,6 +96,23 @@ export function Composer({ panel, members }: { panel: ContactPanel; members: Inb
     && (!!template || !closedWindow && (!!text || !!file))
   const args = { businessId, conversationId: conversation._id }
   const canInsertReply = !note && !!channel && !stopped && !noConsent && conversation.status !== "spam" && !template && !closedWindow
+
+  function insertReply(value: string) {
+    const next = replyBody ? replyBody + "\n" + value : value
+    if (next.length > 4096) {
+      toast.error("Keep the reply within 4,096 characters.")
+      return false
+    }
+    setReplyBody(next)
+    request.current = undefined
+    return true
+  }
+
+  function openWorkflow(action: WorkflowAction) {
+    smartFinalFocus.current = null
+    setSmartOpen(false)
+    onWorkflow(action)
+  }
 
   function clearOptions() {
     request.current = undefined
@@ -146,6 +174,11 @@ export function Composer({ panel, members }: { panel: ContactPanel; members: Inb
           {!note && entitlements.features.saved_replies && (
             <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setSavedRepliesOpen(true)}>Saved replies</Button>
           )}
+          <Button ref={smartButton} type="button" variant="outline" size="sm" aria-haspopup="dialog" aria-expanded={smartOpen}
+            disabled={busy || business.deletionRequestedAt !== undefined} onClick={() => {
+              smartFinalFocus.current = smartButton.current
+              setSmartOpen(true)
+            }}>Smart helper</Button>
         </div>
         {!note && (stopped || noConsent || !channel || conversation.status === "spam") ? (
           <p className="text-sm text-muted-foreground">
@@ -158,7 +191,7 @@ export function Composer({ panel, members }: { panel: ContactPanel; members: Inb
           <>
             {!note && closedWindow && <p className="text-sm text-muted-foreground">The 24-hour reply window has closed. Send an approved template to restart the conversation.</p>}
             {!note && type === "whatsapp" && (
-              <select aria-label="Approved WhatsApp template" className="h-8 w-full rounded-md border bg-background px-2 text-sm" disabled={busy}
+              <select ref={templateSelect} aria-label="Approved WhatsApp template" className="h-8 w-full rounded-md border bg-background px-2 text-sm" disabled={busy}
                 value={templateId ?? ""} onChange={event => { clearOptions(); setTemplateId((event.target.value || undefined) as Id<"templates"> | undefined) }}>
                 <option value="">{closedWindow ? "Choose an approved template" : "Write a reply or choose a template"}</option>
                 {templates?.map(item => <option key={item._id} value={item._id}>{item.name}</option>)}
@@ -179,7 +212,7 @@ export function Composer({ panel, members }: { panel: ContactPanel; members: Inb
               </div>
             )}
             {(note || (!template && !closedWindow)) && (
-              <Textarea aria-label={note ? "Private note" : "Reply"} placeholder={note ? "Write a private note…" : "Write a reply…"} maxLength={4096} value={body}
+              <Textarea ref={replyInput} aria-label={note ? "Private note" : "Reply"} placeholder={note ? "Write a private note…" : "Write a reply…"} maxLength={4096} value={body}
                 disabled={busy} onChange={event => {
                   if (note) setNoteBody(event.target.value)
                   else {
@@ -235,15 +268,23 @@ export function Composer({ panel, members }: { panel: ContactPanel; members: Inb
         )}
       </form>
       {savedRepliesOpen && entitlements.features.saved_replies && <SavedRepliesDialog onClose={() => setSavedRepliesOpen(false)} onInsert={canInsertReply ? value => {
-        const next = replyBody ? `${replyBody}\n${value}` : value
-        if (next.length > 4096) {
-          toast.error("Keep the reply within 4,096 characters.")
-          return
-        }
-        setReplyBody(next)
-        request.current = undefined
-        setSavedRepliesOpen(false)
+        if (insertReply(value)) setSavedRepliesOpen(false)
       } : undefined} />}
+      <InboxSmartHelper open={smartOpen} onOpenChange={setSmartOpen} finalFocus={smartFinalFocus} panel={panel}
+        onInsertReply={canInsertReply && !busy ? value => {
+          if (!insertReply(value)) return
+          smartFinalFocus.current = replyInput.current
+          setSmartOpen(false)
+        } : undefined}
+        actions={{
+          assign: members.length ? () => openWorkflow("assign") : undefined,
+          follow_up: members.length ? () => openWorkflow("follow-up") : undefined,
+          convert: conversation.status !== "converted" && conversation.status !== "spam" ? () => openWorkflow("convert") : undefined,
+          template: type === "whatsapp" && !note && !stopped && !noConsent && conversation.status !== "spam" && templates?.length ? () => {
+            smartFinalFocus.current = templateSelect.current
+            setSmartOpen(false)
+          } : undefined,
+        }} />
       {followUpOpen && <FollowUpDialog members={members} assignee={conversation.assigneeUserId}
         mode="send" onClose={() => setFollowUpOpen(false)} onSave={submit} />}
     </>

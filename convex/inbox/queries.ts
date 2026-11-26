@@ -407,6 +407,45 @@ export const messages = query({
   },
 });
 
+export const aiContext = query({
+  args: { businessId, conversationId },
+  handler: async (ctx, args) => {
+    const { business } = await requirePermission(ctx, args.businessId, "inbox.manage");
+    const { conversation, contact } = await requireThread(ctx, args.businessId, args.conversationId);
+    const recent = await ctx.db.query("messages")
+      .withIndex("by_conversation", q => q.eq("conversationId", conversation._id))
+      .order("desc")
+      .take(30);
+
+    const messages = recent.reverse().flatMap(message => {
+      if (message.businessId !== args.businessId || message.contactId !== contact._id ||
+        message.kind === "note" || message.kind === "system" || message.direction === "internal") return [];
+      if (message.direction === "outbound" && !["sent", "delivered", "read"].includes(message.status)) return [];
+      const text = message.body.trim().slice(0, 1000);
+      return text ? [{ direction: message.direction, text }] : [];
+    });
+
+    return {
+      businessName: business.name,
+      timezone: business.timezone,
+      conversation: {
+        channel: conversation.lastChannel,
+        status: conversation.status,
+        assigned: conversation.assigneeUserId !== null,
+        followUpScheduled: conversation.followUpAt !== undefined,
+      },
+      contact: {
+        firstName: contact.firstName?.slice(0, 80),
+        lastName: contact.lastName?.slice(0, 80),
+        preferredService: contact.preferredService?.slice(0, 160),
+        leadDate: contact.leadDate,
+        leadBudget: contact.leadBudget,
+      },
+      messages,
+    };
+  },
+});
+
 const channelSummary = v.object({
   id: v.id("channels"),
   type: channelType,

@@ -2,7 +2,13 @@
 
 ## Status
 
-Current: B4.2 global search and keyboard shortcuts on `agent-b/b4-2-global-search`. B4.1 merged in PR #31. Next: B4.3 Inbox smart helper.
+Current: B4.3 Inbox smart helper on `agent-b/b4-3-inbox-smart-helper`. B4.2 merged in PR #32. Next: B4.4 empty states, accessibility, and list performance.
+
+## B4.3 for review
+
+- The Inbox smart helper offers a reply draft, a summary, lead detail extraction, and an action recommendation. Inserted replies join the current draft. Contact edits and workflow actions require user confirmation through the existing mutations and dialogs.
+- `POST /api/dashboard/ai/inbox` reuses the existing server-only OpenRouter key and model. Convex checks Inbox access and reserves up to 40 requests per account in a rolling 24-hour period across workspaces. The context is loaded on the server and excludes private notes, system entries, unsent messages, and attachment links.
+- Extracted requested dates and budgets are optional editable contact fields. Requested dates use YYYY-MM-DD and budgets preserve the customer’s stated currency or range. Live provider calls need the existing OpenRouter key and the new Convex functions.
 
 ## B4.2 for review
 
@@ -123,6 +129,8 @@ None.
 - REQ-A-4 accepted. `notify` supports `enquiry.new` and normalizes `template.rejected` to the template rejection preference. Agent A can narrow `TeamNotification.type` to the emitted literals and connect its notification hook.
 
 ## Contract changes
+
+- CC-B-6 (applied, additive). Added `contacts.leadDate` and `contacts.leadBudget`. They are editable on the profile and cleared on contact deletion. `aiUsage.by_account_feature` supports per-account quotas for the Inbox helper.
 
 - CC-B-5 (applied, additive). The Automation schema adds a workspace-filtered name search index for B4.2. Existing documents and Automation APIs retain their shape.
 
