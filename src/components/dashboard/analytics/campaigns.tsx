@@ -1,5 +1,7 @@
 "use client"
 
+import { ListSkeleton } from "@/components/dashboard/kit/states"
+
 import Link from "next/link"
 import { useConvex } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
@@ -128,13 +130,13 @@ export function CampaignPerformance() {
     <PageHeader title="Campaign performance" />
     {scope.channel && <p className="text-sm text-muted-foreground">Older activity can appear in the all-channels report if a campaign channel breakdown was unavailable at the time.</p>}
     {trend ? <Trend title="Campaign performance over time" current={trend.current} previous={trend.previous} />
-      : <p role="status">Loading campaign trends…</p>}
+      : <ListSkeleton label="Loading campaign trends…" />}
     <section className={card}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">Campaigns</h2>
         {entitlements.features.advanced_analytics && <Button variant="outline" loading={exporting} onClick={exportCsv}>Export CSV</Button>}
       </div>
-      {report.status === "LoadingFirstPage" ? <p role="status" className="text-sm">Loading campaigns…</p>
+      {report.status === "LoadingFirstPage" ? <ListSkeleton label="Loading campaigns…" />
         : !sorted.length ? <p className="text-sm text-muted-foreground">{more ? "No matching campaigns on this page." : "No matching campaign activity in this range."}</p>
         : <div className="min-w-0 overflow-x-auto">
           <div className="mb-3 flex flex-wrap items-center gap-2 text-sm md:hidden">

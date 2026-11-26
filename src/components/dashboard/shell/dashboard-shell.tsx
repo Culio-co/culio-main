@@ -10,13 +10,15 @@ import { IconPlus, IconDots, IconHelp, IconLock, IconMenu2 } from "@tabler/icons
 import { cn } from "@/lib/utils"
 import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
+import { can as roleCan, ROLE_LABELS, ROLES } from "../../../../convex/core/permissions"
 import { navigation, createActions, isActive } from "@/lib/dashboard/nav"
 import { authClient } from "@/lib/auth-client"
-import { WorkspaceProvider, useWorkspace, useUpgradeGate, useRunAction, useWorkspacePaginatedQuery, useWorkspaceQuery } from "../kit/workspace"
-import { SystemBanner } from "../kit/presentation"
+import { deepLinks } from "@/lib/dashboard/deep-links"
+import { WorkspaceProvider, useWorkspace, useUpgradeGate, useRunAction, useWorkspaceQueryOutcome } from "../kit/workspace"
+import { EmptyState, PageBody, SystemBanner } from "../kit/presentation"
 import { BillingNotices } from "../billing/notices"
 import { Sidebar, SidebarProvider, SidebarContent } from "@/components/ui/sidebar"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
@@ -84,7 +86,8 @@ function Shell({
   const [profile, setProfile] = useState(false)
   const [wide, setWide] = useState(false)
   const connection = useConvexConnectionState()
-  const inbox = useWorkspaceQuery(api.inbox.queries.counts, can("inbox.manage") ? { now: workspace.now } : "skip")
+  const inboxResult = useWorkspaceQueryOutcome(api.inbox.queries.counts, can("inbox.manage") ? { now: workspace.now } : "skip")
+  const inbox = inboxResult instanceof Error ? undefined : inboxResult
   const inboxTotal = (inbox?.unassigned ?? 0) + (inbox?.mineUnread ?? 0)
   const badgeValue = (count: number) => count > 99 ? "99+" : count
   const inboxLabel = inbox && inboxTotal > 0
@@ -97,7 +100,9 @@ function Shell({
   ) : null
   const items = navigation.filter((item) => !item.permission || can(item.permission))
   const section = navigation.find((item) => isActive(path, item.href))
-  const allowed = !section?.permission || can(section.permission)
+  const permission = section?.permission
+  const allowed = !permission || can(permission)
+  const rolesWithAccess = permission ? ROLES.filter(role => roleCan(role, permission)).map(role => ROLE_LABELS[role]) : []
   const inboxPage = allowed && isActive(path, "/dashboard/inbox")
   const actions = createActions.filter((action) => !action.permission || can(action.permission))
   const navLink = (item: (typeof items)[number], compact = false) => (
@@ -119,14 +124,24 @@ function Shell({
   )
   const main = items.filter((i) => ["Home", "Inbox", "Contacts", "Campaigns"].includes(i.label))
   const banners: ReactNode[] = []
-  const pendingTemplates = useWorkspacePaginatedQuery(api.templates.queries.list,
-    isActive(path, "/dashboard/campaigns") && can("templates.manage") ? { status: "submitted" } : "skip", 1)
-  if (channels.some((c) => c.status === "disconnected"))
+  const pendingTemplates = useWorkspaceQueryOutcome(api.templates.queries.list,
+    isActive(path, "/dashboard/campaigns") && can("templates.manage")
+      ? { status: "submitted", paginationOpts: { cursor: null, numItems: 1 } } : "skip")
+  const disconnected = channels.find(channel => channel.type === "whatsapp" && channel.status === "disconnected")
+    ?? channels.find(channel => channel.status === "disconnected")
+  if (disconnected) {
     banners.push(
       <SystemBanner key="channel" severity="critical">
-        A channel is disconnected. {can("channels.manage") && <Link href="/dashboard/channels">View setup</Link>}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span>{disconnected.type === "whatsapp" ? "WhatsApp" : "SMS"} is disconnected. Campaigns and inbox replies may be paused.</span>
+          {can("channels.manage") && <>
+            <Link className="font-medium underline" href={disconnected.type === "whatsapp" ? deepLinks.whatsapp : deepLinks.sms}>Reconnect</Link>
+            <Link className="underline" href="/dashboard/channels">View setup</Link>
+          </>}
+        </div>
       </SystemBanner>,
     )
+  }
   if (entitlements.plan === "trial" && (entitlements.trialEndsAt ?? Infinity) - workspace.now <= 3 * 86400000)
     banners.push(
       <SystemBanner key="trial" severity="warning">
@@ -146,7 +161,7 @@ function Shell({
     )
   return (
     <div data-dashboard-shell className="min-h-dvh select-text bg-background text-foreground">
-      <a className="sr-only focus:not-sr-only" href="#workspace-main">
+      <a className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-background focus:p-3 focus:underline" href="#workspace-main">
         Skip to content
       </a>
       <SidebarProvider
@@ -281,13 +296,17 @@ function Shell({
           </SystemBanner>}
           <BillingNotices ready={billingNoticesAvailable === true} />
           {banners.slice(0, 2)}
-          {pendingTemplates.results.length > 0 && <SystemBanner>
+          {pendingTemplates && !(pendingTemplates instanceof Error) && pendingTemplates.page.length > 0 && <SystemBanner>
             Your WhatsApp template is pending approval.{" "}
             <Link href="/dashboard/templates" className="underline underline-offset-4">View templates</Link>
           </SystemBanner>}
           <Toaster />
           <main id="workspace-main" tabIndex={-1} className={inboxPage ? "flex min-h-80 flex-1 flex-col" : undefined}>
-            {allowed ? children : <p className="p-6">Your role does not have access to {section?.label}.</p>}
+            {allowed ? children : <PageBody>
+              <EmptyState title={`You don’t have access to ${section?.label ?? "this page"}`}
+                body={`Roles with access include ${rolesWithAccess.join(", ")}. Ask the workspace owner or an admin for access.`}
+                actions={<Link href="/dashboard" className={buttonVariants({ variant: "outline" })}>Dashboard home</Link>} />
+            </PageBody>}
           </main>
         </div>
       </SidebarProvider>
@@ -302,7 +321,7 @@ function Shell({
               href={i.href}
               aria-current={isActive(path, i.href) ? "page" : undefined}
               aria-label={i.href === "/dashboard/inbox" ? inboxLabel : undefined}
-              className="flex min-h-(--dashboard-nav-height) min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 py-2 text-xs aria-[current=page]:font-semibold aria-[current=page]:text-primary"
+              className="flex min-h-(--dashboard-nav-height) min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 py-2 text-xs aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-accent-foreground"
             >
               <span className="relative">
                 <i.icon size={19} aria-hidden />

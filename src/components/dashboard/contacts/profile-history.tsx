@@ -4,6 +4,7 @@ import Link from "next/link"
 import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
 import {
+  ListSkeleton,
   RelativeTime,
   StatusBadge,
   useWorkspace,
@@ -38,11 +39,12 @@ export function Conversation({ profile }: { profile: Profile }) {
       }
     >
       {!profile.conversationId ? (
-        <p className="text-sm text-muted-foreground">No conversation yet.</p>
+        <div className="space-y-2">
+          <p className="text-sm text-muted-foreground">No conversation yet.</p>
+          {can("inbox.manage") && <Link className={buttonVariants({ variant: "outline" })} href={deepLinks.message(profile.contact._id)}>Start a conversation</Link>}
+        </div>
       ) : status === "LoadingFirstPage" ? (
-        <p role="status" className="text-sm text-muted-foreground">
-          Loading messages…
-        </p>
+        <ListSkeleton label="Loading messages…" />
       ) : results.length ? (
         <div className="grid gap-4">
           {(status === "CanLoadMore" || status === "LoadingMore") && (
@@ -57,7 +59,7 @@ export function Conversation({ profile }: { profile: Profile }) {
           )}
           <ol className="grid gap-3">
             {[...results].reverse().map((message) => (
-              <li key={message._id}>
+              <li key={message._id} data-defer-row={results.length > 25 ? true : undefined}>
                 <MessageBubble message={message} timeZone={business.timezone} />
               </li>
             ))}
@@ -148,7 +150,7 @@ export function Activity({ contactId }: { contactId: Id<"contacts"> }) {
       {results.length ? (
         <ul className="divide-y text-sm">
           {results.map((event) => (
-            <li key={event._id} className="flex flex-wrap justify-between gap-2 py-3">
+            <li key={event._id} data-defer-row={results.length > 25 ? true : undefined} className="flex flex-wrap justify-between gap-2 py-3">
               <span>{event.summary}</span>
               <span className="text-muted-foreground">
                 <RelativeTime at={event.at} />
@@ -157,9 +159,8 @@ export function Activity({ contactId }: { contactId: Id<"contacts"> }) {
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-muted-foreground">
-          {status === "LoadingFirstPage" ? "Loading activity…" : "No activity yet."}
-        </p>
+        status === "LoadingFirstPage" ? <ListSkeleton label="Loading activity…" />
+          : <p role="status" className="text-sm text-muted-foreground">No activity yet.</p>
       )}
       {(status === "CanLoadMore" || status === "LoadingMore") && (
         <Button

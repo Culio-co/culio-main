@@ -1,5 +1,7 @@
 "use client"
 
+import { ListSkeleton } from "@/components/dashboard/kit/states"
+
 import { useState, type ReactNode } from "react"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -104,7 +106,7 @@ function ImportRoute() {
         )}
       </>
     )
-  else if (job === undefined) content = <p role="status">Loading import…</p>
+  else if (job === undefined) content = <ListSkeleton label="Loading import…" />
   else if (!job)
     content = (
       <EmptyState

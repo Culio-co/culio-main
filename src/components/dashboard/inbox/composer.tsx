@@ -1,7 +1,7 @@
 "use client"
 
 import { useRef, useState } from "react"
-import { insertAtTop, useAction, useMutation } from "convex/react"
+import { insertAtTop, useAction, useConvexConnectionState, useMutation } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
 import { toast } from "sonner"
 import { api } from "../../../../convex/_generated/api"
@@ -89,6 +89,8 @@ export function Composer({ panel, members, onWorkflow }: {
   const noConsent = contact.consent.status !== "granted" && contact.consent.status !== "service_only"
     && (contact.lastInboundAt === undefined || now - contact.lastInboundAt > 7 * 86400000)
   const text = body.trim()
+  const connection = useConvexConnectionState()
+  const reconnecting = connection.hasEverConnected && !connection.isWebSocketConnected
   const segments = smsSegments(text).segments
   const cost = channel?.demo ? 0 : smsCredits(segments, contact.phoneCountry, business.country)
   const canSend = note ? !!text : !!channel && !stopped && !noConsent && conversation.status !== "spam"
@@ -123,7 +125,7 @@ export function Composer({ panel, members, onWorkflow }: {
   }
 
   async function submit(followUp?: FollowUpFields): Promise<boolean> {
-    if (!canSend || busy) return false
+    if (!canSend || busy || reconnecting) return false
     setBusy(true)
     try {
       if (note) {
@@ -259,9 +261,9 @@ export function Composer({ panel, members, onWorkflow }: {
                 </div>
               )}
               <div className="ml-auto flex flex-wrap justify-end gap-2">
-                {!note && <Button size="sm" type="button" variant="outline" disabled={busy || !canSend || !members.length}
+                {!note && <Button size="sm" type="button" variant="outline" disabled={busy || reconnecting || !canSend || !members.length}
                   onClick={() => setFollowUpOpen(true)}>Send and schedule follow-up</Button>}
-                <Button size="sm" disabled={busy || !canSend} type="submit">{busy ? "Saving…" : note ? "Save note" : "Send"}</Button>
+                <Button size="sm" disabled={busy || reconnecting || !canSend} type="submit">{busy ? "Saving…" : note ? "Save note" : "Send"}</Button>
               </div>
             </div>
           </>

@@ -26,7 +26,7 @@ export function NotificationFeed({ items, onNavigate }: { items: Alert[]; onNavi
       <h2 className="px-3 pb-1 pt-4 text-xs font-medium text-muted-foreground">{day}</h2>
       <ul className="divide-y rounded-md border">
         {rows.map(item => (
-          <li key={item._id}>
+          <li key={item._id} data-defer-row={items.length > 25 ? true : undefined}>
             <Link
               href={item.href}
               className={`block px-3 py-2.5 hover:bg-muted ${item.unread ? "bg-muted/50" : ""}`}

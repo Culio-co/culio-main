@@ -1,5 +1,7 @@
 "use client"
 
+import { ListSkeleton } from "@/components/dashboard/kit/states"
+
 import { useState } from "react"
 import { useMutation } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
@@ -18,7 +20,7 @@ export function BranchSettings() {
   const data = useWorkspaceQuery(api.workspace.branchSettings.list, {})
   return <div className="space-y-4">
     <PageHeader title="Branches" />
-    {data ? <BranchEditor key={businessId} data={data} /> : <p role="status">Loading branches…</p>}
+    {data ? <BranchEditor key={businessId} data={data} /> : <ListSkeleton label="Loading branches…" />}
   </div>
 }
 

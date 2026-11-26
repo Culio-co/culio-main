@@ -1,5 +1,7 @@
 "use client"
 
+import { ListSkeleton } from "@/components/dashboard/kit/states"
+
 import type { FunctionReturnType } from "convex/server"
 import { api } from "../../../../convex/_generated/api"
 import { PageHeader, useWorkspaceQuery } from "@/components/dashboard/kit"
@@ -68,6 +70,6 @@ export function AnalyticsOverview() {
       </section>
       <Trend title="Activity over time" current={data.current.trend} previous={data.previous?.trend ?? null} />
       <Insights current={data.current} previous={data.previous} />
-    </> : <p role="status">Loading analytics…</p>}
+    </> : <ListSkeleton label="Loading analytics…" />}
   </div>
 }

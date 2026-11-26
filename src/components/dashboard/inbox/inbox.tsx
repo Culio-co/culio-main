@@ -8,7 +8,7 @@ import { useMutation } from "convex/react"
 import { useVirtualizer } from "@tanstack/react-virtual"
 import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
-import { RelativeTime, StatusBadge, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { DashboardQueryBoundary, ListSkeleton, RelativeTime, StatusBadge, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { ChannelGlyph } from "@/components/dashboard/messaging/channel-icon"
 import { MessageBubble } from "@/components/dashboard/messaging/message-bubble"
 import { Button } from "@/components/ui/button"
@@ -19,6 +19,7 @@ import { deepLinks } from "@/lib/dashboard/deep-links"
 import { Composer, type ContactPanel } from "./composer"
 import { ConversationList, inboxUrl } from "./conversation-list"
 import { SimulateMessage } from "./simulate-message"
+import { FailedDeliveries } from "./failed-deliveries"
 import { ContextTools, OpenTasks, ThreadActions, WorkflowDialog, type WorkflowAction } from "./workflow"
 import type { InboxMember } from "./follow-up-dialog"
 
@@ -38,8 +39,12 @@ function WorkspaceInbox({ conversationId }: { conversationId?: Id<"conversations
   const showContextPane = useMediaQuery(desktop)
   const list = <ConversationList selected={conversationId} />
   const mainMinSize = showContextPane && conversationId ? "512px" : showListPane ? "280px" : "0%"
-  const main = conversationId ? <Thread key={conversationId} conversationId={conversationId}
-    tabletOrLarger={showListPane} desktopContext={showContextPane} /> : (
+  const main = conversationId ? (
+    <DashboardQueryBoundary key={conversationId} title="Conversation couldn’t load" unavailable="Conversation unavailable"
+      back={{ href: inboxUrl("/dashboard/inbox", new URLSearchParams(params)), label: "Back to Inbox" }} className="m-3">
+      <Thread conversationId={conversationId} tabletOrLarger={showListPane} desktopContext={showContextPane} />
+    </DashboardQueryBoundary>
+  ) : (
     <section className="grid h-full flex-1 place-content-center p-6 text-center">
       {contactId ? <StartConversation key={contactId} contactId={contactId} /> : <p className="text-sm text-muted-foreground">Choose a conversation to see its messages.</p>}
     </section>
@@ -104,6 +109,7 @@ function Thread({ conversationId, tabletOrLarger, desktopContext }: {
   const [retrying, setRetrying] = useState<Id<"messages">>()
   const scroller = useRef<HTMLDivElement>(null)
   const messages = results.slice().reverse()
+  const failures = results.filter(message => message.status === "failed")
   const canPage = status === "CanLoadMore" || status === "LoadingMore"
   const virtual = useVirtualizer({
     count: messages.length,
@@ -179,14 +185,15 @@ function Thread({ conversationId, tabletOrLarger, desktopContext }: {
         </div>
         {panel && <ThreadActions panel={panel} members={members} onOpen={setAction} />}
       </header>
+      {panel && failures.length > 0 && <FailedDeliveries failures={failures} contactId={panel.contact._id} />}
       {canPage && (
         <div className="flex justify-center border-b px-3 py-1">
           <Button variant="ghost" size="xs" disabled={status === "LoadingMore"} onClick={() => loadMore(40)}>Load older messages</Button>
         </div>
       )}
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-muted/25 px-3 [overflow-anchor:none] [overflow-wrap:anywhere] md:px-4" aria-label="Messages">
-        {status === "LoadingFirstPage" && <p className="py-4 text-sm" role="status">Loading messages…</p>}
-        {status === "Exhausted" && !results.length && <p className="py-4 text-sm text-muted-foreground">No messages yet.</p>}
+        {status === "LoadingFirstPage" && <ListSkeleton label="Loading messages…" className="py-3" />}
+        {status === "Exhausted" && !results.length && <p role="status" className="py-4 text-sm text-muted-foreground">No messages yet. Use the composer to start the conversation.</p>}
         <div className="relative" style={{ height: virtual.getTotalSize() }}>
           {rows.map(row => {
             const index = row.index

@@ -92,26 +92,18 @@ function WorkspaceContacts() {
   }
   const showAdd = () => setParam("new", "1")
   const resetSelection = () => setTableVersion((current) => current + 1)
+  function clearFilters() {
+    setSearch("")
+    setApplied({})
+    setFormVersion(current => current + 1)
+    resetSelection()
+  }
   const exportReady = download?.status === "ready" && download.url && (download.expiresAt ?? 0) > now
   const empty = hasFilters ? (
     <EmptyState
       title={more ? "No matches on this page" : "No matching contacts"}
       body={more ? "Load the next page to keep looking." : "Try another search or clear your filters."}
-      actions={
-        !more && (
-          <Button
-            variant="outline"
-            onClick={() => {
-              setSearch("")
-              setApplied({})
-              setFormVersion((current) => current + 1)
-              resetSelection()
-            }}
-          >
-            Clear search and filters
-          </Button>
-        )
-      }
+      actions={<Button variant="outline" onClick={clearFilters}>Clear search and filters</Button>}
     />
   ) : (
     <EmptyState
@@ -230,6 +222,7 @@ function WorkspaceContacts() {
 
       <DataTable<Doc<"contacts">>
         key={`${tableVersion}:${JSON.stringify(filters)}`}
+        label="Contacts"
         mobileCards
         columnStorageKey={`culio.contacts.columns.${businessId}`}
         rows={results}

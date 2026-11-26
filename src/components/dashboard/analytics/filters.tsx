@@ -46,6 +46,15 @@ function WorkspaceAnalytics({ children }: { children: ReactNode }) {
   const range = period === "custom" ? custom ?? builtIn : builtIn
   const scope = { ...range, channel, branchId: options?.branches.some(row => row.id === branch) ? branch : undefined, compare }
 
+  function clearFilters() {
+    setPeriod("30")
+    setCustom(undefined)
+    setChannel(undefined)
+    setBranch(undefined)
+    setCompare(false)
+    setError("")
+  }
+
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
@@ -88,12 +97,16 @@ function WorkspaceAnalytics({ children }: { children: ReactNode }) {
           <label className="flex min-h-9 items-center gap-2">
             <input type="checkbox" checked={compare} onChange={event => setCompare(event.target.checked)} />Compare to previous period
           </label>
+          {(period !== "30" || channel || branch || compare) &&
+            <Button type="button" size="sm" variant="outline" onClick={clearFilters}>Clear filters</Button>}
         </div>
         {period === "custom" && <form onSubmit={apply} className="flex flex-wrap items-end gap-2 text-sm">
-          <label className="grid gap-1">From<Input type="date" name="from" required max={today} defaultValue={range.fromDay} /></label>
-          <label className="grid gap-1">Through<Input type="date" name="to" required max={today} defaultValue={range.toDay} /></label>
+          <label className="grid gap-1">From<Input type="date" name="from" required max={today} defaultValue={range.fromDay}
+            aria-invalid={!!error} aria-describedby={error ? "analytics-date-error" : undefined} /></label>
+          <label className="grid gap-1">Through<Input type="date" name="to" required max={today} defaultValue={range.toDay}
+            aria-invalid={!!error} aria-describedby={error ? "analytics-date-error" : undefined} /></label>
           <Button type="submit" variant="outline">Apply dates</Button>
-          {error && <p role="alert" className="text-destructive">{error}</p>}
+          {error && <p role="alert" id="analytics-date-error" className="text-destructive">{error}</p>}
         </form>}
         <p className="text-xs text-muted-foreground">{range.fromDay} to {range.toDay} · {business.timezone}</p>
       </div>}

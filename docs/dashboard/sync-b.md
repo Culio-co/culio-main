@@ -2,7 +2,14 @@
 
 ## Status
 
-Current: B4.3 Inbox smart helper on `agent-b/b4-3-inbox-smart-helper`. B4.2 merged in PR #32. Next: B4.4 empty states, accessibility, and list performance.
+Current: B4.4 dashboard loading states, accessibility, and list performance on `agent-b/b4-4-dashboard-quality`. B4.3 merged in PR #33. Next: B4.5 end-to-end checks and cross-review.
+
+## B4.4 for review
+
+- Shared loading and error states cover Agent B routes. Inbox list and thread errors recover independently. Filtered empty states link back to unfiltered results, and permission and unavailable-record states have a way back into the dashboard.
+- Inbox conversation rows are virtualized once more than 60 are loaded. Tab and Shift+Tab continue through the loaded results as rows enter and leave the viewport. Long notification, activity and mobile contact lists defer offscreen rendering.
+- Reconnecting preserves a reply draft and pauses the composer’s send controls. The Inbox summarizes failed messages in loaded history, retains per-message retry, and uses the existing contact CSV export for authorized members.
+- The shell shows reconnect and setup links for disconnected channels and keeps navigation available when optional notification, badge or billing queries fail.
 
 ## B4.3 for review
 

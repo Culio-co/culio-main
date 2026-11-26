@@ -1,5 +1,7 @@
 "use client"
 
+import { ListSkeleton } from "@/components/dashboard/kit/states"
+
 import Link from "next/link"
 import { useConvex } from "convex/react"
 import Papa from "papaparse"
@@ -189,7 +191,7 @@ function ReportContent({ section }: { section: AnalyticsSection }) {
     } finally { setExporting(false) }
   }
 
-  if (!data) return <p role="status">Loading report…</p>
+  if (!data) return <ListSkeleton label="Loading report…" />
   const credits = section === "costs" && scope.channel !== "whatsapp" ? data.current.tables[0] : null
   const creditChart = credits ? {
     label: "SMS credits used by day",
@@ -217,7 +219,7 @@ function ReportContent({ section }: { section: AnalyticsSection }) {
       {snapshots && <ReportChart chart={snapshots.current} previous={snapshots.previous ?? undefined} snapshots />}
     </div>}
     {section === "revenue" && <ReportTable table={conversionTable}>
-      {conversions.status === "LoadingFirstPage" && <p role="status" className="text-sm">Loading conversions…</p>}
+      {conversions.status === "LoadingFirstPage" && <ListSkeleton label="Loading conversions…" />}
       {(conversions.status === "CanLoadMore" || conversions.status === "LoadingMore") &&
         <Button className="mt-3" variant="outline" loading={conversions.status === "LoadingMore"} onClick={() => conversions.loadMore(25)}>Load more conversions</Button>}
     </ReportTable>}

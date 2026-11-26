@@ -1,5 +1,7 @@
 "use client"
 
+import { ListSkeleton } from "@/components/dashboard/kit/states"
+
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useState } from "react"
@@ -105,7 +107,7 @@ function History({ date, canManage, hasPortal }: { date: (value: number) => stri
     <p className="text-sm text-muted-foreground">{hasPortal
       ? canManage ? "View payment methods and subscription invoices in the Bachs portal." : "The workspace owner can view payment methods and subscription invoices in Bachs."
       : "Prepaid payments appear here once confirmed."}</p>
-    {payments.status === "LoadingFirstPage" ? <p role="status" className="text-sm">Loading invoices…</p>
+    {payments.status === "LoadingFirstPage" ? <ListSkeleton label="Loading invoices…" />
       : !payments.results.length ? <p className="text-sm text-muted-foreground">No prepaid payments.</p> : <div className="overflow-x-auto">
         <table role="table" data-responsive-table className="w-full whitespace-nowrap text-left text-sm">
           <thead role="rowgroup"><tr role="row" className="border-b text-muted-foreground">
@@ -127,7 +129,7 @@ function CreditLedger({ date }: { date: (value: number) => string }) {
   const ledger = useWorkspacePaginatedQuery(api.plans.queries.creditLedger, {}, 15)
   return <section className={box}>
     <h2 className="font-semibold">SMS credit activity</h2>
-    {ledger.status === "LoadingFirstPage" ? <p role="status" className="text-sm">Loading activity…</p>
+    {ledger.status === "LoadingFirstPage" ? <ListSkeleton label="Loading activity…" />
       : !ledger.results.length ? <p className="text-sm text-muted-foreground">No credit activity yet.</p> : <div className="overflow-x-auto">
         <table role="table" data-responsive-table className="w-full whitespace-nowrap text-left text-sm">
           <thead role="rowgroup"><tr role="row" className="border-b text-muted-foreground">
@@ -167,7 +169,7 @@ function WorkspaceBilling() {
     }
   }
   const date = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: business.timezone })
-  if (!data) return <PageBody><PageHeader title="Billing" /><p role="status">Loading billing…</p></PageBody>
+  if (!data) return <PageBody><PageHeader title="Billing" /><ListSkeleton label="Loading billing…" /></PageBody>
   const month = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric", timeZone: "UTC" })
     .format(new Date(data.period + "-01T00:00:00Z"))
   return <PageBody>

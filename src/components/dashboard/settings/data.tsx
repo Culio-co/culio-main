@@ -1,5 +1,7 @@
 "use client"
 
+import { ListSkeleton } from "@/components/dashboard/kit/states"
+
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { useState } from "react"
@@ -60,7 +62,7 @@ function Imports({ locked }: { locked: boolean }) {
       <h2 className="font-semibold">Contact import history</h2>
       {!locked && <Link href="/dashboard/contacts/import" className="text-sm underline underline-offset-4">Import contacts</Link>}
     </div>
-    {rows.status === "LoadingFirstPage" ? <p role="status">Loading imports…</p> : !rows.results.length ?
+    {rows.status === "LoadingFirstPage" ? <ListSkeleton label="Loading imports…" /> : !rows.results.length ?
       <p className="text-sm text-muted-foreground">No contact imports yet.</p> :
       <ul className="divide-y">
         {rows.results.map(job => <li key={job._id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">

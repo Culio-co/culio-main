@@ -12,7 +12,7 @@ import {
   type ColumnDef,
 } from "@tanstack/react-table"
 import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
+import { ListSkeleton } from "./states"
 
 const visibilityChanged = "dashboard-columns-changed"
 const emptyVisibility = () => "{}"
@@ -35,6 +35,7 @@ export function DataTable<T extends object>({
   loadingMore,
   columnStorageKey,
   selectLabel,
+  label = "Results",
   mobileCards = false,
 }: {
   rows: T[]
@@ -47,6 +48,7 @@ export function DataTable<T extends object>({
   loadingMore?: boolean
   columnStorageKey?: string
   selectLabel?: (row: T) => string
+  label?: string
   mobileCards?: boolean
 }) {
   const persisted = useSyncExternalStore(
@@ -82,21 +84,22 @@ export function DataTable<T extends object>({
       },
     }),
   })
-  if (loading)
-    return (
-      <div aria-busy="true" aria-label="Loading rows" className="grid gap-2">
-        {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-10" />
-        ))}
-      </div>
-    )
-  if (!rows.length) return <>{empty}{loadMore && <Button variant="outline" onClick={loadMore} disabled={loadingMore}>{loadingMore ? "Loading…" : "Load more"}</Button>}</>
+  if (loading) return <ListSkeleton label={`Loading ${label.toLowerCase()}…`} />
+  const loadButton = loadMore && (
+    <Button type="button" variant="outline" aria-disabled={loadingMore === true}
+      onClick={() => { if (!loadingMore) loadMore() }}>
+      {loadingMore ? "Loading…" : "Load more"}
+    </Button>
+  )
+  if (!rows.length) return <>{empty}{loadButton}</>
   const selected = table.getSelectedRowModel().rows.map((row) => row.original)
+  const allSelected = table.getIsAllRowsSelected()
   const selectAll = () => (
     <input
       aria-label="Select all loaded rows"
       type="checkbox"
-      checked={table.getIsAllRowsSelected()}
+      checked={allSelected}
+      ref={element => { if (element) element.indeterminate = selected.length > 0 && !allSelected }}
       onChange={table.getToggleAllRowsSelectedHandler()}
     />
   )
@@ -138,18 +141,21 @@ export function DataTable<T extends object>({
           {bulkActions && <label className="inline-flex cursor-pointer items-center gap-2 py-1">{selectAll()} Select all loaded rows</label>}
         </div>
       )}
+      {bulkActions && <span className="sr-only" role="status">{selected.length} selected</span>}
       {bulkActions && selected.length > 0 && (
         <div className="flex flex-wrap items-center gap-3" role="group" aria-label="Bulk actions">
-          {selected.length} selected {bulkActions(selected)}
+          <span aria-hidden="true">{selected.length} selected</span> {bulkActions(selected)}
         </div>
       )}
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+        role="region" aria-label={label + " table"} tabIndex={0}>
         <table role="table" data-responsive-table={mobileCards ? "" : undefined} className="w-full text-left text-sm">
+          <caption className="sr-only">{label}</caption>
           <thead role="rowgroup">
             {table.getHeaderGroups().map((group) => (
               <tr key={group.id} role="row">
                 {bulkActions && (
-                  <th role="columnheader">
+                  <th role="columnheader" scope="col">
                     <span className={mobileCards ? "hidden md:inline" : undefined}>{selectAll()}</span>
                   </th>
                 )}
@@ -157,6 +163,7 @@ export function DataTable<T extends object>({
                   <th
                     key={h.id}
                     role="columnheader"
+                    scope={h.colSpan > 1 ? "colgroup" : "col"}
                     colSpan={h.colSpan}
                     className="border-b p-2"
                     aria-sort={
@@ -186,7 +193,7 @@ export function DataTable<T extends object>({
           </thead>
           <tbody role="rowgroup">
             {table.getRowModel().rows.map((row) => (
-              <tr key={row.id} role="row">
+              <tr key={row.id} role="row" data-defer-card={mobileCards && rows.length > 50 ? true : undefined}>
                 {bulkActions && (
                   <td role="cell" data-card-select="">
                     <label>
@@ -211,11 +218,7 @@ export function DataTable<T extends object>({
           </tbody>
         </table>
       </div>
-      {loadMore && (
-        <Button variant="outline" onClick={loadMore} disabled={loadingMore}>
-          {loadingMore ? "Loading…" : "Load more"}
-        </Button>
-      )}
+      {loadButton}
     </section>
   )
 }

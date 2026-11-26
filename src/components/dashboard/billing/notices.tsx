@@ -4,27 +4,29 @@ import Link from "next/link"
 import { useState } from "react"
 import { api } from "../../../../convex/_generated/api"
 import { usageMeterLabels } from "../../../../convex/lib/plans"
-import { SystemBanner, UsageBanner, useWorkspace, useWorkspaceQuery } from "../kit"
+import { SystemBanner, UsageBanner, useWorkspace, useWorkspaceQueryOutcome } from "../kit"
 
 export function BillingNotices({ ready }: { ready: boolean }) {
-  const { businessId, can, usage, entitlements } = useWorkspace()
-  if (!ready || !can("billing.view")) {
-    return <>
-      {entitlements.status === "past_due" && <SystemBanner severity="critical">
-        Payment failed. {can("billing.manage") ? <Link href="/dashboard/billing" className="underline">Update billing</Link>
-          : "Contact your workspace owner to update billing."}
-      </SystemBanner>}
-      <UsageBanner used={usage.contactCount} max={entitlements.limits.contacts ?? null} label="Contacts" />
-    </>
-  }
-  return <WorkspaceNotices key={businessId} />
+  const { businessId, can } = useWorkspace()
+  return ready && can("billing.view") ? <WorkspaceNotices key={businessId} /> : <BaseNotices />
+}
+
+function BaseNotices() {
+  const { can, usage, entitlements } = useWorkspace()
+  return <>
+    {entitlements.status === "past_due" && <SystemBanner severity="critical">
+      We could not process your payment. {can("billing.manage") ? <Link href="/dashboard/billing" className="underline">Update billing</Link>
+        : "Contact your workspace owner to update billing."}
+    </SystemBanner>}
+    <UsageBanner used={usage.contactCount} max={entitlements.limits.contacts ?? null} label="Contacts" />
+  </>
 }
 
 function WorkspaceNotices() {
   const { can } = useWorkspace()
-  const data = useWorkspaceQuery(api.plans.queries.notices, {})
+  const data = useWorkspaceQueryOutcome(api.plans.queries.notices, {})
   const [dismissed, setDismissed] = useState<string[]>([])
-  if (!data) return null
+  if (!data || data instanceof Error) return <BaseNotices />
   const { levels, used, limits, paymentIssue, available } = data
   const meterKeys = ["contacts", "seats", "activeAutomations"] as const
   const notices = [

@@ -1,5 +1,7 @@
 "use client"
 
+import { ListSkeleton } from "@/components/dashboard/kit/states"
+
 import { useState, type FormEvent } from "react"
 import { useMutation } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
@@ -14,13 +16,13 @@ export function AssignmentSettings({ embedded = false }: { embedded?: boolean })
   const { businessId, can } = useWorkspace()
   const allowed = can("settings.manage")
   const policy = useWorkspaceQuery(api.inbox.workflow.assignmentPolicy, allowed ? {} : "skip")
-  if (embedded) return policy ? <AssignmentForm key={JSON.stringify([businessId, policy.mode, policy.memberUserIds])} policy={policy} /> : <p role="status">Loading assignment settings…</p>
+  if (embedded) return policy ? <AssignmentForm key={JSON.stringify([businessId, policy.mode, policy.memberUserIds])} policy={policy} /> : <ListSkeleton label="Loading assignment settings…" />
   return (
     <PageBody>
       <PageHeader title="Messaging preferences" />
       {!allowed ? <p>You need workspace settings access to manage Inbox assignment.</p>
         : policy ? <AssignmentForm key={JSON.stringify([businessId, policy.mode, policy.memberUserIds])} policy={policy} />
-          : <p role="status">Loading assignment settings…</p>}
+          : <ListSkeleton label="Loading assignment settings…" />}
     </PageBody>
   )
 }

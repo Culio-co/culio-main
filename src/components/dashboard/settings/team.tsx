@@ -1,5 +1,7 @@
 "use client"
 
+import { ListSkeleton } from "@/components/dashboard/kit/states"
+
 import { useState } from "react"
 import { useMutation } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
@@ -22,7 +24,7 @@ export function TeamSettings() {
   return <div className="space-y-4">
     <PageHeader title="Team and roles" />
     {members && invites && branches ? <Team key={businessId} members={members} invites={invites} branches={branches.branches}
-      owner={member.role === "owner"} /> : <p role="status">Loading team settings…</p>}
+      owner={member.role === "owner"} /> : <ListSkeleton label="Loading team settings…" />}
   </div>
 }
 
