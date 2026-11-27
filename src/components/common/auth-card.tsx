@@ -3,6 +3,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
+import { marketingHref } from "@/lib/site-urls"
 import { withInviteReturn } from "@/lib/invite-return"
 import { marketingHref } from "@/lib/site-urls"
 import { authClient } from "@/lib/auth-client"
@@ -11,10 +12,11 @@ import { useState } from "react"
 import { FcGoogle } from "react-icons/fc"
 import { IconEye, IconEyeOff } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
+import EmailVerificationCard from "./email-verification-card"
 
 const providerNames = { google: "Google", microsoft: "Microsoft" } as const
 type SocialProvider = keyof typeof providerNames
-type LoginMethod = SocialProvider | "email"
+type LoginMethod = SocialProvider | "email" | "email-code"
 
 function callbackNotice(provider: string | null, error: string | null) {
     if (!error || (provider !== "google" && provider !== "microsoft")) return ""
@@ -40,6 +42,9 @@ function LastLoginBadge() {
 
 export default function AuthCard({ signup, lastLoginMethod, next }: { signup: boolean; next?: string; lastLoginMethod?: LoginMethod | null }) {
     const [emailOpen, setEmailOpen] = useState(!signup)
+    const [emailMethod, setEmailMethod] = useState<"email-code" | "email">("email-code")
+    const [codeRequest, setCodeRequest] = useState({ email: "", sent: false })
+    const usingCode = !signup && emailMethod === "email-code"
     const router = useRouter()
     const [showPassword, setShowPassword] = useState(false)
     const [pending, setPending] = useState<LoginMethod | null>(null)
@@ -50,10 +55,10 @@ export default function AuthCard({ signup, lastLoginMethod, next }: { signup: bo
         setNotice("")
         setPending(provider)
         try {
-            const path = signup ? "/auth/signup" : "/auth/signin"
+            const path = signup ? "/sign-up" : "/sign-in"
             const { error } = await authClient.signIn.social({
                 provider,
-                callbackURL: withInviteReturn("/auth/success", next),
+                callbackURL: withInviteReturn("/success", next),
                 errorCallbackURL: withInviteReturn(`${path}?provider=${provider}`, next),
             })
             if (error) {
@@ -69,10 +74,19 @@ export default function AuthCard({ signup, lastLoginMethod, next }: { signup: bo
         if (pending) return
         const form = new FormData(event.currentTarget)
         const email = String(form.get("email") ?? "").trim()
-        const password = String(form.get("password") ?? "")
         setPending("email")
         setNotice("")
         try {
+            if (usingCode) {
+                const { error } = await authClient.emailOtp.sendVerificationOtp({ email, type: "sign-in" })
+                if (error) {
+                    setNotice(error.status === 429 ? "Please wait a minute before requesting another code." : "Unable to send a code. Please try again.")
+                    return
+                }
+                setCodeRequest({ email, sent: true })
+                return
+            }
+            const password = String(form.get("password") ?? "")
             const { data, error } = signup
                 ? await authClient.signUp.email({ email, password, name: email.split("@")[0] })
                 : await authClient.signIn.email({ email, password })
@@ -91,12 +105,16 @@ export default function AuthCard({ signup, lastLoginMethod, next }: { signup: bo
         } catch { setNotice("Unable to connect. Please try again.") }
         finally { setPending(null) }
     }
+    if (codeRequest.sent) {
+        return <EmailVerificationCard email={codeRequest.email} next={next} purpose="sign-in"
+            onBackToLogin={() => setCodeRequest({ ...codeRequest, sent: false })} />
+    }
     return (
         <section aria-label={signup ? "Create your Culio account" : "Log in to Culio"} className="w-full max-w-[360px] rounded-[24px] border border-[#e8e8e8] bg-[#f7f7f7] p-1 shadow-sm">
             <div className="rounded-[20px] border border-[#e8e8e8] bg-white px-7 pb-8 pt-8 shadow-sm">
                 <Link href={marketingHref("/")} aria-label="Culio home"><Image src="/assets/culio-logo-icon.svg" width={44} height={44} alt="Culio" className="mx-auto mb-5" priority /></Link>
                 <h2 className="text-center text-xl font-medium tracking-tight">{signup ? "Welcome to Culio" : "Welcome back"}</h2>
-                <p className="mt-2 text-center text-sm text-[#888]">{signup ? "Better conversations start here." : "Log in to your account."}</p>
+                <p className="mt-2 text-center text-sm text-[#888]">{signup ? "Better conversations start here." : usingCode ? "We’ll email you a one-time sign-in code." : "Log in with your email and password."}</p>
                 <div className="mt-7 grid gap-3">
                     {(["google", "microsoft"] as const).map(provider => (
                         <div key={provider} className="relative">
@@ -117,10 +135,33 @@ export default function AuthCard({ signup, lastLoginMethod, next }: { signup: bo
                 <div className="my-6 flex items-center gap-3 text-[11px] text-[#aaa]"><span className="flex-1 border-t border-dashed border-[#ddd]" />or<span className="flex-1 border-t border-dashed border-[#ddd]" /></div>
                 {emailOpen ? (
                     <form method="post" onSubmit={submit} className="space-y-2">
-                        <label className="relative block rounded-xl border border-[#e8e8e8] px-3 py-2 focus-within:border-[#ff7633]">{!signup && lastLoginMethod === "email" && <LastLoginBadge />}<span className="block text-xs">Email</span><input name="email" required autoComplete="email" type="email" placeholder="example@culio.co" className="mt-0.5 w-full select-text bg-transparent text-sm outline-none placeholder:text-[#999]" /></label>
-                        <label className="block rounded-xl border border-[#e8e8e8] px-3 py-2 focus-within:border-[#ff7633]"><span className="block text-xs">Password</span><span className="flex items-center gap-2"><input name="password" required minLength={signup ? 8 : undefined} maxLength={128} autoComplete={signup ? "new-password" : "current-password"} type={showPassword ? "text" : "password"} placeholder="Enter your password" className="mt-0.5 min-w-0 flex-1 select-text bg-transparent text-sm outline-none placeholder:text-[#999]" /><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)} className="cursor-pointer rounded p-1 text-[#888] focus-visible:outline-2 focus-visible:outline-primary">{showPassword ? <IconEyeOff size={16} /> : <IconEye size={16} />}</button></span></label>
-                        {!signup && <p className="pt-2 text-right text-[11px] text-[#777]">Forgot password? <Link href="/forgot-password" className="text-[#333] hover:underline">Reset</Link></p>}
-                        <Button type="submit" disabled={Boolean(pending)} loading={pending === "email"} variant="bevel" className="mt-4 h-11 w-full text-sm">{signup ? "Create account" : "Log in"}</Button>
+                        <label className="relative block rounded-xl border border-[#e8e8e8] px-3 py-2 focus-within:border-[#ff7633]">
+                            {!signup && lastLoginMethod === emailMethod && <LastLoginBadge />}
+                            <span className="block text-xs">Email</span>
+                            <input name="email" required autoComplete="email" type="email" defaultValue={codeRequest.email} autoFocus={Boolean(codeRequest.email)} placeholder="example@culio.co" className="mt-0.5 w-full select-text bg-transparent text-sm outline-none placeholder:text-[#999]" />
+                        </label>
+                        {!usingCode && (
+                            <label className="block rounded-xl border border-[#e8e8e8] px-3 py-2 focus-within:border-[#ff7633]">
+                                <span className="block text-xs">Password</span>
+                                <span className="flex items-center gap-2">
+                                    <input name="password" required minLength={signup ? 8 : undefined} maxLength={128} autoComplete={signup ? "new-password" : "current-password"} type={showPassword ? "text" : "password"} placeholder="Enter your password" className="mt-0.5 min-w-0 flex-1 select-text bg-transparent text-sm outline-none placeholder:text-[#999]" />
+                                    <button type="button" aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)} className="cursor-pointer rounded p-1 text-[#888] focus-visible:outline-2 focus-visible:outline-primary">{showPassword ? <IconEyeOff size={16} /> : <IconEye size={16} />}</button>
+                                </span>
+                            </label>
+                        )}
+                        {!signup && !usingCode && <p className="pt-2 text-right text-[11px] text-[#777]">Forgot password? <Link href="/forgot-password" className="text-[#333] hover:underline">Reset</Link></p>}
+                        <Button type="submit" disabled={Boolean(pending)} loading={pending === "email"} variant="bevel" className="mt-4 h-11 w-full text-sm">{usingCode ? "Continue with email" : signup ? "Create account" : "Log in"}</Button>
+                        {!signup && (
+                            <button type="button" disabled={Boolean(pending)}
+                                onClick={() => {
+                                    setEmailMethod(usingCode ? "email" : "email-code")
+                                    setShowPassword(false)
+                                    setNotice("")
+                                }}
+                                className="h-11 w-full cursor-pointer rounded-xl border border-[#e8e8e8] bg-white text-sm font-medium text-[#333] hover:bg-[#f6f6f6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60">
+                                {usingCode ? "Use password instead" : "Use email code instead"}
+                            </button>
+                        )}
                     </form>
                 ) : <div className="relative">
                     {!signup && lastLoginMethod === "email" && <LastLoginBadge />}

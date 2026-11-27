@@ -5,8 +5,8 @@ import { setupConvex, type TestConvex } from "./helpers/workspace";
 
 const site = "https://culio.test";
 const invite = "/invite/" + "a".repeat(72);
-const callbackURL = "/auth/success?next=" + encodeURIComponent(invite);
-const errorCallbackURL = "/auth/signin?provider=microsoft&next=" + encodeURIComponent(invite);
+const callbackURL = "/success?next=" + encodeURIComponent(invite);
+const errorCallbackURL = "/sign-in?provider=microsoft&next=" + encodeURIComponent(invite);
 
 beforeEach(() => {
   vi.useFakeTimers();
