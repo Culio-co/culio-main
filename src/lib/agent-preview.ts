@@ -1,4 +1,4 @@
-export const agentPreviewStyles = ["Friendly and helpful", "Professional", "Warm and casual"] as const
+export const agentPreviewStyles = ["Friendly & helpful", "Professional", "Warm & casual"] as const
 export const agentPreviewHistoryLimit = 9
 export const agentPreviewMessageLimit = 2000
 

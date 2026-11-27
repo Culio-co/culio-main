@@ -84,7 +84,7 @@ function BuilderForm({ segment, summary, options }: { segment?: Doc<"segments">;
                     )}
                     {editable && (
                         <div className="flex flex-wrap gap-2">
-                            <Button type="submit" variant="bevel" disabled={saving || !name.trim() || (!isStatic && errors.length > 0)}>{saving ? "Saving…" : segment ? "Save segment" : "Create segment"}</Button>
+                            <Button type="submit" loading={saving} disabled={!name.trim() || (!isStatic && errors.length > 0)}>{segment ? "Save segment" : "Create segment"}</Button>
                             {segment && !isStatic && <Button type="button" variant="outline" onClick={() => run(() => recount({ businessId, segmentId: segment._id }))}>Recount now</Button>}
                         </div>
                     )}

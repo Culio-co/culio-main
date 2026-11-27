@@ -98,7 +98,7 @@ function WorkspaceHome() {
   return (
     <PageBody>
       <PageHeader title={`${greeting}, ${member.name.split(" ")[0]}`} description={business.name}
-        actions={can("campaigns.manage") && <Button variant="bevel" nativeButton={false} render={<Link href={deepLinks.campaign()} />}>Create campaign</Button>} />
+        actions={can("campaigns.manage") && <Button nativeButton={false} render={<Link href={deepLinks.campaign()} />}>Create campaign</Button>} />
       {showWelcome && (
         <SystemBanner>
           Your first Culio workflow is ready. Track replies and enquiries here.{" "}
@@ -144,7 +144,7 @@ function WorkspaceHome() {
         <EmptyState title="Your growth dashboard is ready"
           body="Connect WhatsApp, import contacts, or launch a starter campaign to see results here."
           actions={<>
-            {showSetup && <a href="#setup" className={buttonVariants({ variant: "bevel" })}>Continue setup</a>}
+            {showSetup && <a href="#setup" className={buttonVariants()}>Continue setup</a>}
             {can("contacts.edit") && <Link className={buttonVariants({ variant: "outline" })} href={deepLinks.importContacts}>Import contacts</Link>}
             {can("channels.manage") && <Link className={buttonVariants({ variant: "outline" })} href={deepLinks.whatsapp}>Connect WhatsApp</Link>}
             <LoadSampleData />
@@ -178,7 +178,7 @@ function WorkspaceHome() {
                 const Icon = done ? IconCircleCheck : IconCircle
                 return (
                   <li key={key} className="flex items-center gap-3 py-3">
-                    <Icon size={18} aria-hidden />
+                    <Icon className="size-4.5" aria-hidden />
                     <span className="sr-only">{done ? "Complete" : "Incomplete"}</span>
                     {can(permission) && !done ? <Link className="underline-offset-4 hover:underline" href={href}>{label}</Link> : label}
                   </li>

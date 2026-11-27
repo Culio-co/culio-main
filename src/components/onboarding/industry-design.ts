@@ -1,3 +1,5 @@
+export const subcategoryMaxLength = 80
+
 export const industries: Record<
     string,
     { subcategories: string[]; capabilities: [string, string][] }

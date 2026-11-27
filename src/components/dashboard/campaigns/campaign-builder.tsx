@@ -1,5 +1,6 @@
 "use client"
 
+import { Checkbox } from "@/components/ui/checkbox"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
@@ -81,7 +82,7 @@ function Builder({ data }: { data: BuilderData }) {
                     </fieldset>
                     <div className="flex gap-2">
                         <Button variant="outline" disabled={step === 0} onClick={() => go(step - 1)}>Back</Button>
-                        {step < STEPS.length - 1 && <Button variant="bevel" onClick={() => go(step + 1)}>Next</Button>}
+                        {step < STEPS.length - 1 && <Button onClick={() => go(step + 1)}>Next</Button>}
                     </div>
                 </div>
                 <aside className="lg:sticky lg:top-4 lg:self-start"><EstimatePanel estimate={estimate} /></aside>
@@ -314,20 +315,20 @@ function ReviewStep({ campaign, save, data, estimate }: { campaign: Campaign; sa
                     if (result) toast.success("Test message sent")
                 }}>
                     <FormField id="test-phone" label="Your phone number" className="min-w-64 flex-1"><Input id="test-phone" type="tel" value={phone} onChange={event => setPhone(event.target.value)} required /></FormField>
-                    <Button type="submit" disabled={sending || !phone.trim()}>{sending ? "Sending…" : campaign.test ? "Send again" : "Send test"}</Button>
+                    <Button type="submit" loading={sending} disabled={!phone.trim()}>{campaign.test ? "Send again" : "Send test"}</Button>
                 </form>
                 {campaign.test && <p className="text-sm text-muted-foreground">Last test sent to {campaign.test.toPhone}.</p>}
             </Panel>
             <Panel title="Confirm">
                 {!goal.service && (
                     <label className="flex items-start gap-2 text-sm">
-                        <input type="checkbox" className="mt-1" checked={campaign.confirmations.consent} onChange={event => save({ confirmations: { ...campaign.confirmations, consent: event.target.checked } })} />
+                        <Checkbox className="mt-1" checked={campaign.confirmations.consent} onCheckedChange={checked => save({ confirmations: { ...campaign.confirmations, consent: checked } })} />
                         I confirm these contacts agreed to receive this message.
                     </label>
                 )}
                 {usesSms && (
                     <label className="flex items-start gap-2 text-sm">
-                        <input type="checkbox" className="mt-1" checked={campaign.confirmations.smsOptOut} onChange={event => save({ confirmations: { ...campaign.confirmations, smsOptOut: event.target.checked } })} />
+                        <Checkbox className="mt-1" checked={campaign.confirmations.smsOptOut} onCheckedChange={checked => save({ confirmations: { ...campaign.confirmations, smsOptOut: checked } })} />
                         The SMS tells people how to opt out.
                     </label>
                 )}
@@ -379,7 +380,7 @@ function LaunchStep({ campaign, estimate }: { campaign: Campaign; estimate: Esti
             )}
             {mustSubmit && <p className="text-sm text-muted-foreground">Campaigns in this workspace need approval. An owner or admin will review it.</p>}
             <div className="flex flex-wrap gap-2">
-                <Button variant="bevel" disabled={(mode === "schedule" && !scheduledAt) || reachable === 0} onClick={() => setConfirming(true)}>
+                <Button disabled={(mode === "schedule" && !scheduledAt) || reachable === 0} onClick={() => setConfirming(true)}>
                     {mustSubmit ? "Submit for approval" : mode === "schedule" ? "Schedule campaign" : `Send to ${reachable.toLocaleString()} contacts`}
                 </Button>
                 <LinkButton variant="outline" href="/dashboard/campaigns?tab=draft">Save draft</LinkButton>

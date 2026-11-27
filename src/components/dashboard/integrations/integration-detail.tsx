@@ -60,7 +60,7 @@ function WebsiteForm() {
     if (!data.connected) {
         return (
             <Panel title="Connect your website form" description="New submissions become leads in your Inbox within seconds, with the message, contact details and marketing consent.">
-                <div><Button variant="bevel" onClick={() => run(() => connect({ businessId }))}>Create my form</Button></div>
+                <div><Button onClick={() => run(() => connect({ businessId }))}>Create my form</Button></div>
             </Panel>
         )
     }
@@ -145,7 +145,7 @@ export function IntegrationDetail({ integrationKey }: { integrationKey: string }
                 actions={<Button variant="outline" onClick={() => run(() => notifyMe({ businessId, key: integrationKey, interested: !card.interested }))}>{card.interested ? "We'll let you know" : "Notify me"}</Button>} />
         )
     } else if (integrationKey === "csv_import") {
-        body = <Panel title="Import contacts"><div><LinkButton variant="bevel" href={deepLinks.importContacts}>Open the import</LinkButton></div></Panel>
+        body = <Panel title="Import contacts"><div><LinkButton href={deepLinks.importContacts}>Open the import</LinkButton></div></Panel>
     } else if (!manage && (integrationKey === "website_form" || integrationKey === "zapier_webhook")) {
         body = <EmptyState title="Ask an owner or admin" body="Only owners and admins can set up this integration." />
     } else if (integrationKey === "website_form") body = <WebsiteForm />
@@ -155,7 +155,7 @@ export function IntegrationDetail({ integrationKey }: { integrationKey: string }
             <Panel title="Create a tracked link" description={integrationKey === "instagram" ? "Put the link in your bio or a story. It opens a chat with your business with a message ready to send." : "Add the link to your Google Business Profile as your chat or booking link."}>
                 {card?.detail && <p className="text-sm">{card.detail} active.</p>}
                 <div className="flex flex-wrap gap-2">
-                    <LinkButton variant="bevel" href={`/dashboard/channels/qr?new=1&kind=${integrationKey}`}>Create a link</LinkButton>
+                    <LinkButton href={`/dashboard/channels/qr?new=1&kind=${integrationKey}`}>Create a link</LinkButton>
                     <LinkButton variant="outline" href="/dashboard/channels/qr">See all links</LinkButton>
                 </div>
             </Panel>

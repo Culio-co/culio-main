@@ -1,3 +1,5 @@
+import type { CoreBillingPeriod } from "./billing";
+
 export type CustomerRecord = {
   id: string;
   number: number;
@@ -10,7 +12,7 @@ export type CustomerRecord = {
   status: string;
   hasAccess: boolean;
   billingStatus: string;
-  frequency: "monthly" | "annual" | null;
+  frequency: CoreBillingPeriod | null;
   accessUntil: number | null;
   cancelAtPeriodEnd: boolean;
   deletionBlocked: string | null;

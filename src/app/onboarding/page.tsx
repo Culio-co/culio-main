@@ -6,20 +6,20 @@ import BusinessOnboarding from "@/components/onboarding/business-onboarding"
 export default async function OnboardingPage({
     searchParams,
 }: {
-    searchParams: Promise<{ step?: string }>
+    searchParams: Promise<{ step?: string; preview?: string }>
 }) {
     if (!(await isAuthenticated())) redirect("/sign-in")
     const user = await fetchAuthQuery(api.auth.getCurrentUser)
     if (!user) redirect("/sign-in")
     if (!user.emailVerified) redirect(`/verify-email?email=${encodeURIComponent(user.email)}`)
+    const { step, preview } = await searchParams
+    if (step === "5" || (step === "4" && preview === "1")) redirect("/activate")
     const progress = await fetchAuthQuery(api.onboarding.getMine)
-    const { step } = await searchParams
-    if (step === "5") redirect("/onboarding?step=4")
     return (
         <BusinessOnboarding
             userId={user._id}
             initial={progress}
-            name={user.name}
+            image={user.image}
             step={step === "2" ? 2 : step === "3" ? 3 : step === "4" ? 4 : 1}
         />
     )

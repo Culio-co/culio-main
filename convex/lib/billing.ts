@@ -1,11 +1,14 @@
+import { v, type Infer } from "convex/values";
 import type { TierProduct } from "./tierPricing.ts";
 
 export type BillingFrequency = "monthly" | "annual";
+export const coreBillingPeriod = v.union(v.literal("monthly"), v.literal("annual"), v.literal("five-year"));
+export type CoreBillingPeriod = Infer<typeof coreBillingPeriod>;
 export type BillingSummary = {
     plan: "free" | "culio" | "enterprise" | "starter" | "pro";
     status: string;
     hasAccess: boolean;
-    frequency?: BillingFrequency;
+    frequency?: CoreBillingPeriod;
     currentPeriodEnd?: number;
     cancelAtPeriodEnd: boolean;
     canManageBilling: boolean;

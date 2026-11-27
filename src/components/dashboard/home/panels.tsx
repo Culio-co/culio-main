@@ -65,7 +65,7 @@ export function MetricCards({ cards, scope }: { cards: HomeCards; scope: Scope }
             </div>} />
         return can(route.permission)
           ? <Link className="group relative min-w-0 rounded-xl transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary [&>section]:h-full [&>section]:transition-colors group-hover:[&>section]:border-primary/50"
-              key={card.metric} href={route.href}>{body}<IconArrowUpRight aria-hidden size={15} className="absolute top-3 right-3 text-muted-foreground" /></Link>
+              key={card.metric} href={route.href}>{body}<IconArrowUpRight aria-hidden className="size-3.75 absolute top-3 right-3 text-muted-foreground" /></Link>
           : <div key={card.metric} className="min-w-0 [&>section]:h-full">{body}</div>
       })}
     </section>
@@ -122,8 +122,8 @@ export function RecentActivity({ entries, pending, more, loadMore, clearFilters 
           ))}
         </ul>
       )}
-      {more && <Button className="mt-2" size="sm" variant="outline" disabled={pending} onClick={loadMore}>
-        {pending ? "Loading…" : "Load more activity"}
+      {more && <Button className="mt-2" size="sm" variant="outline" loading={pending} onClick={loadMore}>
+        Load more activity
       </Button>}
     </section>
   )
@@ -150,7 +150,7 @@ export function QuickActions() {
       <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {allowed.map(action => (
           <Link key={action.key} href={action.href} className="flex items-center justify-between gap-2 rounded-md border p-3 text-sm font-medium hover:bg-muted">
-            {action.label}<IconChevronRight size={16} className="shrink-0 text-muted-foreground" aria-hidden />
+            {action.label}<IconChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           </Link>
         ))}
       </div>

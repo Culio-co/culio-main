@@ -5,19 +5,18 @@ import { useState, type FormEvent } from "react"
 
 import { authClient } from "@/lib/auth-client"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
 import { AuthField, PasswordToggle } from "./auth-field"
 import { AuthLogo, AuthPanel } from "./auth-shell"
 
 const messages = {
     forgot: {
         title: "Forgot your password?",
-        description: "Enter your email and we’ll send you a link to reset your password.",
+        description: "Enter your email and we'll send a code.",
     },
     sent: {
         title: "Check your inbox",
         description:
-            "If an account exists for this email, you’ll receive a password-reset link. Check your spam folder too.",
+            "If account exists, you'll receive a password-reset link. Check your spam folder too.",
     },
     reset: {
         title: "Set a new password",
@@ -63,13 +62,13 @@ export default function PasswordRecoveryCard({
         try {
             const { error } = reset
                 ? await authClient.resetPassword({
-                      token: token!,
-                      newPassword: String(form.get("password")),
-                  })
+                    token: token!,
+                    newPassword: String(form.get("password")),
+                })
                 : await authClient.requestPasswordReset({
-                      email: email.trim(),
-                      redirectTo: `${window.location.origin}/reset-password`,
-                  })
+                    email: email.trim(),
+                    redirectTo: `${window.location.origin}/reset-password`,
+                })
             if (error) {
                 setNotice(
                     reset
@@ -94,9 +93,9 @@ export default function PasswordRecoveryCard({
         <AuthPanel
             footer={
                 <>
-                    Remember your password?{" "}
+                    Remember password?{" "}
                     <Link href="/sign-in" className="text-primary hover:underline">
-                        Log in
+                        Sign in
                     </Link>
                 </>
             }
@@ -105,7 +104,7 @@ export default function PasswordRecoveryCard({
             <h1 id="auth-title" className="text-center text-xl font-medium tracking-tight">
                 {message.title}
             </h1>
-            <p className="mt-2 text-center text-sm leading-relaxed text-muted-foreground">
+            <p className="text-center text-sm leading-relaxed text-muted-foreground">
                 {message.description}
             </p>
 
@@ -122,6 +121,9 @@ export default function PasswordRecoveryCard({
                                 minLength={8}
                                 maxLength={128}
                                 placeholder="Enter a new password"
+                                onChange={(event) => {
+                                    if (!event.currentTarget.value) setShowPassword(false)
+                                }}
                                 required
                                 action={
                                     <PasswordToggle
@@ -158,9 +160,8 @@ export default function PasswordRecoveryCard({
                     )}
                     <Button
                         type="submit"
-                        variant="bevel"
                         loading={pending}
-                        className="mt-4 h-11 w-full"
+                        className="mt-2 w-full"
                     >
                         {reset ? "Reset password" : "Send reset link"}
                     </Button>
@@ -184,23 +185,23 @@ export default function PasswordRecoveryCard({
             {(unusable || (complete && reset)) && (
                 <Link
                     href={unusable ? "/forgot-password" : "/sign-in"}
-                    className={cn(buttonVariants({ variant: "bevel" }), "mt-7 flex h-11")}
+                    className={buttonVariants({ size: "lg", className: "mt-7 flex" })}
                 >
                     {unusable ? "Request a new link" : "Back to login"}
                 </Link>
             )}
 
             {complete && !reset && (
-                <button
+                <Button
                     type="button"
                     onClick={() => {
                         setComplete(false)
                         setNotice("")
                     }}
-                    className="mt-6 w-full cursor-pointer text-center text-xs text-muted-foreground hover:underline"
+                    className="mt-4 w-full"
                 >
                     Try another email
-                </button>
+                </Button>
             )}
         </AuthPanel>
     )

@@ -4,8 +4,8 @@ import * as React from "react"
 import { OTPInput, OTPInputContext } from "input-otp"
 
 import { cn } from "@/lib/utils"
-import { IconMinus } from "@tabler/icons-react"
 
+/** A single input for typing, paste, and autofill, with a visible box for each character. */
 function InputOTP({
   className,
   containerClassName,
@@ -17,7 +17,7 @@ function InputOTP({
     <OTPInput
       data-slot="input-otp"
       containerClassName={cn(
-        "cn-input-otp flex items-center has-disabled:opacity-50",
+        "group/otp flex w-full items-center gap-2 has-disabled:opacity-50",
         containerClassName
       )}
       spellCheck={false}
@@ -31,10 +31,7 @@ function InputOTPGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="input-otp-group"
-      className={cn(
-        "flex items-center rounded-none has-aria-invalid:border-destructive has-aria-invalid:ring-1 has-aria-invalid:ring-destructive/20 dark:has-aria-invalid:ring-destructive/40",
-        className
-      )}
+      className={cn("flex min-w-0 flex-1 items-center gap-2", className)}
       {...props}
     />
   )
@@ -54,33 +51,41 @@ function InputOTPSlot({
     <div
       data-slot="input-otp-slot"
       data-active={isActive}
+      data-filled={char ? true : undefined}
       className={cn(
-        "relative flex size-8 items-center justify-center border-y border-r border-input text-xs transition-all outline-none first:rounded-none first:border-l last:rounded-none aria-invalid:border-destructive data-[active=true]:z-10 data-[active=true]:border-ring data-[active=true]:ring-1 data-[active=true]:ring-ring/50 data-[active=true]:aria-invalid:border-destructive data-[active=true]:aria-invalid:ring-destructive/20 dark:bg-input/30 dark:data-[active=true]:aria-invalid:ring-destructive/40",
+        "pointer-events-none relative flex h-11 min-w-0 flex-1 items-center justify-center rounded-xl border border-input bg-input/20 text-lg font-medium tabular-nums shadow-xs transition-[background-color,border-color,box-shadow] duration-150 motion-reduce:transition-none dark:bg-input/30",
+        "data-filled:bg-background dark:data-filled:bg-input/40",
+        "data-[active=true]:z-10 data-[active=true]:border-primary data-[active=true]:bg-background data-[active=true]:ring-3 data-[active=true]:ring-primary/50",
+        "group-has-aria-invalid/otp:border-destructive group-has-aria-invalid/otp:data-[active=true]:border-destructive group-has-aria-invalid/otp:data-[active=true]:ring-destructive/20 dark:group-has-aria-invalid/otp:border-destructive/50",
         className
       )}
       {...props}
     >
-      {char}
+      {char && (
+        <span
+          key={char}
+          className="motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-75 motion-safe:slide-in-from-bottom-2 motion-safe:duration-200 motion-safe:ease-out"
+        >
+          {char}
+        </span>
+      )}
       {hasFakeCaret && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="h-4 w-px animate-caret-blink bg-foreground duration-1000" />
+          <div className="h-5 w-0.5 rounded-full bg-foreground motion-safe:animate-caret-blink" />
         </div>
       )}
     </div>
   )
 }
 
-function InputOTPSeparator({ ...props }: React.ComponentProps<"div">) {
+function InputOTPSeparator({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="input-otp-separator"
-      className="flex items-center [&_svg:not([class*='size-'])]:size-4"
       role="separator"
+      className={cn("h-0.5 w-2 shrink-0 rounded-full bg-border", className)}
       {...props}
-    >
-      <IconMinus
-      />
-    </div>
+    />
   )
 }
 

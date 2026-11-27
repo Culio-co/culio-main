@@ -38,7 +38,7 @@ function WorkspaceInbox({ conversationId }: { conversationId?: Id<"conversations
   const showListPane = useMediaQuery(tablet)
   const showContextPane = useMediaQuery(desktop)
   const list = <ConversationList selected={conversationId} />
-  const mainMinSize = showContextPane && conversationId ? "512px" : showListPane ? "280px" : "0%"
+  const mainMinSize = showContextPane && conversationId ? "32rem" : showListPane ? "17.5rem" : "0%"
   const main = conversationId ? (
     <DashboardQueryBoundary key={conversationId} title="Conversation couldn’t load" unavailable="Conversation unavailable"
       back={{ href: inboxUrl("/dashboard/inbox", new URLSearchParams(params)), label: "Back to Inbox" }} className="m-3">
@@ -53,7 +53,7 @@ function WorkspaceInbox({ conversationId }: { conversationId?: Id<"conversations
     <div className="min-h-0 min-w-0 flex-1 overflow-hidden border-b bg-background">
       <ResizablePanelGroup orientation="horizontal">
         {showListPane && (
-          <ResizablePanel id="conversation-list" defaultSize="30%" minSize="215px" maxSize="480px">{list}</ResizablePanel>
+          <ResizablePanel id="conversation-list" defaultSize="30%" minSize="13.4375rem" maxSize="30rem">{list}</ResizablePanel>
         )}
         {showListPane && <ResizableHandle />}
         <ResizablePanel id="conversation-main" minSize={mainMinSize}>
@@ -74,7 +74,7 @@ function StartConversation({ contactId }: { contactId: Id<"contacts"> }) {
   return (
     <div className="space-y-3">
       <p>Open a new thread for this contact.</p>
-      <Button disabled={busy} onClick={async () => {
+      <Button loading={busy} onClick={async () => {
         setBusy(true)
         try {
           const id = await run(() => start({ businessId, contactId }))
@@ -82,7 +82,7 @@ function StartConversation({ contactId }: { contactId: Id<"contacts"> }) {
         } finally {
           setBusy(false)
         }
-      }}>{busy ? "Opening…" : "Start conversation"}</Button>
+      }}>Start conversation</Button>
       <Link className="block text-sm underline" href={deepLinks.contact(contactId)}>Back to contact</Link>
       <Link className="block text-sm underline md:hidden" href={inboxUrl("/dashboard/inbox", new URLSearchParams(params))}>Back to Inbox</Link>
     </div>
@@ -164,7 +164,7 @@ function Thread({ conversationId, tabletOrLarger, desktopContext }: {
       <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b px-3 py-1.5 md:py-2.5">
         <Link href={inboxUrl("/dashboard/inbox", new URLSearchParams(params))} aria-label="Back to Inbox"
           className="grid size-10 shrink-0 place-items-center rounded-md hover:bg-muted md:hidden">
-          <IconArrowLeft size={19} aria-hidden />
+          <IconArrowLeft className="size-4.75" aria-hidden />
         </Link>
         <div className="min-w-0 flex-1 basis-[calc(100%-3rem)] md:basis-full xl:basis-auto">
           <h2 className="truncate font-semibold">{name ?? "Conversation"}{contact?.isSample && <span className="ml-2 text-xs font-normal text-muted-foreground">(Sample)</span>}</h2>
@@ -188,7 +188,7 @@ function Thread({ conversationId, tabletOrLarger, desktopContext }: {
       {panel && failures.length > 0 && <FailedDeliveries failures={failures} contactId={panel.contact._id} />}
       {canPage && (
         <div className="flex justify-center border-b px-3 py-1">
-          <Button variant="ghost" size="xs" disabled={status === "LoadingMore"} onClick={() => loadMore(40)}>Load older messages</Button>
+          <Button variant="ghost" size="xs" loading={status === "LoadingMore"} onClick={() => loadMore(40)}>Load older messages</Button>
         </div>
       )}
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-muted/25 px-3 [overflow-anchor:none] [overflow-wrap:anywhere] md:px-4" aria-label="Messages">
@@ -228,10 +228,10 @@ function Thread({ conversationId, tabletOrLarger, desktopContext }: {
   return (
     <Sheet open={!desktopContext && sheetOpen} onOpenChange={setSheetOpen}>
       <ResizablePanelGroup orientation="horizontal">
-        <ResizablePanel id="thread" minSize={desktopContext ? "280px" : "0%"}>{thread}</ResizablePanel>
+        <ResizablePanel id="thread" minSize={desktopContext ? "17.5rem" : "0%"}>{thread}</ResizablePanel>
         {panel && desktopContext && contextOpen && <ResizableHandle />}
         {panel && desktopContext && contextOpen && (
-          <ResizablePanel id="contact-context" defaultSize="44%" minSize="230px" maxSize="460px">
+          <ResizablePanel id="contact-context" defaultSize="44%" minSize="14.375rem" maxSize="28.75rem">
             <aside aria-label="Contact context" className="h-full overflow-y-auto overscroll-contain p-4 [overflow-wrap:anywhere]">
               <h2 className="mb-3 font-semibold">Contact details</h2>
               <ContextDetails panel={panel} members={members} onOpen={setAction} />

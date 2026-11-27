@@ -20,7 +20,7 @@ export function scanResponse(result: ScanResult): Response {
   if (result.target) return new Response(null, { status: 302, headers: { ...PRIVATE_HEADERS, Location: result.target } });
   const message = escapeHtml(result.prefilledText);
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Demo chat link</title>
-<style>body{font-family:system-ui,sans-serif;margin:0;padding:24px;background:#fafafa;color:#111}main{max-width:28rem;margin:10vh auto;background:#fff;border:1px solid #e5e5e5;padding:24px}p{line-height:1.5}blockquote{margin:16px 0;padding:12px;background:#f4f4f5;border-left:3px solid #f97316;white-space:pre-wrap}</style></head>
+<style>html{font-size:90%}body{font-family:system-ui,sans-serif;margin:0;padding:1.5rem;background:#fafafa;color:#111}main{max-width:28rem;margin:10vh auto;background:#fff;border:1px solid #e5e5e5;padding:1.5rem}p{line-height:1.5}blockquote{margin:1rem 0;padding:.75rem;background:#f4f4f5;border-left:.1875rem solid #f97316;white-space:pre-wrap}</style></head>
 <body><main><h1>Demo chat link</h1><p>This QR code belongs to a demo workspace, so it can't open a real chat. In a connected workspace it opens ${result.demo ? "the business's chat" : "a chat"} with this message ready to send:</p><blockquote>${message}</blockquote><p>The business can simulate this message from its Culio dashboard.</p></main></body></html>`;
   return new Response(html, { status: 200, headers: { ...PRIVATE_HEADERS, "Content-Type": "text/html; charset=utf-8" } });
 }

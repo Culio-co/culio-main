@@ -41,7 +41,7 @@ export function CampaignDetail({ campaignId }: { campaignId: Id<"campaigns"> }) 
                 description={`${GOAL_LABELS[campaign.goal]} · ${STRATEGY_LABELS[campaign.channelStrategy]} · ${segment ? segment.name : campaign.audience.type === "contacts" ? "Chosen contacts" : "No audience"}`}
                 actions={<div className="flex flex-wrap items-center gap-2">
                     <StatusBadge status={campaign.status} />
-                    {campaign.status === "draft" && can("campaigns.manage") && <LinkButton variant="bevel" href={`/dashboard/campaigns/${campaign._id}/edit`}>Continue editing</LinkButton>}
+                    {campaign.status === "draft" && can("campaigns.manage") && <LinkButton href={`/dashboard/campaigns/${campaign._id}/edit`}>Continue editing</LinkButton>}
                     {can("campaigns.manage") && <Button variant="outline" onClick={async () => { const id = await run(() => duplicate({ businessId, campaignId })); if (id) router.push(`/dashboard/campaigns/${id}/edit`) }}>Duplicate</Button>}
                     {(active || campaign.status === "pending_approval") && can("campaigns.send") && <Button variant="ghost" onClick={() => setCancelling(true)}>Cancel</Button>}
                 </div>} />
@@ -51,7 +51,7 @@ export function CampaignDetail({ campaignId }: { campaignId: Id<"campaigns"> }) 
                 <Panel title="Waiting for approval">
                     {can("campaigns.approve") ? (
                         <div className="flex flex-wrap items-end gap-3">
-                            <Button variant="bevel" onClick={async () => { const done = await run(() => approve({ businessId, campaignId })); if (done !== undefined) toast.success("Approved") }}>Approve and send</Button>
+                            <Button onClick={async () => { const done = await run(() => approve({ businessId, campaignId })); if (done !== undefined) toast.success("Approved") }}>Approve and send</Button>
                             <FormField id="reject-reason" label="Or request changes" className="min-w-64 flex-1"><Input id="reject-reason" value={rejectReason} onChange={event => setRejectReason(event.target.value)} placeholder="What should change?" /></FormField>
                             <Button variant="outline" disabled={!rejectReason.trim()} onClick={() => run(() => reject({ businessId, campaignId, reason: rejectReason }))}>Request changes</Button>
                         </div>

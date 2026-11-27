@@ -16,7 +16,7 @@ export function LoadSampleData({ label = "Explore with sample data" }: { label?:
   if (!can("settings.manage") || business.sampleDataLoaded) return null
 
   return (
-    <Button variant="outline" disabled={pending} onClick={async () => {
+    <Button variant="outline" loading={pending} onClick={async () => {
       setPending(true)
       try {
         const result = await run(() => load({ businessId }))
@@ -25,7 +25,7 @@ export function LoadSampleData({ label = "Explore with sample data" }: { label?:
         setPending(false)
       }
     }}>
-      {pending ? "Loading sample data…" : label}
+      {label}
     </Button>
   )
 }

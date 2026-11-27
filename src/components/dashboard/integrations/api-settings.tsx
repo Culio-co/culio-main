@@ -1,5 +1,6 @@
 "use client"
 
+import { Checkbox } from "@/components/ui/checkbox"
 import { useState } from "react"
 import { useAction, useMutation } from "convex/react"
 import { toast } from "sonner"
@@ -54,7 +55,7 @@ export function ApiSettings() {
     return (
         <PageBody>
             <PageHeader title="API and webhooks" description="Connect Culio to your own systems: create contacts, send messages and receive events."
-                actions={<Button variant="bevel" disabled={data.locked} onClick={() => setCreating(true)}>Create API key</Button>} />
+                actions={<Button disabled={data.locked} onClick={() => setCreating(true)}>Create API key</Button>} />
             {data.locked && <EmptyState title="The API is on the Pro plan" body="Upgrade to create API keys and webhooks. Existing keys stop working while the plan doesn't include the API."
                 actions={<Button onClick={() => upgrade({ message: "The API and webhooks require a different plan." })}>Upgrade</Button>} />}
             <Panel title="API keys" description="Keys are shown once when you create them. Revoked keys stop working immediately.">
@@ -96,25 +97,30 @@ function CreateKeyDialog({ open, onOpenChange, scopes, onCreate }: { open: boole
     const [pending, setPending] = useState(false)
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-lg">
+            <DialogContent
+              className="sm:max-w-lg"
+              render={<form onSubmit={async event => { event.preventDefault(); setPending(true); await onCreate(name, chosen); setPending(false) }} />}
+              footer={
+                <DialogFooter>
+                    <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+                    <Button type="submit" loading={pending} disabled={!name.trim() || chosen.length === 0}>Create key</Button>
+                </DialogFooter>
+              }
+            >
                 <DialogTitle>Create an API key</DialogTitle>
                 <DialogDescription>Give each tool its own key and only the permissions it needs.</DialogDescription>
-                <form className="grid gap-4" onSubmit={async event => { event.preventDefault(); setPending(true); await onCreate(name, chosen); setPending(false) }}>
+                <div className="grid gap-4">
                     <FormField id="key-name" label="Name"><Input id="key-name" required maxLength={60} value={name} onChange={event => setName(event.target.value)} placeholder="Zapier" /></FormField>
                     <fieldset className="grid gap-2">
                         <legend className="text-sm font-medium">Permissions</legend>
                         {scopes.map(scope => (
                             <label key={scope} className="flex items-center gap-2 text-sm">
-                                <input type="checkbox" checked={chosen.includes(scope)} onChange={event => setChosen(current => event.target.checked ? [...current, scope] : current.filter(item => item !== scope))} />
+                                <Checkbox checked={chosen.includes(scope)} onCheckedChange={checked => setChosen(current => checked ? [...current, scope] : current.filter(item => item !== scope))} />
                                 {SCOPE_LABELS[scope] ?? scope} <code className="text-xs text-muted-foreground">{scope}</code>
                             </label>
                         ))}
                     </fieldset>
-                    <DialogFooter>
-                        <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-                        <Button type="submit" variant="bevel" disabled={pending || !name.trim() || chosen.length === 0}>{pending ? "Creating…" : "Create key"}</Button>
-                    </DialogFooter>
-                </form>
+                </div>
             </DialogContent>
         </Dialog>
     )

@@ -54,10 +54,19 @@ export function FollowUpDialog({
 
   return (
     <Dialog open onOpenChange={open => { if (!open && !busy) onClose() }}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg" showCloseButton={!busy}>
+      <DialogContent
+        className="max-h-[90dvh] overflow-y-auto sm:max-w-lg" showCloseButton={!busy}
+        render={<form onSubmit={submit} />}
+        footer={
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
+            <Button type="submit" loading={busy}>{heading}</Button>
+          </DialogFooter>
+        }
+      >
         <DialogTitle>{heading}</DialogTitle>
         <DialogDescription>The date and time use {business.timezone.replaceAll("_", " ")}.</DialogDescription>
-        <form className="grid gap-3" onSubmit={submit}>
+        <div className="grid gap-3">
           <label className="grid gap-1 text-sm">Title
             <Input name="title" maxLength={160} required defaultValue={mode === "task" ? "" : "Follow up with contact"} />
           </label>
@@ -68,11 +77,7 @@ export function FollowUpDialog({
           </div>
           <label className="grid gap-1 text-sm">Note<Textarea name="note" maxLength={5000} /></label>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-          <DialogFooter>
-            <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
-            <Button type="submit" loading={busy}>{heading}</Button>
-          </DialogFooter>
-        </form>
+        </div>
       </DialogContent>
     </Dialog>
   )

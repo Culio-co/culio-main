@@ -28,7 +28,7 @@ export function TemplatesLibrary() {
     return (
         <PageBody>
             <PageHeader title="Templates" description="Reusable WhatsApp and SMS messages for campaigns, automations and the Inbox."
-                actions={<PermissionGate permission="templates.manage"><LinkButton variant="bevel" href="/dashboard/templates/new">Create template</LinkButton></PermissionGate>} />
+                actions={<PermissionGate permission="templates.manage"><LinkButton href="/dashboard/templates/new">Create template</LinkButton></PermissionGate>} />
             <PageTabs active={tab === "library" ? "/dashboard/templates?tab=library" : "/dashboard/templates"}
                 tabs={[{ label: "My templates", href: "/dashboard/templates" }, { label: "Culio library", href: "/dashboard/templates?tab=library" }]} />
             {tab === "library" ? <Library /> : <MyTemplates />}
@@ -60,7 +60,7 @@ function MyTemplates() {
             {loading === "LoadingFirstPage" ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map(i => <Skeleton key={i} className="h-40" />)}</div>
                 : results.length === 0 ? (
                     <EmptyState title="No templates yet" body="Start from a proven message in the Culio library, or write your own."
-                        actions={<><LinkButton variant="bevel" href="/dashboard/templates?tab=library">Browse the library</LinkButton><PermissionGate permission="templates.manage"><LinkButton variant="outline" href="/dashboard/templates/new">Create template</LinkButton></PermissionGate></>} />
+                        actions={<><LinkButton href="/dashboard/templates?tab=library">Browse the library</LinkButton><PermissionGate permission="templates.manage"><LinkButton variant="outline" href="/dashboard/templates/new">Create template</LinkButton></PermissionGate></>} />
                 ) : (
                     <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                         {results.map(template => (
@@ -121,7 +121,7 @@ function Library() {
                             <p className="text-xs text-muted-foreground">Best for: {entry.bestFor} · about {entry.setupMinutes} min to set up</p>
                             <div className="mt-auto flex items-center gap-2 pt-2">
                                 {can("templates.manage") && (
-                                    <Button size="sm" variant={entry.inBusiness ? "outline" : "bevel"} onClick={async () => {
+                                    <Button size="sm" variant={entry.inBusiness ? "outline" : "default"} onClick={async () => {
                                         const id = await run(() => clone({ businessId, systemKey: entry.systemKey }))
                                         if (id) router.push(`/dashboard/templates/${id}`)
                                     }}>{entry.inBusiness ? "Use again" : "Use template"}</Button>

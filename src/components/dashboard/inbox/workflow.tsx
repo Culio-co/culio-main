@@ -159,10 +159,19 @@ export function WorkflowDialog({ panel, members, action, onClose }: WorkflowProp
 
   return (
     <Dialog open onOpenChange={open => { if (!open && !busy) onClose() }}>
-      <DialogContent showCloseButton={!busy}>
+      <DialogContent
+        showCloseButton={!busy}
+        render={<form onSubmit={submit} />}
+        footer={
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
+            <Button type="submit" variant={destructive ? "destructive" : "default"} loading={busy}>{labels.label}</Button>
+          </DialogFooter>
+        }
+      >
         <DialogTitle>{labels.title}</DialogTitle>
         <DialogDescription>{labels.description}</DialogDescription>
-        <form className="grid gap-3" onSubmit={submit}>
+        <div className="grid gap-3">
           {action === "assign" && (
             <label className="grid gap-1 text-sm">Assignee
               <select name="assignee" className="rounded border bg-background p-2"
@@ -195,11 +204,7 @@ export function WorkflowDialog({ panel, members, action, onClose }: WorkflowProp
             </label>
           )}
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
-            <Button type="submit" variant={destructive ? "destructive" : "default"} loading={busy}>{labels.label}</Button>
-          </DialogFooter>
-        </form>
+        </div>
       </DialogContent>
     </Dialog>
   )

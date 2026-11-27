@@ -85,7 +85,7 @@ function SimulationForm({ channels, conversationId, defaultChannel = "whatsapp" 
             </select>
           </label>
           <label className="block text-sm">Message<Textarea required value={body} maxLength={4096} disabled={busy} onChange={event => setBody(event.target.value)} /></label>
-          <Button disabled={busy || !body.trim() || (!conversationId && !phone.trim())} type="submit">{busy ? "Simulating…" : "Simulate message"}</Button>
+          <Button loading={busy} disabled={!body.trim() || (!conversationId && !phone.trim())} type="submit">Simulate message</Button>
         </form>
       </DialogContent>
     </Dialog>

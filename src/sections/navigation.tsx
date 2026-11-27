@@ -1,8 +1,9 @@
 "use client"
 
+import { openCulioSetupBooking } from "@/components/common/cal-trigger"
 import { NavItem } from "@/components/common/nav-item"
-import { buttonVariants } from "@/components/ui/button"
-import { CULIO_BOOKING_URL, navItems } from "@/constants"
+import { Button } from "@/components/ui/button"
+import { navItems } from "@/constants"
 import { cn } from "@/lib/utils"
 import Image from "next/image"
 import Link from "next/link"
@@ -12,7 +13,7 @@ const Navigation = () => {
     const pathname = usePathname()
 
     return (
-        <aside className="sticky bg-background top-0 z-50 hidden lg:block">
+        <aside className="sticky bg-background top-0 z-50 hidden overflow-x-clip lg:block">
             <header
                 className="max-w-screen px-2 pt-2"
             >
@@ -52,9 +53,9 @@ const Navigation = () => {
                     </nav>
 
                     <div className="flex flex-1 items-center justify-end">
-                        <a href={CULIO_BOOKING_URL} className={buttonVariants()}>
+                        <Button type="button" aria-haspopup="dialog" onClick={openCulioSetupBooking}>
                             Book a demo
-                        </a>
+                        </Button>
                     </div>
                 </div>
             </header>

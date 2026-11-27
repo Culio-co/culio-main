@@ -4,10 +4,20 @@ import { fetchAuthQuery } from "@/lib/auth-server"
 import { api } from "../../../convex/_generated/api"
 
 export default async function Page() {
-    await requireVerifiedUser()
-    const [pricing, canStartFreeCheckout] = await Promise.all([
+    const user = await requireVerifiedUser()
+    const [pricing, canStartFreeCheckout, workspace] = await Promise.all([
         fetchAuthQuery(api.billing.getPricing, {}),
         fetchAuthQuery(api.freeCheckout.canStart, {}),
+        fetchAuthQuery(api.workspace.queries.current, {}),
     ])
-    return <ActivationPage pricing={pricing} canStartFreeCheckout={canStartFreeCheckout} />
+
+    return (
+        <ActivationPage
+            userId={user._id}
+            image={user.image}
+            pricing={pricing}
+            canStartFreeCheckout={canStartFreeCheckout}
+            workspaceStatus={workspace.active?.entitlements.status}
+        />
+    )
 }

@@ -1,5 +1,6 @@
 "use client"
 
+import { Checkbox } from "@/components/ui/checkbox"
 import { useState, type ComponentProps, type FormEvent, type ReactNode } from "react"
 import { toast } from "sonner"
 import { useRunAction } from "@/components/dashboard/kit"
@@ -15,7 +16,7 @@ export function TextField({ label, ...props }: ComponentProps<"input"> & { label
 }
 
 export function Toggle({ label, name, checked }: { label: string; name: string; checked: boolean }) {
-  return <label className="flex items-center gap-2 text-sm"><input name={name} type="checkbox" defaultChecked={checked} />{label}</label>
+  return <label className="flex items-center gap-2 text-sm"><Checkbox name={name} defaultChecked={checked} />{label}</label>
 }
 
 export function SaveForm({ children, save, label = "Save changes", success = "Settings saved." }: {

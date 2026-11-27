@@ -47,7 +47,7 @@ export const Timeline = ({ data }: { data: TimelineEntry[] }) => {
                             </div>
                             <div className="hidden md:block items-start lg:pl-12 md:-mt-4">
                                 <div className="flex flex-col items-center gap-2 mt-4">
-                                    <Image width={40} height={40} src="/assets/icon.png" className="overflow-clip" alt="Culio" />
+                                    <Image width={40} height={40} src="/assets/icon.png" className="size-10 overflow-clip" alt="Culio" />
                                     <div className="flex flex-col gap-2.5">
                                         <div className="flex flex-col items-center">
                                             <p className=" text-sm">Culio.co</p>

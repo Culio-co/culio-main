@@ -36,14 +36,14 @@ export default function PlanWelcome({
         >
             <DialogContent
                 showCloseButton={false}
-                className="max-w-[calc(100%-2rem)] gap-0 rounded-[22px] border border-border bg-card p-7 text-center
-                           ring-0 sm:max-w-[365px]"
+                className="sm:max-w-[365px]"
+                bodyClassName="gap-0 p-7 text-center"
             >
                 <span
                     aria-hidden="true"
                     className="mx-auto mb-4 flex size-11 items-center justify-center rounded-full bg-primary/10 text-primary"
                 >
-                    <IconCheck size={23} stroke={2} />
+                    <IconCheck className="size-5.75" stroke={2} />
                 </span>
                 <DialogTitle className="text-xl font-semibold tracking-tight text-foreground">
                     Welcome to the Pro plan
@@ -59,8 +59,7 @@ export default function PlanWelcome({
                     render={
                         <Button
                             type="button"
-                            variant="bevel"
-                            className="mt-6 h-10 w-full rounded-xl! text-xs"
+                            className="mt-6 w-full rounded-xl! text-xs"
                         />
                     }
                 >

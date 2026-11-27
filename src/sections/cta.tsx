@@ -1,7 +1,7 @@
 "use client"
 
-import { buttonVariants } from "@/components/ui/button"
-import { CULIO_BOOKING_URL } from "@/constants"
+import { openCulioSetupBooking } from "@/components/common/cal-trigger"
+import { Button, buttonVariants } from "@/components/ui/button"
 import Link from "next/link"
 import { appHref } from "@/lib/site-urls"
 import { motion } from "motion/react"
@@ -23,12 +23,19 @@ const Cta = () => {
                     transition={{ duration: 0.4 }}
                     className="mt-8 flex w-full flex-col items-stretch justify-center gap-3 sm:w-auto sm:flex-row"
                 >
-                    <Link href={appHref("/sign-up")} className={buttonVariants({ className: "h-12 px-7" })}>
+                    <Link href={appHref("/sign-up")} className={buttonVariants({ size: "lg", className: "px-7" })}>
                         Get started for free
                     </Link>
-                    <a href={CULIO_BOOKING_URL} className={buttonVariants({ variant: "outline", className: "h-12 px-7" })}>
+                    <Button
+                        type="button"
+                        aria-haspopup="dialog"
+                        variant="outline"
+                        size="lg"
+                        className="px-7"
+                        onClick={openCulioSetupBooking}
+                    >
                         Book a demo
-                    </a>
+                    </Button>
                 </motion.div>
             </div>
         </section>

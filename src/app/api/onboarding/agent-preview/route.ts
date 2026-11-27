@@ -1,7 +1,7 @@
 import { z } from "zod"
 import { fetchAuthMutation, fetchAuthQuery, isAuthenticated } from "@/lib/auth-server"
 import { agentPreviewHistoryLimit, agentPreviewMessageLimit, agentPreviewStyles, type AgentPreviewEvent } from "@/lib/agent-preview"
-import { industries } from "@/components/onboarding/industry-design"
+import { industries, subcategoryMaxLength } from "@/components/onboarding/industry-design"
 import { mastra } from "@/mastra"
 import { agentPreviewModel } from "@/mastra/agents/agent-preview"
 import { api } from "../../../../../convex/_generated/api"
@@ -18,7 +18,7 @@ const previewRequest = z.object({
         capabilities: z.array(z.string().max(80)).min(1).max(4),
     }),
     category: z.string().max(80),
-    subcategory: z.string().max(80).optional(),
+    subcategory: z.string().trim().max(subcategoryMaxLength).optional(),
     website: z.string().trim().max(500).optional(),
     messages: z.array(z.object({
         role: z.enum(["user", "agent"]),
@@ -77,7 +77,11 @@ export async function POST(request: Request) {
         const { agent, category, subcategory, website, messages } = parsed.data
         const industry = Object.hasOwn(industries, category) ? industries[category] : undefined
         const capabilities = industry?.capabilities.filter(([name]) => agent.capabilities.includes(name))
-        if (!industry || capabilities?.length !== agent.capabilities.length || (subcategory && !industry.subcategories.includes(subcategory))) {
+        if (
+            !industry ||
+            capabilities?.length !== agent.capabilities.length ||
+            (category !== "Other" && subcategory && !industry.subcategories.includes(subcategory))
+        ) {
             return problem(400, "Check your agent settings and try again.")
         }
 

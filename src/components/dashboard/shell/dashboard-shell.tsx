@@ -18,6 +18,7 @@ import { WorkspaceProvider, useWorkspace, useUpgradeGate, useRunAction, useWorks
 import { EmptyState, PageBody, SystemBanner } from "../kit/presentation"
 import { BillingNotices } from "../billing/notices"
 import { Sidebar, SidebarProvider, SidebarContent } from "@/components/ui/sidebar"
+import { ProfileAvatar } from "@/components/ui/avatar"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -30,10 +31,12 @@ type Current = FunctionReturnType<typeof api.workspace.queries.current>
 export function DashboardShell({
   initial,
   initialTime,
+  profileImage,
   children,
 }: {
   initial: Current
   initialTime: number
+  profileImage?: string | null
   children: ReactNode
 }) {
   const { isAuthenticated, isLoading } = useConvexAuth()
@@ -53,7 +56,7 @@ export function DashboardShell({
     )
   return (
     <WorkspaceProvider key={data.active.business._id} workspace={data.active} initialTime={initialTime}>
-      <Shell businesses={data.businesses} channels={data.active.channelsSummary} billingNoticesAvailable={data.active.billingNoticesAvailable}>
+      <Shell businesses={data.businesses} channels={data.active.channelsSummary} billingNoticesAvailable={data.active.billingNoticesAvailable} profileImage={profileImage}>
         {children}
       </Shell>
     </WorkspaceProvider>
@@ -64,11 +67,13 @@ function Shell({
   businesses,
   channels,
   billingNoticesAvailable,
+  profileImage,
   children,
 }: {
   businesses: Current["businesses"]
   channels: NonNullable<Current["active"]>["channelsSummary"]
   billingNoticesAvailable?: boolean
+  profileImage?: string | null
   children: ReactNode
 }) {
   const workspace = useWorkspace()
@@ -116,7 +121,7 @@ function Shell({
       className="flex items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-accent-foreground"
     >
       <span className="relative shrink-0">
-        <item.icon size={19} aria-hidden />
+        <item.icon className="size-4.75" aria-hidden />
         {item.href === "/dashboard/inbox" && <span className="absolute -top-2 -right-3 lg:hidden">{inboxBadge}</span>}
       </span>
       <span className={compact && !wide ? "sr-only lg:not-sr-only" : undefined}>{item.label}</span>{item.href === "/dashboard/inbox" && <span className="ml-auto hidden lg:inline-flex">{inboxBadge}</span>}
@@ -224,8 +229,8 @@ function Shell({
             <DashboardSearch />
             {!!actions.length && (
               <Popover>
-                <PopoverTrigger render={<Button variant="bevel" className="min-h-10 shrink-0 md:min-h-0" aria-label="Create" />}>
-                  <IconPlus size={16} />
+                <PopoverTrigger render={<Button aria-label="Create" />}>
+                  <IconPlus className="size-4" />
                   <span className="hidden sm:inline">Create</span>
                 </PopoverTrigger>
                 <PopoverContent>
@@ -236,7 +241,7 @@ function Shell({
                         key={a.label}
                         onClick={() => upgrade({ message: a.label + " requires a different plan." })}
                       >
-                        <IconLock size={14} />
+                        <IconLock className="size-3.5" />
                         {a.label}
                       </button>
                     ) : (
@@ -251,7 +256,7 @@ function Shell({
             <NotificationBell />
             <Popover>
               <PopoverTrigger aria-label="Help" className="grid size-10 shrink-0 place-items-center rounded-md hover:bg-muted md:size-9">
-                <IconHelp size={19} />
+                <IconHelp className="size-4.75" />
               </PopoverTrigger>
               <PopoverContent>
                 <Link href="/dashboard#setup">Setup guide</Link>
@@ -264,9 +269,9 @@ function Shell({
             <Popover>
               <PopoverTrigger
                 aria-label="User menu"
-                className="grid size-10 shrink-0 place-items-center rounded-full bg-muted md:size-8"
+                className="size-10 shrink-0 rounded-full md:size-8"
               >
-                {member.name.charAt(0).toUpperCase()}
+                <ProfileAvatar seed={member.userId} src={profileImage} className="size-full" aria-hidden="true" />
               </PopoverTrigger>
               <PopoverContent>
                 <button className="text-left" onClick={() => setProfile(true)}>
@@ -324,7 +329,7 @@ function Shell({
               className="flex min-h-(--dashboard-nav-height) min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 py-2 text-xs aria-[current=page]:bg-accent aria-[current=page]:font-semibold aria-[current=page]:text-accent-foreground"
             >
               <span className="relative">
-                <i.icon size={19} aria-hidden />
+                <i.icon className="size-4.75" aria-hidden />
                 {i.href === "/dashboard/inbox" && <span className="absolute -top-2 -right-3">{inboxBadge}</span>}
               </span>
               {i.label}
@@ -333,7 +338,7 @@ function Shell({
           <SheetTrigger
             className="flex min-h-(--dashboard-nav-height) min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 py-2 text-xs"
           >
-            <IconDots size={19} aria-hidden />
+            <IconDots className="size-4.75" aria-hidden />
             More
           </SheetTrigger>
         </nav>
@@ -376,7 +381,7 @@ function Shell({
             <p className="text-sm text-muted-foreground">
               Uses the location, time zone and currency of {business.name}.
             </p>
-            <Button type="submit" variant="bevel" disabled={saving || !name.trim()}>
+            <Button type="submit" loading={saving} disabled={!name.trim()}>
               Create business
             </Button>
           </form>

@@ -53,7 +53,7 @@ export function ChannelsOverview() {
             {onlyDemo && <SystemBanner>You are using the demo channel. Connect WhatsApp to message real customers.</SystemBanner>}
             {channels.length === 0 && (
                 <EmptyState title="No channels yet" body="Start with the demo channel to try Culio, then connect WhatsApp or SMS when you're ready."
-                    actions={<LinkButton variant="bevel" href="/dashboard/channels/whatsapp">Set up a channel</LinkButton>} />
+                    actions={<LinkButton href="/dashboard/channels/whatsapp">Set up a channel</LinkButton>} />
             )}
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                 <ChannelCard icon={<IconBrandWhatsapp aria-hidden className="size-5" />} title="WhatsApp Business" status={channelStatus(whatsapp)}
@@ -61,7 +61,7 @@ export function ChannelsOverview() {
                         <p>{whatsapp.displayName}{whatsapp.phoneNumber ? ` · ${whatsapp.phoneNumber}` : ""}</p>
                         <p>{whatsapp.lastActivityAt ? <>Last activity <RelativeTime at={whatsapp.lastActivityAt} /></> : "No activity yet"} · {overview.periodWhatsappMessages} live messages this month</p>
                     </> : "Reply to enquiries and send campaigns on WhatsApp."}>
-                    <LinkButton variant={whatsapp?.status === "connected" ? "outline" : "bevel"} size="sm" href="/dashboard/channels/whatsapp">
+                    <LinkButton variant={whatsapp?.status === "connected" ? "outline" : "default"} size="sm" href="/dashboard/channels/whatsapp">
                         {!whatsapp ? "Connect" : whatsapp.status === "connected" ? "Manage" : "Reconnect"}
                     </LinkButton>
                 </ChannelCard>
@@ -70,7 +70,7 @@ export function ChannelsOverview() {
                         <p>{sms.senderId ?? sms.displayName}{sms.capabilities.twoWay ? "" : " · one-way"}</p>
                         <p>{overview.smsCredits} SMS credits available · {overview.periodSmsSegments} live segments this month</p>
                     </> : "Reach customers without WhatsApp, and send reminders that arrive without data."}>
-                    <LinkButton variant={sms?.status === "connected" ? "outline" : "bevel"} size="sm" href="/dashboard/channels/sms">
+                    <LinkButton variant={sms?.status === "connected" ? "outline" : "default"} size="sm" href="/dashboard/channels/sms">
                         {!sms ? "Connect" : sms.status === "connected" ? "Manage" : "Reconnect"}
                     </LinkButton>
                 </ChannelCard>

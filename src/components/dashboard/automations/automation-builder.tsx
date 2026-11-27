@@ -174,7 +174,7 @@ function Builder({ automationId, data }: { automationId: Id<"automations">; data
                     <StatusBadge status={automation.status} />
                     {!readOnly && <span className={cn("text-xs", saveState === "error" ? "text-destructive" : "text-muted-foreground")} aria-live="polite">{saveLabel}</span>}
                     {manage && automation.status !== "archived" && (
-                        <Button variant="bevel" disabled={errors.length > 0 || saveState === "saving" || (isLive && !hasUnpublishedChanges && saveState === "saved")}
+                        <Button disabled={errors.length > 0 || saveState === "saving" || (isLive && !hasUnpublishedChanges && saveState === "saved")}
                             onClick={async () => { await flush(); setConfirm("activate") }}>
                             {isLive ? "Publish changes" : "Activate"}
                         </Button>

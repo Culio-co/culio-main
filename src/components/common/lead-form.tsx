@@ -354,7 +354,7 @@ export const LeadForm = ({ onSuccess, className }: LeadFormProps) => {
                 </p>
             )}
 
-            <Button type="submit" className="h-12 w-full" loading={isLoading}>
+            <Button type="submit" size="lg" className="w-full" loading={isLoading}>
                 Get early access
             </Button>
         </form>

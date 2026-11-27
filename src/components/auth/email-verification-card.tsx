@@ -1,22 +1,29 @@
 "use client"
 
-import Link from "next/link"
-import { useEffect, useState, type FormEvent } from "react"
-import { useRouter } from "next/navigation"
-import { IconClipboard, IconMailOpened } from "@tabler/icons-react"
+import { Button, buttonVariants, primaryButtonSurface } from "@/components/ui/button"
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp"
 import { authClient } from "@/lib/auth-client"
 import { withInviteReturn } from "@/lib/invite-return"
-import { Button, bevelSurface, buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { AuthField } from "./auth-field"
+import { IconMailOpened } from "@tabler/icons-react"
+import { REGEXP_ONLY_DIGITS } from "input-otp"
+import Link from "next/link"
+import { useRouter } from "next/navigation"
+import { useEffect, useState, type FormEvent, type RefObject } from "react"
 import { AuthPanel } from "./auth-shell"
 
-type CodeCardProps = { email: string; next?: string } & (
+const codeLength = 6
+
+function normalizeCode(value: string) {
+    return value.replace(/\D/g, "").slice(0, codeLength)
+}
+
+type CodeCardProps = { email: string; next?: string; disabled?: boolean; inputRef?: RefObject<HTMLInputElement | null> } & (
     | { purpose: "sign-in"; onBackToLogin: () => void }
     | { purpose?: "email-verification"; onBackToLogin?: never }
 )
 
-export default function EmailVerificationCard({ email, purpose = "email-verification", onBackToLogin, next }: CodeCardProps) {
+export default function EmailVerificationCard({ email, purpose = "email-verification", onBackToLogin, next, disabled = false, inputRef }: CodeCardProps) {
     const router = useRouter()
     const signingIn = purpose === "sign-in"
     const [code, setCode] = useState("")
@@ -25,6 +32,7 @@ export default function EmailVerificationCard({ email, purpose = "email-verifica
     const [cooldown, setCooldown] = useState(60)
     const [notice, setNotice] = useState("")
     const [error, setError] = useState("")
+    const busy = disabled || pending || resending
 
     useEffect(() => {
         if (cooldown <= 0) return
@@ -33,13 +41,13 @@ export default function EmailVerificationCard({ email, purpose = "email-verifica
     }, [cooldown])
 
     const updateCode = (value: string) => {
-        setCode(value.replace(/\D/g, "").slice(0, 6))
+        setCode(value)
         setError("")
     }
 
     const submit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault()
-        if (pending || resending || code.length !== 6) return
+        if (busy || code.length !== codeLength) return
         setPending(true)
         setError("")
         setNotice("")
@@ -63,7 +71,7 @@ export default function EmailVerificationCard({ email, purpose = "email-verifica
     }
 
     const resend = async () => {
-        if (cooldown > 0 || resending || pending) return
+        if (cooldown > 0 || busy) return
         setResending(true)
         setError("")
         setNotice("")
@@ -78,7 +86,7 @@ export default function EmailVerificationCard({ email, purpose = "email-verifica
             }
             setCooldown(60)
             setCode("")
-            setNotice("A new code has been requested. Check your inbox.")
+            setNotice("")
         } catch {
             setError("Unable to connect. Please try again.")
         } finally {
@@ -86,53 +94,38 @@ export default function EmailVerificationCard({ email, purpose = "email-verifica
         }
     }
 
-    const paste = async () => {
-        try {
-            updateCode(await navigator.clipboard.readText())
-        } catch {
-            setError("Paste the code directly into the OTP field.")
-        }
-    }
-
     return (
         <AuthPanel
             footer={
-                email && (
-                    <>
-                        Didn&apos;t receive the code?{" "}
-                        <button
-                            type="button"
-                            onClick={resend}
-                            disabled={cooldown > 0 || resending || pending}
-                            className="cursor-pointer text-primary hover:underline
-                                   disabled:cursor-default disabled:text-muted-foreground disabled:no-underline"
-                        >
-                            {resending
-                                ? "Sending…"
-                                : cooldown > 0
-                                  ? `Resend in ${cooldown}s`
-                                  : "Resend Code"}
-                        </button>
-                    </>
+                email && signingIn && (
+                    <button
+                        type="button"
+                        onClick={onBackToLogin}
+                        disabled={busy}
+                        className="cursor-pointer rounded-sm text-foreground hover:text-primary
+                                   focus-visible:outline-2 focus-visible:outline-primary
+                                   disabled:cursor-default disabled:opacity-50 disabled:no-underline"
+                    >
+                        Back to login
+                    </button>
                 )
             }
         >
             <div
                 aria-hidden="true"
-                className={cn(bevelSurface, "mx-auto mb-6 grid size-14 place-items-center")}
+                className={cn(
+                    "mx-auto mb-4 grid size-14 place-items-center rounded-[14px] border",
+                    primaryButtonSurface,
+                )}
             >
-                <IconMailOpened size={30} stroke={1.5} />
+                <IconMailOpened className="size-8" stroke={1.5} />
             </div>
-            <h1 id="auth-title" className="text-center text-lg font-medium tracking-tight">
+            <h1 id="auth-title" className="text-center text-lg md:text-xl font-medium tracking-tight">
                 Check your inbox
             </h1>
-            <p className="mt-2 text-center text-xs leading-relaxed text-muted-foreground">
-                {signingIn ? "If this email belongs to a verified account, you’ll receive a six-digit sign-in code. It expires in 10 minutes." : email ? (
-                    <>
-                        We have sent the 6 digit OTP code.
-                        <br />
-                        Please check your inbox and spam folder.
-                    </>
+            <p className="text-center text-sm text-muted-foreground">
+                {signingIn ? "We sent a verification code to your mail" : email ? (
+                    "We have sent you a verification code"
                 ) : (
                     "Return to signup or login to request a verification code."
                 )}
@@ -140,59 +133,68 @@ export default function EmailVerificationCard({ email, purpose = "email-verifica
 
             {email ? (
                 <>
-                    <p className="mt-2 text-center text-[11px] break-all text-muted-foreground">
-                        {email}
-                    </p>
                     <form method="post" onSubmit={submit} className="mt-6 space-y-4">
-                        <AuthField
-                            id="email-otp"
+                        <InputOTP
+                            ref={inputRef}
                             name="otp"
-                            label={signingIn ? "Sign-in code" : "Verification code"}
-                            type="text"
                             inputMode="numeric"
                             autoComplete="one-time-code"
                             autoFocus={signingIn}
                             required
-                            value={code.match(/.{1,3}/g)?.join("-") ?? ""}
-                            onChange={(event) => updateCode(event.target.value)}
+                            disabled={busy}
+                            minLength={codeLength}
+                            maxLength={codeLength}
+                            pattern={REGEXP_ONLY_DIGITS}
+                            value={code}
+                            onChange={updateCode}
+                            onPasteCapture={(event) => {
+                                const pastedCode = normalizeCode(event.clipboardData.getData("text/plain"))
+                                if (pastedCode.length === codeLength) event.currentTarget.select()
+                            }}
+                            pasteTransformer={normalizeCode}
+                            aria-label={signingIn ? "Sign-in code" : "Verification code"}
                             aria-invalid={Boolean(error)}
                             aria-describedby={error ? "otp-error" : undefined}
-                            placeholder="XXX-XXX"
-                            className="tracking-wider"
-                            action={
-                                <button
-                                    type="button"
-                                    onClick={paste}
-                                    aria-label="Paste verification code"
-                                    className="cursor-pointer rounded p-1 text-muted-foreground
-                                               focus-visible:outline-2 focus-visible:outline-primary"
-                                >
-                                    <IconClipboard size={18} stroke={1.5} />
-                                </button>
-                            }
-                        />
+                        >
+                            <InputOTPGroup aria-hidden="true">
+                                <InputOTPSlot index={0} />
+                                <InputOTPSlot index={1} />
+                                <InputOTPSlot index={2} />
+                                <InputOTPSlot index={3} />
+                                <InputOTPSlot index={4} />
+                                <InputOTPSlot index={5} />
+                            </InputOTPGroup>
+                        </InputOTP>
                         <Button
                             type="submit"
-                            variant="bevel"
                             loading={pending}
-                            disabled={pending || code.length !== 6 || resending}
-                            className="h-11 w-full text-xs"
+                            disabled={busy || code.length !== codeLength}
+                            className="w-full mt-2"
                         >
-                            {signingIn ? "Log in" : "Verify Email"}
+                            {signingIn ? "Sign in" : "Verify Email"}
                         </Button>
                     </form>
-                    {signingIn && <button type="button" onClick={onBackToLogin} disabled={pending || resending}
-                        className="mx-auto mt-4 block min-h-9 cursor-pointer rounded px-2 text-sm text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-primary">
-                        Back to login
-                    </button>}
+                    <p className="mt-4 text-center text-xs text-muted-foreground md:text-sm">
+                        Didn&apos;t get the code?{" "}
+                        <button
+                            type="button"
+                            onClick={resend}
+                            disabled={cooldown > 0 || busy}
+                            aria-busy={resending || undefined}
+                            className="relative cursor-pointer rounded-sm text-primary hover:underline
+                                       focus-visible:outline-2 focus-visible:outline-primary
+                                       disabled:cursor-default disabled:text-muted-foreground disabled:no-underline"
+                        >
+                            <span className={cn(resending && "opacity-0")}>
+                                {cooldown > 0 ? `Resend in ${cooldown}s` : "Resend"}
+                            </span>
+                        </button>
+                    </p>
                 </>
             ) : (
                 <Link
                     href={withInviteReturn("/sign-up", next)}
-                    className={cn(
-                        buttonVariants({ variant: "bevel" }),
-                        "mt-6 flex h-11 text-xs",
-                    )}
+                    className={buttonVariants({ className: "mt-6 flex" })}
                 >
                     Back to signup
                 </Link>

@@ -1,5 +1,6 @@
 "use client"
 
+import { Checkbox } from "@/components/ui/checkbox"
 import { ListSkeleton } from "@/components/dashboard/kit/states"
 
 import { useState } from "react"
@@ -41,7 +42,7 @@ function BranchFields({ branches, assigned = [] }: { branches: Branch[]; assigne
   return <fieldset className="flex flex-wrap gap-3">
     <legend className="mb-2 text-sm font-medium">Branch assignments</legend>
     {branches.map(branch => <label className="flex items-center gap-2 text-sm" key={branch._id}>
-      <input name="branch" type="checkbox" value={branch._id} defaultChecked={assigned.includes(branch._id)} />{branch.name}
+      <Checkbox name="branch" value={branch._id} defaultChecked={assigned.includes(branch._id)} />{branch.name}
     </label>)}
   </fieldset>
 }

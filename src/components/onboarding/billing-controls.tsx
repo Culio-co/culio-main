@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { manageBilling, readBilling, setLocalBillingAccess } from "@/actions/billing"
+import { Spinner } from "@/components/ui/spinner"
 import type { BillingSummary } from "../../../convex/lib/billing"
 
 export function useBillingSummary(initial: BillingSummary) {
@@ -117,10 +118,12 @@ export function ManageBillingButton() {
             <button
                 type="button"
                 disabled={loading}
+                aria-busy={loading || undefined}
                 onClick={open}
-                className="cursor-pointer text-xs text-primary disabled:opacity-50"
+                className="relative cursor-pointer text-xs text-primary disabled:opacity-50"
             >
-                {loading ? "Opening billing…" : "Manage billing"}
+                <span className={loading ? "opacity-0" : undefined}>Manage billing</span>
+                {loading && <Spinner aria-hidden="true" className="absolute inset-0 m-auto" />}
             </button>
             {error && (
                 <span role="alert" className="ml-2 text-xs text-destructive">

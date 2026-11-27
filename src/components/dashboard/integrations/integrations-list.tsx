@@ -46,7 +46,7 @@ export function IntegrationsList() {
                                     ) : card.locked ? (
                                         <Button variant="outline" size="sm" onClick={() => upgrade({ message: `${card.name} requires a different plan.` })}>Upgrade</Button>
                                     ) : (
-                                        <LinkButton variant={card.status === "connected" ? "outline" : "bevel"} size="sm" href={href}>
+                                        <LinkButton variant={card.status === "connected" ? "outline" : "default"} size="sm" href={href}>
                                             {card.key === "csv_import" ? "Import contacts" : card.status === "connected" || !manage ? "Open" : "Set up"}
                                         </LinkButton>
                                     )}

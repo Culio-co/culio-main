@@ -9,6 +9,7 @@ import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
 import { DashboardQueryBoundary, ListSkeleton, RelativeTime, TagChip, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { ChannelGlyph } from "@/components/dashboard/messaging/channel-icon"
+import { ProfileAvatar } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { deepLinks } from "@/lib/dashboard/deep-links"
@@ -190,10 +191,7 @@ function ConversationResults({ selected, filters, queryString, filtered }: {
           <p className="truncate text-sm text-muted-foreground">{conversation.lastMessagePreview || "New conversation"}</p>
           <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
             <RelativeTime at={conversation.lastMessageAt} />
-            {assignee && <span title={assignee.name} className="rounded-full bg-muted px-1.5">
-              <span className="sr-only">Assigned to {assignee.name}</span>
-              <span aria-hidden="true">{assignee.name.split(/\s+/).slice(0, 2).map(word => word[0]).join("").toUpperCase()}</span>
-            </span>}
+            {assignee && <ProfileAvatar seed={assignee.id} title={assignee.name} role="img" aria-label={`Assigned to ${assignee.name}`} className="size-4" />}
             {overdue ? <span className="font-medium text-destructive">SLA overdue</span>
               : dueSoon && <span className="font-medium text-amber-700 dark:text-amber-400">SLA due soon</span>}
             {tags.map(tag => <TagChip key={tag.id} label={tag.name} />)}
@@ -227,9 +225,9 @@ function ConversationResults({ selected, filters, queryString, filtered }: {
         {windowed ? windowRows.map(row => renderRow(row.index, row.start)) : results.map((_, index) => renderRow(index))}
       </ul>}
       {(status === "CanLoadMore" || status === "LoadingMore") && (
-        <Button className="m-3" variant="outline" aria-disabled={status === "LoadingMore"}
+        <Button className="m-3" variant="outline" loading={status === "LoadingMore"} focusableWhenDisabled
           onClick={() => { if (status === "CanLoadMore") loadMore(30) }}>
-          {status === "LoadingMore" ? "Loading conversations…" : "Load more"}
+          Load more
         </Button>
       )}
       {!selected && <div className="px-3 py-2"><SimulateMessage channels={channels} /></div>}

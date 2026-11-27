@@ -23,7 +23,7 @@ export function CampaignsList() {
     return (
         <PageBody>
             <PageHeader title="Campaigns" description="Send WhatsApp and SMS campaigns and see who replied, booked or opted out."
-                actions={<PermissionGate permission="campaigns.manage"><LinkButton variant="bevel" href="/dashboard/campaigns/new">New campaign</LinkButton></PermissionGate>} />
+                actions={<PermissionGate permission="campaigns.manage"><LinkButton href="/dashboard/campaigns/new">New campaign</LinkButton></PermissionGate>} />
             <PageTabs active={tab ? `/dashboard/campaigns?tab=${tab}` : "/dashboard/campaigns"}
                 tabs={TABS.map(item => ({ label: item.label, href: item.key ? `/dashboard/campaigns?tab=${item.key}` : "/dashboard/campaigns" }))} />
             {tab === "draft" && <CampaignTable status="pending_approval" heading="Waiting for approval" hideWhenEmpty />}
@@ -50,7 +50,7 @@ function CampaignTable({ status, heading, hideWhenEmpty }: { status?: Status | "
             <DataTable rows={results} getRowId={row => row._id} loading={loading === "LoadingFirstPage"}
                 loadMore={loading === "CanLoadMore" ? () => loadMore(25) : undefined} loadingMore={loading === "LoadingMore"}
                 empty={<EmptyState title="Create your first campaign from a proven template." body="Pick a goal, choose who should get it, and Culio handles consent, opt-outs and delivery."
-                    actions={<PermissionGate permission="campaigns.manage"><LinkButton variant="bevel" href="/dashboard/campaigns/new">New campaign</LinkButton></PermissionGate>} />}
+                    actions={<PermissionGate permission="campaigns.manage"><LinkButton href="/dashboard/campaigns/new">New campaign</LinkButton></PermissionGate>} />}
                 columns={[
                     { id: "name", header: "Campaign", accessorFn: row => row.name, cell: ({ row }) => (
                         <Link className="font-medium underline-offset-4 hover:underline" href={row.original.status === "draft" ? `/dashboard/campaigns/${row.original._id}/edit` : `/dashboard/campaigns/${row.original._id}`}>{row.original.name}{row.original.createdBy === "system" && row.original.description === "Sample campaign" && <span className="ml-2 text-xs text-muted-foreground">(Sample)</span>}</Link>

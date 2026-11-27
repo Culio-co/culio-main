@@ -35,15 +35,19 @@ export function SecretDialog({ secret, title, description, onClose }: { secret: 
     const [copied, setCopied] = useState(false)
     return (
         <Dialog open={secret !== null} onOpenChange={open => { if (!open) { setCopied(false); onClose() } }}>
-            <DialogContent className="sm:max-w-lg">
+            <DialogContent
+                className="sm:max-w-lg"
+                footer={
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => { if (secret) { copy(secret); setCopied(true) } }}>{copied ? "Copied" : "Copy"}</Button>
+                        <Button onClick={() => { setCopied(false); onClose() }}>Done</Button>
+                    </DialogFooter>
+                }
+            >
                 <DialogTitle>{title}</DialogTitle>
                 <DialogDescription>{description}</DialogDescription>
                 <code className="block break-all rounded-md border bg-muted p-3 text-sm">{secret}</code>
                 <p className="text-xs text-muted-foreground">You won&apos;t be able to see it again. Store it somewhere safe, such as your password manager.</p>
-                <DialogFooter>
-                    <Button variant="outline" onClick={() => { if (secret) { copy(secret); setCopied(true) } }}>{copied ? "Copied" : "Copy"}</Button>
-                    <Button variant="bevel" onClick={() => { setCopied(false); onClose() }}>Done</Button>
-                </DialogFooter>
             </DialogContent>
         </Dialog>
     )

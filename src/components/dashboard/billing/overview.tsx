@@ -85,7 +85,7 @@ function Account({ data, date }: { data: Overview; date: (value: number) => stri
     </div>
     {end && <div className="text-sm"><span className="text-muted-foreground">{label} </span>{date(end)}</div>}
     {account.frequency && account.hasAccess && <p className="text-sm text-muted-foreground">
-      {account.frequency === "annual" ? "Annual" : "Monthly"} billing{account.prepaid ? " · Prepaid" : ""}
+      <span className="capitalize">{account.frequency}</span> billing{account.prepaid ? " · Prepaid" : ""}
     </p>}
     <div className="flex flex-wrap items-center gap-3">
       <Link className="text-sm font-medium underline underline-offset-4" href="/dashboard/billing/plans">

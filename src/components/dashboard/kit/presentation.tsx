@@ -3,6 +3,7 @@ import type { ReactNode } from "react"
 import { IconBrandWhatsapp, IconMessage } from "@tabler/icons-react"
 import { formatDistanceToNow } from "date-fns"
 import { Badge } from "@/components/ui/badge"
+import { ProfileAvatar } from "@/components/ui/avatar"
 import { cn } from "@/lib/utils"
 
 export function PageBody({ children }: { children: ReactNode }) {
@@ -142,7 +143,7 @@ export function ChannelIcon({ channel }: { channel: "whatsapp" | "sms" }) {
   const Icon = channel === "whatsapp" ? IconBrandWhatsapp : IconMessage
   return (
     <span className="inline-flex items-center gap-1">
-      <Icon size={16} aria-hidden />
+      <Icon className="size-4" aria-hidden />
       {channel === "sms" ? "SMS" : "WhatsApp"}
     </span>
   )
@@ -158,20 +159,7 @@ export function RelativeTime({ at }: { at: number }) {
   )
 }
 export function Avatar({ name }: { name: string }) {
-  return (
-    <span
-      aria-label={name}
-      className="inline-grid size-8 place-items-center rounded-full bg-muted text-xs font-medium"
-    >
-      {name
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((word) => word.charAt(0))
-        .join("")
-        .toUpperCase()}
-    </span>
-  )
+  return <ProfileAvatar seed={name} role="img" aria-label={name} />
 }
 export function Money({ minor, currency }: { minor: number; currency: string }) {
   const formatter = new Intl.NumberFormat("en", { style: "currency", currency })

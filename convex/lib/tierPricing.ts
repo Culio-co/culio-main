@@ -23,7 +23,7 @@ export function matchesTierProduct(product: {
   id: string; archived_at?: string | null;
   price: { currency: string; price_type: string; amount: string };
   billing_cycle?: { interval?: string; frequency?: number } | null;
-}, offer: TierProduct) {
+}, offer: Pick<TierProduct, "frequency" | "productId" | "amount">) {
   return product.id === offer.productId && !product.archived_at && product.price.currency === "USD" &&
     product.price.price_type === "fixed" && Number(product.price.amount) === offer.amount &&
     product.billing_cycle?.interval === (offer.frequency === "monthly" ? "month" : "year") && product.billing_cycle.frequency === 1;

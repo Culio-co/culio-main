@@ -3,6 +3,7 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { IconSearch, IconRefresh, IconTrash, IconX } from "@tabler/icons-react";
+import { Spinner } from "@/components/ui/spinner";
 import type { CustomerPage, CustomerRecord } from "../../../convex/lib/customerAdmin";
 import styles from "./customers.module.css";
 
@@ -104,9 +105,9 @@ export function Customers() {
       <div className={styles.directoryHeader}>
       <div className={styles.totalRow}><p><strong>{total === null ? "—" : total.toLocaleString()}</strong> {total === 1 ? "customer" : "customers"}</p><span>Newest first</span></div>
       <div className={styles.toolbar}>
-        <label className={styles.search}><IconSearch size={18} aria-hidden="true" /><input aria-label="Search loaded customers" placeholder="Search loaded customers…" value={search} onChange={event => setSearch(event.target.value)} /></label>
+        <label className={styles.search}><IconSearch className="size-4.5" aria-hidden="true" /><input aria-label="Search loaded customers" placeholder="Search loaded customers…" value={search} onChange={event => setSearch(event.target.value)} /></label>
         <select className={styles.planFilter} aria-label="Filter by plan" value={plan} onChange={event => setPlan(event.target.value)}><option value="all">All plans</option><option value="No Plan">No Plan</option><option value="Paid">Paid</option><option value="unset">Not set</option></select>
-        <button className={styles.quietButton} onClick={refresh} disabled={loading} aria-label="Refresh customers"><IconRefresh size={17} aria-hidden="true" />Refresh</button>
+        <button className={styles.quietButton} onClick={refresh} disabled={loading} aria-label="Refresh customers"><IconRefresh className="size-4.25" aria-hidden="true" />Refresh</button>
       </div>
       </div>
       {notice && <p role="status" className={styles.notice}>{notice}</p>}
@@ -118,7 +119,7 @@ export function Customers() {
             <td><span className={styles.business}>{customer.business?.name || "Not added yet"}</span><span className={styles.secondary}>{[customer.business?.city, customer.business?.country].filter(Boolean).join(", ") || "Onboarding not started"}</span></td>
             <td><span className={`${styles.pill} ${customer.plan === "Paid" ? styles.paid : ""}`}>{customer.plan ?? "Not set"}</span></td>
             <td className={styles.joined}>{date(customer.joinedAt)}</td>
-            <td><div className={styles.actions}><button className={styles.quietButton} aria-expanded={expanded === customer.id} onClick={() => setExpanded(expanded === customer.id ? null : customer.id)}>Details</button><button className={styles.deleteButton} onClick={() => confirmDelete(customer)} aria-label={`Delete data for ${customer.email}`}><IconTrash size={16} aria-hidden="true" />Delete data</button></div></td>
+            <td><div className={styles.actions}><button className={styles.quietButton} aria-expanded={expanded === customer.id} onClick={() => setExpanded(expanded === customer.id ? null : customer.id)}>Details</button><button className={styles.deleteButton} onClick={() => confirmDelete(customer)} aria-label={`Delete data for ${customer.email}`}><IconTrash className="size-4" aria-hidden="true" />Delete data</button></div></td>
           </tr>
           {expanded === customer.id && <tr><td colSpan={6} className={styles.detailCell}><dl className={styles.details}>
             <div><dt>Email verified</dt><dd>{customer.emailVerified ? "Yes" : "No"}</dd></div>
@@ -137,12 +138,23 @@ export function Customers() {
 
       <dialog ref={dialog} className={styles.dialog} onCancel={event => { if (busy) event.preventDefault(); }} onClose={() => { if (!busy) setDeleting(null); }}>
         {deleting && <form onSubmit={deleteCustomer}>
-          <div className={styles.dialogHeader}><span className={styles.dangerIcon}><IconTrash size={22} aria-hidden="true" /></span><button type="button" className={styles.close} aria-label="Close deletion confirmation" disabled={busy} onClick={() => dialog.current?.close()}><IconX size={20} /></button></div>
+          <div className={styles.dialogHeader}><span className={styles.dangerIcon}><IconTrash className="size-5.5" aria-hidden="true" /></span><button type="button" className={styles.close} aria-label="Close deletion confirmation" disabled={busy} onClick={() => dialog.current?.close()}><IconX className="size-5" /></button></div>
           <h2>Delete customer data?</h2><p className={styles.description}>This permanently removes <strong>{deleting.email}</strong>, their business profile, billing records, sign-in sessions, and other account data from Culio. It cannot be undone.</p>
           <p className={styles.scopeNote}>Payment-provider records and previously delivered emails or notifications are outside this deletion.</p>
           {deleting.deletionBlocked ? <p className={styles.error}>{deleting.deletionBlocked}</p> : <label className={styles.confirmLabel}>Type their email to confirm<input type="email" value={confirmation} onChange={event => setConfirmation(event.target.value)} placeholder={deleting.email} autoComplete="off" required disabled={busy} /></label>}
           {deleteError && <p className={styles.error} role="alert">{deleteError}</p>}
-          <div className={styles.dialogFooter}><button type="button" className={styles.quietButton} disabled={busy} onClick={() => dialog.current?.close()}>Cancel</button><button className={styles.dangerButton} disabled={busy || !!deleting.deletionBlocked || confirmation.trim().toLowerCase() !== deleting.email.toLowerCase()} type="submit">{busy ? "Deleting…" : "Delete customer data"}</button></div>
+          <div className={styles.dialogFooter}>
+            <button type="button" className={styles.quietButton} disabled={busy} onClick={() => dialog.current?.close()}>Cancel</button>
+            <button
+              className={`${styles.dangerButton} relative`}
+              type="submit"
+              disabled={busy || !!deleting.deletionBlocked || confirmation.trim().toLowerCase() !== deleting.email.toLowerCase()}
+              aria-busy={busy || undefined}
+            >
+              <span className={busy ? "opacity-0" : undefined}>Delete customer data</span>
+              {busy && <Spinner aria-hidden="true" className="absolute inset-0 m-auto" />}
+            </button>
+          </div>
         </form>}
       </dialog>
     </div>
