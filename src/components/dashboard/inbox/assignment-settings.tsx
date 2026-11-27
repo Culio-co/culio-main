@@ -1,5 +1,6 @@
 "use client"
 
+import { Checkbox } from "@/components/ui/checkbox"
 import { ListSkeleton } from "@/components/dashboard/kit/states"
 
 import { useState, type FormEvent } from "react"
@@ -66,8 +67,8 @@ function AssignmentForm({ policy }: { policy: Policy }) {
           <legend className="mb-1 font-medium">Team members in the rotation</legend>
           {policy.members.map(member => (
             <label className="flex items-center gap-2" key={member.value}>
-              <input type="checkbox" checked={ids.includes(member.value)} disabled={busy} onChange={event => {
-                setIds(current => event.target.checked ? [...current, member.value] : current.filter(id => id !== member.value))
+              <Checkbox checked={ids.includes(member.value)} disabled={busy} onCheckedChange={checked => {
+                setIds(current => checked ? [...current, member.value] : current.filter(id => id !== member.value))
               }} />
               {member.label}
             </label>

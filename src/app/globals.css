@@ -59,7 +59,24 @@
 }
 
 @theme {
+  --animate-caret-blink: caret-blink 1s step-end infinite;
   --animate-shimmer: shimmer 2.6s ease-in-out infinite;
+  --animate-dialog-shake: dialog-shake 340ms ease-out;
+
+  @keyframes dialog-shake {
+    0%, 100% { transform: translateX(0); }
+    18% { transform: translateX(-0.375rem); }
+    36% { transform: translateX(0.375rem); }
+    54% { transform: translateX(-0.25rem); }
+    72% { transform: translateX(0.25rem); }
+    87% { transform: translateX(-0.125rem); }
+  }
+
+  @keyframes caret-blink {
+    50% {
+      opacity: 0;
+    }
+  }
 
   @keyframes shimmer {
     0% {

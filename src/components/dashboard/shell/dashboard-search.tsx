@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react"
+import { Fragment, useEffect, useMemo, useRef, useState, type RefObject } from "react"
 import { useRouter } from "next/navigation"
 import { useConvexAuth, useQueries, type RequestForQueries } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
@@ -9,6 +9,7 @@ import { api } from "../../../../convex/_generated/api"
 import { useWorkspace } from "@/components/dashboard/kit/workspace"
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Kbd, KbdGroup } from "@/components/ui/kbd"
 import { deepLinks } from "@/lib/dashboard/deep-links"
 import { navigation } from "@/lib/dashboard/nav"
 
@@ -25,12 +26,13 @@ const groups = [
 ] as const
 
 const shortcuts = [
-  ["Ctrl+K or ⌘K", "Open or close workspace search"],
-  ["↑ or ↓", "Move between search results"],
-  ["Enter", "Open the selected result"],
-  ["Esc", "Close the dialog"],
-  ["Ctrl+/ or ⌘/", "Show keyboard shortcuts"],
+  { description: "Open or close workspace search", combinations: [["Control", "k"], ["Meta", "k"]] },
+  { description: "Move between search results", combinations: [["ArrowUp"], ["ArrowDown"]] },
+  { description: "Open the selected result", combinations: [["Enter"]] },
+  { description: "Close the dialog", combinations: [["Escape"]] },
+  { description: "Show keyboard shortcuts", combinations: [["Control", "/"], ["Meta", "/"]] },
 ]
+const keyLabels: Record<string, string> = { Control: "Ctrl", Meta: "⌘", ArrowUp: "↑", ArrowDown: "↓", Escape: "Esc", k: "K" }
 
 function SearchPalette({ inputRef, onSelect }: {
   inputRef: RefObject<HTMLInputElement | null>
@@ -149,10 +151,10 @@ export function DashboardSearch() {
           title="Search workspace (Ctrl+K or ⌘K)"
           className="grid size-10 shrink-0 place-items-center rounded-md hover:bg-muted md:size-9"
         >
-          <IconSearch size={19} aria-hidden />
+          <IconSearch className="size-4.75" aria-hidden />
         </DialogTrigger>
         <DialogContent initialFocus={inputRef} finalFocus={() => beforeSearch.current ?? true}
-          className="grid-rows-[auto_minmax(0,1fr)_auto] gap-3 md:max-w-xl">
+          className="md:max-w-xl" bodyClassName="grid-rows-[auto_minmax(0,1fr)_auto] gap-3">
           <div>
             <DialogTitle className="text-base">Search workspace</DialogTitle>
             <DialogDescription className="sr-only">Find contacts, conversations, campaigns, templates, segments, automations, or a dashboard section.</DialogDescription>
@@ -174,10 +176,19 @@ export function DashboardSearch() {
         <DialogContent>
           <DialogTitle className="text-base">Keyboard shortcuts</DialogTitle>
           <dl className="divide-y">
-            {shortcuts.map(([keys, description]) => (
-              <div key={keys} className="flex flex-wrap items-center justify-between gap-2 py-2">
+            {shortcuts.map(({ combinations, description }) => (
+              <div key={description} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <dt className="text-sm">{description}</dt>
-                <dd><kbd className="rounded-sm border bg-muted px-1.5 py-0.5 text-xs">{keys}</kbd></dd>
+                <dd className="flex items-center gap-2">
+                  {combinations.map((keys, index) => (
+                    <Fragment key={keys.join("+")}>
+                      {index > 0 && <span className="text-xs text-muted-foreground">or</span>}
+                      <KbdGroup>
+                        {keys.map(key => <Kbd key={key} size="sm" listenKey={key} aria-label={key}>{keyLabels[key] ?? key}</Kbd>)}
+                      </KbdGroup>
+                    </Fragment>
+                  ))}
+                </dd>
               </div>
             ))}
           </dl>

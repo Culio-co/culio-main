@@ -74,12 +74,25 @@ export function AddContact({ onClose }: { onClose: () => void }) {
         if (!open && !saving) onClose()
       }}
     >
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg" showCloseButton={!saving}>
+      <DialogContent
+        className="max-h-[90dvh] overflow-y-auto sm:max-w-lg" showCloseButton={!saving}
+        render={<form onSubmit={save} />}
+        footer={
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type="submit" loading={saving}>
+              Add contact
+            </Button>
+          </DialogFooter>
+        }
+      >
         <DialogTitle>Add contact</DialogTitle>
         <DialogDescription>
           Enter the customer’s details. Only a phone number is required.
         </DialogDescription>
-        <form className="grid gap-4" onSubmit={save}>
+        <div className="grid gap-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1 text-sm">
               First name
@@ -148,15 +161,7 @@ export function AddContact({ onClose }: { onClose: () => void }) {
               Open existing contact
             </Link>
           )}
-          <DialogFooter>
-            <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit" loading={saving}>
-              Add contact
-            </Button>
-          </DialogFooter>
-        </form>
+        </div>
       </DialogContent>
     </Dialog>
   )

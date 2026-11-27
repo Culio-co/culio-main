@@ -17,7 +17,7 @@ function Avatar({
       data-slot="avatar"
       data-size={size}
       className={cn(
-        "group/avatar relative flex size-8 shrink-0 rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten",
+        "group/avatar relative flex size-9.5 shrink-0 rounded-full select-none after:absolute after:inset-0 after:rounded-full after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten",
         className
       )}
       {...props}
@@ -30,7 +30,7 @@ function AvatarImage({ className, ...props }: AvatarPrimitive.Image.Props) {
     <AvatarPrimitive.Image
       data-slot="avatar-image"
       className={cn(
-        "aspect-square size-full rounded-full object-cover",
+        "absolute inset-0 size-full rounded-[inherit] object-cover data-starting-style:opacity-0",
         className
       )}
       {...props}
@@ -38,19 +38,65 @@ function AvatarImage({ className, ...props }: AvatarPrimitive.Image.Props) {
   )
 }
 
-function AvatarFallback({
-  className,
-  ...props
-}: AvatarPrimitive.Fallback.Props) {
+const ditherSize = 20
+const bayerMatrix = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5]
+
+function avatarPattern(seed: string) {
+  let hash = 2166136261
+  for (let i = 0; i < seed.length; i++) {
+    hash = Math.imul(hash ^ seed.charCodeAt(i), 16777619)
+  }
+  const angle = ((hash >>> 8) & 255) / 256 * Math.PI * 2
+  const horizontal = Math.cos(angle)
+  const vertical = Math.sin(angle)
+  const phase = ((hash >>> 16) & 255) / 256 * Math.PI * 2
+  const paths = ["", "", ""]
+
+  for (let y = 0; y < ditherSize; y++) {
+    for (let x = 0; x < ditherSize; x++) {
+      const u = (x + 0.5) / ditherSize - 0.5
+      const v = (y + 0.5) / ditherSize - 0.5
+      const along = u * horizontal + v * vertical
+      const across = v * horizontal - u * vertical
+      const tone = 1 + along * 2.35 + Math.cos(across * 6 + phase) * 0.45
+      const threshold = (bayerMatrix[(y % 4) * 4 + (x % 4)] + 0.5) / 16
+      const shade = Math.min(2, Math.max(0, Math.floor(tone + threshold)))
+      if (shade > 0) paths[shade] += `M${x} ${y}h1v1h-1z`
+    }
+  }
+
+  return paths
+}
+
+function AvatarFallback({ className, seed = "Culio", ...props }: Omit<AvatarPrimitive.Fallback.Props, "children"> & {
+  seed?: string
+}) {
+  const paths = React.useMemo(() => avatarPattern(seed), [seed])
   return (
     <AvatarPrimitive.Fallback
       data-slot="avatar-fallback"
-      className={cn(
-        "flex size-full items-center justify-center rounded-full bg-muted text-sm text-muted-foreground group-data-[size=sm]/avatar:text-xs",
-        className
-      )}
+      className={cn("absolute inset-0 overflow-hidden rounded-[inherit]", className)}
       {...props}
-    />
+    >
+      <svg aria-hidden="true" viewBox={`0 0 ${ditherSize} ${ditherSize}`} shapeRendering="crispEdges" className="block size-full">
+        <rect width={ditherSize} height={ditherSize} className="fill-[color-mix(in_oklab,var(--primary)_32%,white)]" />
+        <path d={paths[1]} className="fill-primary" />
+        <path d={paths[2]} className="fill-[color-mix(in_oklab,var(--primary)_74%,black)]" />
+      </svg>
+    </AvatarPrimitive.Fallback>
+  )
+}
+
+function ProfileAvatar({ seed, src, ...props }: Omit<React.ComponentProps<typeof Avatar>, "children"> & {
+  seed: string
+  src?: string | null
+}) {
+  const photo = src?.trim() || undefined
+  return (
+    <Avatar key={photo} {...props}>
+      <AvatarFallback seed={seed} aria-hidden="true" />
+      {photo && <AvatarImage src={photo} alt="" />}
+    </Avatar>
   )
 }
 
@@ -106,4 +152,5 @@ export {
   AvatarGroup,
   AvatarGroupCount,
   AvatarBadge,
+  ProfileAvatar,
 }

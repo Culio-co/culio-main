@@ -1,5 +1,6 @@
 "use client"
 
+import { Checkbox } from "@/components/ui/checkbox"
 import { ListSkeleton } from "@/components/dashboard/kit/states"
 
 import { useState } from "react"
@@ -83,7 +84,7 @@ function BranchForm({ data, branch, onSaved, onArchived }: {
         {days.map((label, day) => {
           const hours = branch?.openingHours?.find(row => row.day === day)
           return <div key={label} className="grid grid-cols-[5.5rem_1fr_1fr] items-center gap-2 sm:max-w-lg">
-            <label className="flex flex-wrap items-center gap-x-1 text-sm"><input type="checkbox" name={"closed" + day} defaultChecked={hours?.closed ?? true} aria-label={label + " closed"} />{label}</label>
+            <label className="flex flex-wrap items-center gap-x-1 text-sm"><Checkbox name={"closed" + day} defaultChecked={hours?.closed ?? true} aria-label={label + " closed"} />{label}</label>
             <input className={selectClass} type="time" name={"open" + day} defaultValue={hours?.open || "09:00"} aria-label={label + " opens"} />
             <input className={selectClass} type="time" name={"close" + day} defaultValue={hours?.close || "17:00"} aria-label={label + " closes"} />
           </div>
@@ -93,7 +94,7 @@ function BranchForm({ data, branch, onSaved, onArchived }: {
       <fieldset className="grid gap-2">
         <legend className="mb-2 font-semibold">Assigned team members</legend>
         {data.members.map(member => <label className="flex items-center gap-2 text-sm" key={member._id}>
-          <input type="checkbox" name="member" value={member._id} defaultChecked={!!branch && member.branchIds.includes(branch._id)} />
+          <Checkbox name="member" value={member._id} defaultChecked={!!branch && member.branchIds.includes(branch._id)} />
           {member.name || member.email}
         </label>)}
       </fieldset>

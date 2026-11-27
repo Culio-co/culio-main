@@ -1,5 +1,6 @@
 "use client"
 
+import { Checkbox } from "@/components/ui/checkbox"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useState } from "react"
@@ -27,12 +28,12 @@ export function CaptureLinks() {
         <PageBody>
             <PageHeader title="QR codes and links" breadcrumb={<Link className="text-sm text-muted-foreground hover:underline" href="/dashboard/channels">Channels</Link>}
                 description="Each code opens a chat with a ready-to-send message, so new leads arrive tagged and attributed."
-                actions={<PermissionGate permission="channels.manage"><Button variant="bevel" onClick={() => setOpen(true)}>Generate QR code</Button></PermissionGate>} />
+                actions={<PermissionGate permission="channels.manage"><Button onClick={() => setOpen(true)}>Generate QR code</Button></PermissionGate>} />
             <DataTable
                 rows={rows} getRowId={row => row._id} loading={status === "LoadingFirstPage"}
                 loadMore={status === "CanLoadMore" ? () => loadMore(25) : undefined} loadingMore={status === "LoadingMore"}
                 empty={<EmptyState title="No QR codes or links yet" body="Create a code for your counter, menu or flyers. Customers scan it and a chat opens with your message ready to send."
-                    actions={<PermissionGate permission="channels.manage"><Button variant="bevel" onClick={() => setOpen(true)}>Generate QR code</Button></PermissionGate>} />}
+                    actions={<PermissionGate permission="channels.manage"><Button onClick={() => setOpen(true)}>Generate QR code</Button></PermissionGate>} />}
                 columns={[
                     { id: "name", header: "Name", accessorFn: row => row.name, cell: ({ row }) => <Link className="font-medium underline-offset-4 hover:underline" href={`/dashboard/channels/qr/${row.original._id}`}>{row.original.name}</Link> },
                     { id: "kind", header: "Type", accessorFn: row => CAPTURE_KIND_LABELS[row.kind] },
@@ -80,10 +81,19 @@ function CreateLinkDialog({ open, onOpenChange, initialKind }: { open: boolean; 
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+            <DialogContent
+                className="max-h-[90dvh] overflow-y-auto sm:max-w-lg"
+                render={<form onSubmit={event => { event.preventDefault(); void submit() }} />}
+                footer={
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+                        <Button type="submit" loading={saving} disabled={!chosenChannel || !name.trim() || !openingMessage.trim()}>Create</Button>
+                    </DialogFooter>
+                }
+            >
                 <DialogTitle>Generate a QR code or link</DialogTitle>
                 <DialogDescription>Customers who scan it get a chat with this message ready to send.</DialogDescription>
-                <form className="grid gap-4" onSubmit={event => { event.preventDefault(); void submit() }}>
+                <div className="grid gap-4">
                     <FormField id="link-kind" label="Type">
                         <select id="link-kind" className={selectClass} value={kind} onChange={event => setKind(event.target.value as CaptureKind)}>
                             {KINDS.map(value => <option key={value} value={value}>{CAPTURE_KIND_LABELS[value]}</option>)}
@@ -116,7 +126,7 @@ function CreateLinkDialog({ open, onOpenChange, initialKind }: { open: boolean; 
                             <div className="flex flex-wrap gap-3">
                                 {options.tags.map(tag => (
                                     <label key={tag._id} className="flex items-center gap-2 text-sm">
-                                        <input type="checkbox" checked={tagIds.includes(tag._id)} onChange={event => setTagIds(event.target.checked ? [...tagIds, tag._id] : tagIds.filter(id => id !== tag._id))} />
+                                        <Checkbox checked={tagIds.includes(tag._id)} onCheckedChange={checked => setTagIds(checked ? [...tagIds, tag._id] : tagIds.filter(id => id !== tag._id))} />
                                         {tag.name}
                                     </label>
                                 ))}
@@ -137,11 +147,7 @@ function CreateLinkDialog({ open, onOpenChange, initialKind }: { open: boolean; 
                             </select>
                         </FormField>
                     </div>
-                    <DialogFooter>
-                        <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-                        <Button type="submit" variant="bevel" disabled={saving || !chosenChannel || !name.trim() || !openingMessage.trim()}>{saving ? "Creating…" : "Create"}</Button>
-                    </DialogFooter>
-                </form>
+                </div>
             </DialogContent>
         </Dialog>
     )

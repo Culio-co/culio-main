@@ -55,33 +55,40 @@ export function SavedRepliesDialog({ onClose, onInsert }: { onClose: () => void;
 
   return (
     <Dialog open onOpenChange={open => { if (!open && !busy) onClose() }}>
-      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-lg" showCloseButton={!busy}>
+      <DialogContent
+        className="max-h-[85dvh] overflow-y-auto sm:max-w-lg"
+        showCloseButton={!busy}
+        render={editor ? <form onSubmit={save} /> : undefined}
+        footer={editor ? (
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={busy} onClick={() => setEditor(undefined)}>Cancel</Button>
+            <Button type="submit" loading={busy}>Save reply</Button>
+          </DialogFooter>
+        ) : deleting ? (
+          <DialogFooter>
+            <Button variant="outline" disabled={busy} onClick={() => setDeleting(undefined)}>Cancel</Button>
+            <Button variant="destructive" loading={busy} onClick={async () => {
+              setBusy(true)
+              try {
+                if (await run(() => remove({ businessId, replyId: deleting._id })) !== undefined) setDeleting(undefined)
+              } finally {
+                setBusy(false)
+              }
+            }}>Delete reply</Button>
+          </DialogFooter>
+        ) : undefined}
+      >
         <DialogTitle>Saved replies</DialogTitle>
         <DialogDescription>Save responses your team can reuse in the Inbox.</DialogDescription>
         {editor ? (
-          <form key={edited?._id ?? "new"} className="grid gap-3" onSubmit={save}>
+          <div key={edited?._id ?? "new"} className="grid gap-3">
             <label className="grid gap-1 text-sm">Title<Input name="title" maxLength={80} defaultValue={edited?.title} required /></label>
             <label className="grid gap-1 text-sm">Shortcut (optional)<Input name="shortcut" maxLength={33} placeholder="/hours" defaultValue={edited?.shortcut} /></label>
             <label className="grid gap-1 text-sm">Reply text<Textarea name="body" maxLength={4096} defaultValue={edited?.body} required /></label>
-            <DialogFooter>
-              <Button type="button" variant="outline" disabled={busy} onClick={() => setEditor(undefined)}>Cancel</Button>
-              <Button type="submit" loading={busy}>Save reply</Button>
-            </DialogFooter>
-          </form>
+          </div>
         ) : deleting ? (
           <div className="grid gap-3">
             <p>Delete “{deleting.title}” for the whole team?</p>
-            <DialogFooter>
-              <Button variant="outline" disabled={busy} onClick={() => setDeleting(undefined)}>Cancel</Button>
-              <Button variant="destructive" loading={busy} onClick={async () => {
-                setBusy(true)
-                try {
-                  if (await run(() => remove({ businessId, replyId: deleting._id })) !== undefined) setDeleting(undefined)
-                } finally {
-                  setBusy(false)
-                }
-              }}>Delete reply</Button>
-            </DialogFooter>
           </div>
         ) : (
           <>

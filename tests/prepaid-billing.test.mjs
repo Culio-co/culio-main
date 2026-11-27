@@ -1,12 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { prepaidExpiry, prepaidPrice, verifyPrepaidPayment } from "../convex/lib/prepaidBilling.ts";
+import { prepaidExpiry, verifyPrepaidPayment } from "../convex/lib/prepaidBilling.ts";
+import { corePrices, coreTermTotal } from "../convex/lib/regionalPricing.ts";
 import { hasPaidAccess } from "../convex/lib/billing.ts";
 import { paidCheckoutTestAllowed, verifyPaidCheckoutTest } from "../convex/lib/paidCheckoutTest.ts";
 
-test("Ghana catalog uses one-time monthly and annual amounts", () => {
-    assert.equal(prepaidPrice("monthly"), 299);
-    assert.equal(prepaidPrice("annual"), 2868);
+test("Core totals use the selected currency and term", () => {
+    assert.equal(coreTermTotal(corePrices.GHS, "monthly"), 299);
+    assert.equal(coreTermTotal(corePrices.GHS, "annual"), 2868);
+    assert.equal(coreTermTotal(corePrices.GHS, "five-year"), 8970);
+    assert.equal(coreTermTotal(corePrices.USD, "five-year"), 1470);
 });
 
 test("calendar access clamps month-end and leap-day dates", () => {
@@ -14,6 +17,7 @@ test("calendar access clamps month-end and leap-day dates", () => {
     assert.equal(expiry("2026-01-31T12:00:00Z", "monthly"), "2026-02-28T12:00:00.000Z");
     assert.equal(expiry("2028-01-31T12:00:00Z", "monthly"), "2028-02-29T12:00:00.000Z");
     assert.equal(expiry("2028-02-29T12:00:00Z", "annual"), "2029-02-28T12:00:00.000Z");
+    assert.equal(expiry("2028-02-29T12:00:00Z", "five-year"), "2033-02-28T12:00:00.000Z");
 });
 
 test("early renewal preserves remaining access and late renewal starts at payment", () => {
@@ -25,10 +29,10 @@ test("early renewal preserves remaining access and late renewal starts at paymen
 
 test("only a successful matching MoMo charge validates", () => {
     const payment = { status: "succeeded", amount: "299.00", currency: "GHS", checkout_id: "chk_test", payment_method: "MOMO_GHS" };
-    assert.doesNotThrow(() => verifyPrepaidPayment(payment, "chk_test", "monthly"));
-    assert.doesNotThrow(() => verifyPrepaidPayment({ ...payment, amount: "2868.00" }, "chk_test", "annual"));
+    assert.doesNotThrow(() => verifyPrepaidPayment(payment, "chk_test", "GHS", 299));
+    assert.doesNotThrow(() => verifyPrepaidPayment({ ...payment, amount: "2868.00" }, "chk_test", "GHS", 2868));
     for (const change of [{ status: "pending" }, { status: "failed" }, { amount: "1" }, { amount: "2868" }, { currency: "USD" }, { payment_method: "USD_CARD" }, { checkout_id: "chk_other" }]) {
-        assert.throws(() => verifyPrepaidPayment({ ...payment, ...change }, "chk_test", "monthly"));
+        assert.throws(() => verifyPrepaidPayment({ ...payment, ...change }, "chk_test", "GHS", 299));
     }
 });
 

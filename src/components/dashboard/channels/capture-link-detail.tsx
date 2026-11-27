@@ -77,7 +77,7 @@ export function CaptureLinkDetail({ linkId }: { linkId: Id<"captureLinks"> }) {
                     <Panel title="Share">
                         <div className="flex flex-wrap items-start gap-6">
                             {/* eslint-disable-next-line @next/next/no-img-element -- generated data: URL, nothing to optimise */}
-                            {png ? <img src={png} alt={`QR code for ${link.name}`} width={200} height={200} className="rounded-md border bg-white p-2" /> : <Skeleton className="size-[200px]" />}
+                            {png ? <img src={png} alt={`QR code for ${link.name}`} width={200} height={200} className="size-50 rounded-md border bg-white p-2" /> : <Skeleton className="size-[200px]" />}
                             <div className="grid min-w-64 flex-1 gap-3">
                                 <FormField id="link-url" label="Link"><Input id="link-url" readOnly value={url} onFocus={event => event.target.select()} /></FormField>
                                 <div className="flex flex-wrap gap-2">
@@ -101,7 +101,7 @@ export function CaptureLinkDetail({ linkId }: { linkId: Id<"captureLinks"> }) {
                             <form className="grid gap-4" onSubmit={event => { event.preventDefault(); void saveEdit() }}>
                                 <FormField id="edit-name" label="Name"><Input id="edit-name" value={name} onChange={event => setName(event.target.value)} maxLength={80} required /></FormField>
                                 <FormField id="edit-message" label="Opening message"><Textarea id="edit-message" value={message} onChange={event => setMessage(event.target.value)} maxLength={300} rows={3} required /></FormField>
-                                <div className="flex gap-2"><Button type="submit" variant="bevel">Save</Button><Button type="button" variant="outline" onClick={() => setEditing(false)}>Cancel</Button></div>
+                                <div className="flex gap-2"><Button type="submit">Save</Button><Button type="button" variant="outline" onClick={() => setEditing(false)}>Cancel</Button></div>
                             </form>
                         </Panel>
                     )}

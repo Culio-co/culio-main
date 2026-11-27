@@ -37,7 +37,7 @@ function WorkspaceContact({ contactId }: { contactId: Id<"contacts"> }) {
       href="/dashboard/contacts"
       className="mb-3 inline-flex items-center gap-2 text-sm hover:underline"
     >
-      <IconArrowLeft size={16} aria-hidden /> Contacts
+      <IconArrowLeft className="size-4" aria-hidden /> Contacts
     </Link>
   )
   const tabs = [
@@ -78,7 +78,7 @@ function WorkspaceContact({ contactId }: { contactId: Id<"contacts"> }) {
                   }
                   className={buttonVariants()}
                 >
-                  <IconMessage size={16} aria-hidden /> Message contact
+                  <IconMessage className="size-4" aria-hidden /> Message contact
                 </Link>
               )}
               {can("campaigns.manage") && (
@@ -86,12 +86,12 @@ function WorkspaceContact({ contactId }: { contactId: Id<"contacts"> }) {
                   href={deepLinks.campaign({ contactIds: [contactId] })}
                   className={buttonVariants({ variant: "outline" })}
                 >
-                  <IconSpeakerphone size={16} aria-hidden /> Add to campaign
+                  <IconSpeakerphone className="size-4" aria-hidden /> Add to campaign
                 </Link>
               )}
               {can("contacts.edit") && (
                 <Button variant="outline" onClick={() => setScheduling(true)}>
-                  <IconCalendarPlus size={16} aria-hidden /> Schedule follow-up
+                  <IconCalendarPlus aria-hidden /> Schedule follow-up
                 </Button>
               )}
             </div>

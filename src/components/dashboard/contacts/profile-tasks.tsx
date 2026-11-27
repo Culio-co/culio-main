@@ -96,12 +96,25 @@ export function ScheduleFollowUp({
         if (!open && !saving) onClose()
       }}
     >
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg" showCloseButton={!saving}>
+      <DialogContent
+        className="max-h-[90dvh] overflow-y-auto sm:max-w-lg" showCloseButton={!saving}
+        render={<form onSubmit={save} />}
+        footer={
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
+              Cancel
+            </Button>
+            <Button loading={saving} type="submit">
+              Schedule follow-up
+            </Button>
+          </DialogFooter>
+        }
+      >
         <DialogTitle>Schedule follow-up</DialogTitle>
         <DialogDescription>
           The due date and time use {business.timezone.replaceAll("_", " ")}.
         </DialogDescription>
-        <form className="grid gap-4" onSubmit={save}>
+        <div className="grid gap-4">
           <label className="grid gap-1 text-sm">
             Title
             <Input required name="title" maxLength={160} defaultValue="Follow up with contact" />
@@ -132,15 +145,7 @@ export function ScheduleFollowUp({
               {error}
             </p>
           )}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
-              Cancel
-            </Button>
-            <Button loading={saving} type="submit">
-              Schedule follow-up
-            </Button>
-          </DialogFooter>
-        </form>
+        </div>
       </DialogContent>
     </Dialog>
   )
@@ -340,18 +345,10 @@ export function NotesAndTasks({
             if (!open && !taskBusy) setEditingTask(undefined)
           }}
         >
-          <DialogContent showCloseButton={!taskBusy}>
-            <DialogTitle>Reassign task</DialogTitle>
-            <DialogDescription>{editingTask.title}</DialogDescription>
-            <form className="grid gap-4" onSubmit={saveAssignment}>
-              <SelectField
-                name="assignee"
-                label="Assignee"
-                choices={people}
-                current={people[editingTask.assigneeUserId] ? editingTask.assigneeUserId : undefined}
-                empty="Choose a member"
-                required
-              />
+          <DialogContent
+            showCloseButton={!taskBusy}
+            render={<form onSubmit={saveAssignment} />}
+            footer={
               <DialogFooter>
                 <Button
                   type="button"
@@ -365,7 +362,20 @@ export function NotesAndTasks({
                   Reassign
                 </Button>
               </DialogFooter>
-            </form>
+            }
+          >
+            <DialogTitle>Reassign task</DialogTitle>
+            <DialogDescription>{editingTask.title}</DialogDescription>
+            <div className="grid gap-4">
+              <SelectField
+                name="assignee"
+                label="Assignee"
+                choices={people}
+                current={people[editingTask.assigneeUserId] ? editingTask.assigneeUserId : undefined}
+                empty="Choose a member"
+                required
+              />
+            </div>
           </DialogContent>
         </Dialog>
       )}

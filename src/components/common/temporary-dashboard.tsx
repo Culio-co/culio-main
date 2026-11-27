@@ -34,11 +34,11 @@ export default function TemporaryDashboard({ email }: { email: string }) {
         <main className="min-h-dvh bg-[#fafafa] text-black">
             <header className="flex items-center justify-between gap-4 border-b border-[#e8e8e8] bg-white px-6 py-4 sm:px-10">
                 <div className="flex items-center gap-2">
-                    <Image src="/assets/culio-logo-icon.svg" width={30} height={30} alt="" />
+                    <Image src="/assets/culio-logo-icon.svg" className="size-7.5" width={30} height={30} alt="" />
                     <span className="text-xl font-semibold tracking-tight">Culio</span>
                 </div>
-                <Button variant="bevel" onClick={logout} disabled={pending} aria-busy={pending}>
-                    {pending ? "Logging out…" : "Log out"}
+                <Button onClick={logout} loading={pending}>
+                    Log out
                 </Button>
             </header>
             <section className="mx-auto max-w-3xl px-6 py-16 sm:py-24">

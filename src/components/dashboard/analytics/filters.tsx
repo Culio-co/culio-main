@@ -1,5 +1,6 @@
 "use client"
 
+import { Checkbox } from "@/components/ui/checkbox"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { createContext, useContext, useState, type FormEvent, type ReactNode } from "react"
@@ -95,7 +96,7 @@ function WorkspaceAnalytics({ children }: { children: ReactNode }) {
             </select>
           </label>}
           <label className="flex min-h-9 items-center gap-2">
-            <input type="checkbox" checked={compare} onChange={event => setCompare(event.target.checked)} />Compare to previous period
+            <Checkbox checked={compare} onCheckedChange={setCompare} />Compare to previous period
           </label>
           {(period !== "30" || channel || branch || compare) &&
             <Button type="button" size="sm" variant="outline" onClick={clearFilters}>Clear filters</Button>}

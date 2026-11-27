@@ -24,7 +24,7 @@ export async function saveBusinessContact(phone: string, profile?: { industry: s
         await fetchAuthMutation(api.onboarding.saveContact, { phone, ...profile })
         return { ok: true }
     } catch (error) {
-        return { ok: false, error: error instanceof ConvexError && typeof error.data === "string" ? error.data : "We couldn’t save your phone number. Please try again." }
+        return { ok: false, error: error instanceof ConvexError && typeof error.data === "string" ? error.data : "We couldn’t save your contact details. Please try again." }
     }
 }
 

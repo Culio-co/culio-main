@@ -1,365 +1,376 @@
 "use client"
 
-import { cn } from "@/lib/utils"
-import { useEffect, useState } from "react"
+import { motion, MotionConfig, useReducedMotion } from "motion/react"
 import Link from "next/link"
-import { marketingHref } from "@/lib/site-urls"
-import Image from "next/image"
-import { IconCheck, IconX } from "@tabler/icons-react"
-import { Button } from "@/components/ui/button"
-import CalTrigger from "@/components/common/cal-trigger"
-import { startCheckout, startFreeTestCheckout } from "@/actions/billing"
-import { paidCheckoutTestAmount } from "../../../convex/lib/paidCheckoutTest"
+import { useRouter } from "next/navigation"
+import { useEffect, useState, useTransition } from "react"
 
-import type { RegionalPricing } from "../../../convex/lib/regionalPricing"
-const included = [
-    "Activate your AI agent",
-    "Connect customer channels",
-    "Build workflows and integrations",
-    "Manage your business knowledge",
-]
+import { startCheckout, startFreeTestCheckout } from "@/actions/billing"
+import CalTrigger from "@/components/common/cal-trigger"
+import { Button } from "@/components/ui/button"
+import {
+    corePlanPrices,
+    formatPrice,
+    type DisplayCurrency,
+} from "@/lib/activation-currency"
+import { marketingHref } from "@/lib/site-urls"
+import { cn } from "@/lib/utils"
+
+import type { CoreBillingPeriod } from "../../../convex/lib/billing"
+import { paidCheckoutTestAmount } from "../../../convex/lib/paidCheckoutTest"
+import { TRIAL_DAYS } from "../../../convex/lib/plans"
+import { coreTermTotal, type RegionalPricing } from "../../../convex/lib/regionalPricing"
+
+import { ActivationPlanCard, MoneyTicker } from "./activation-plan-card"
+import { activationPlans, type ActivationPlan } from "./activation-plans"
+import { BusinessOnboardingHeader } from "./business-onboarding-header"
+import { PricingBillingTabs } from "./pricing-billing-tabs"
+import { PricingCurrencyPicker } from "./pricing-currency-picker"
+
+type Props = {
+    userId: string
+    image?: string | null
+    pricing: RegionalPricing & { paidTest: boolean }
+    workspaceStatus?: "active" | "trialing" | "trial_expired" | "past_due"
+    canStartFreeCheckout: boolean
+}
 
 export default function ActivationPage({
+    userId,
+    image,
     pricing,
+    workspaceStatus,
     canStartFreeCheckout,
-}: {
-    pricing: RegionalPricing & { paidTest: boolean }
-    canStartFreeCheckout: boolean
-}) {
-    const { monthlyPrice, annualTotal, paidTest } = pricing
-    const annualSaving = monthlyPrice * 12 - annualTotal
-    const symbol = pricing.currency === "GHS" ? "GH₵" : "$"
-    const prepaid = pricing.currency === "GHS"
-    const money = (amount: number) =>
-        `${symbol}${amount.toLocaleString("en-US", { maximumFractionDigits: 2 })}`
-    const [billing, setBilling] = useState<"annual" | "monthly">("annual")
-    const [notice, setNotice] = useState("")
-    const [loading, setLoading] = useState<"paid" | "free" | null>(null)
-    const annual = billing === "annual"
-    const price = annual ? annualTotal / 12 : monthlyPrice
+}: Props) {
+    const router = useRouter()
+    const reduced = useReducedMotion()
+    const [currency, setCurrency] = useState<DisplayCurrency>("GHS")
+    const [period, setPeriod] = useState<CoreBillingPeriod>("annual")
+    const [loading, setLoading] = useState<"core" | "test" | null>(null)
+    const [openingTrial, startNavigation] = useTransition()
+    const [notice, setNotice] = useState<{ kind: "core" | "test"; message: string } | null>(null)
+
+    const busy = Boolean(loading) || openingTrial
+    const prices = corePlanPrices[currency]
+    const total = coreTermTotal(prices, period)
+
+    const periodLabel = {
+        monthly: "month",
+        annual: "year",
+        "five-year": "5 years",
+    }[period]
+
+    const fiveYearSavings = prices.monthlyPrice * 60 - coreTermTotal(prices, "five-year")
+    const annualSavings = prices.monthlyPrice * 12 - prices.annualTotal
+
+    const supported = currency === "USD" || currency === "GHS"
+    const momoUnavailable = currency === "GHS" && pricing.region !== "ghana"
+        ? "MoMo is available in Ghana. Select USD for card checkout."
+        : null
+    const checkoutIssue = supported
+        ? pricing.issue || momoUnavailable
+        : `Checkout in ${currency} is coming soon.`
+
+    const rateNote = period === "annual"
+        ? `${formatPrice(prices.annualMonthlyPrice, currency)}/month, billed yearly.`
+        : "Billed monthly."
+
+    const coreDetails = checkoutIssue ?? (
+        pricing.paidTest
+            ? "One-time payment for 24 hours of test access."
+            : period === "five-year"
+                ? "Paid once for five years"
+                : currency === "GHS"
+                    ? "One-time MoMo payment"
+                    : rateNote
+    )
 
     useEffect(() => {
-        function restoreCheckoutButton(event: PageTransitionEvent) {
+        function restore(event: PageTransitionEvent) {
             if (event.persisted) setLoading(null)
         }
-        window.addEventListener("pageshow", restoreCheckoutButton)
-        return () => window.removeEventListener("pageshow", restoreCheckoutButton)
+
+        window.addEventListener("pageshow", restore)
+        return () => window.removeEventListener("pageshow", restore)
     }, [])
 
-    async function checkout(kind: "paid" | "free") {
-        if (loading) return
+    async function checkout(kind: "core" | "test") {
+        if (busy || (kind === "core" && (!supported || checkoutIssue))) return
+
+        setNotice(null)
         setLoading(kind)
-        setNotice("")
+
         try {
-            const result =
-                kind === "free"
-                    ? await startFreeTestCheckout()
-                    : await startCheckout(billing, paidTest)
+            const result = kind === "test"
+                ? await startFreeTestCheckout()
+                : await startCheckout(
+                    pricing.paidTest ? "monthly" : period,
+                    pricing.paidTest,
+                    currency === "GHS" ? "GHS" : "USD",
+                )
+
             if ("error" in result) {
-                setNotice(result.error)
+                setNotice({ kind, message: result.error })
                 setLoading(null)
-                return
+            } else {
+                window.location.assign(result.url)
             }
-            window.location.assign(result.url)
         } catch {
-            setNotice("We couldn’t open checkout. Please try again.")
+            setNotice({ kind, message: "We couldn’t open checkout. Please try again." })
             setLoading(null)
         }
     }
 
-    return (
-        <main className="flex min-h-dvh flex-col bg-surface text-foreground">
-            <header className="flex shrink-0 items-center justify-between px-6 py-5 sm:px-10">
-                <Link
-                    href="/dashboard"
-                    aria-label="Culio dashboard"
-                    className="flex items-center gap-1.5"
+    function renderPlan(plan: ActivationPlan, index: number) {
+        function action(
+            label: string,
+            onClick: () => void,
+            loading = false,
+            disabled = false,
+        ) {
+            return (
+                <Button
+                    variant={plan.id === "core" ? "default" : "secondary"}
+                    loading={loading}
+                    disabled={busy || disabled}
+                    onClick={onClick}
+                    className={cn(
+                        "h-9 w-full",
+                        plan.id === "enterprise" && "hover:bg-secondary",
+                    )}
                 >
-                    <Image
-                        src="/assets/culio-logo-icon.svg"
-                        width={28}
-                        height={28}
-                        alt=""
-                        priority
-                    />
-                    <span className="text-xl font-semibold tracking-[-0.8px]">Culio</span>
-                </Link>
-            </header>
-
-            <section
-                aria-label="Culio subscription plans"
-                className="flex flex-1 items-center justify-center px-4 py-6 sm:px-6"
-            >
-                <div
-                    className="relative w-full max-w-[820px] rounded-[28px] border border-border bg-muted p-1.5
-                               shadow-[0_16px_50px_-24px] shadow-foreground/20"
-                >
-                    <div className="rounded-[23px] border border-card bg-card p-5 sm:p-7">
-                        <Link
-                            href="/dashboard"
-                            aria-label="Close payment and open dashboard"
-                            title="Back to dashboard"
-                            className="absolute top-5 right-5 flex size-8 items-center justify-center rounded-full border
-                                       border-border bg-card text-muted-foreground transition-colors
-                                       hover:border-neutral hover:text-foreground focus-visible:outline-2
-                                       focus-visible:outline-primary"
+                    <span className="relative block overflow-hidden">
+                        <span
+                            className={
+                                "block transition-transform duration-300 ease-out"
+                                + " motion-safe:group-hover/button:-translate-y-full"
+                                + " motion-safe:group-focus-visible/button:-translate-y-full"
+                            }
                         >
-                            <IconX size={16} />
-                        </Link>
+                            {label}
+                        </span>
+                        <span
+                            aria-hidden="true"
+                            className={
+                                "absolute inset-0 translate-y-full transition-transform duration-300 ease-out"
+                                + " motion-safe:group-hover/button:translate-y-0"
+                                + " motion-safe:group-focus-visible/button:translate-y-0"
+                            }
+                        >
+                            {label}
+                        </span>
+                    </span>
+                </Button>
+            )
+        }
 
-                        {paidTest ? (
-                            <p className="mt-10 mb-7 text-center text-xs font-medium text-muted-foreground sm:mt-2">
-                                Live payment test
-                            </p>
-                        ) : (
-                            <div
-                                role="group"
-                                aria-label="Billing frequency"
-                                className="mx-auto mt-10 mb-7 grid w-full max-w-[290px] grid-cols-2 gap-1 rounded-xl
-                                           bg-muted p-1 sm:mt-2"
-                            >
-                                <button
-                                    type="button"
-                                    aria-pressed={!annual}
-                                    onClick={() => {
-                                        setBilling("monthly")
-                                        setNotice("")
-                                    }}
-                                    className="min-h-9 cursor-pointer rounded-[9px] px-2 text-xs text-muted-foreground
-                                               transition-all hover:text-foreground focus-visible:outline-2
-                                               focus-visible:outline-primary aria-pressed:bg-card
-                                               aria-pressed:text-foreground aria-pressed:shadow-sm"
-                                >
-                                    Monthly
-                                </button>
-                                <button
-                                    type="button"
-                                    aria-pressed={annual}
-                                    onClick={() => {
-                                        setBilling("annual")
-                                        setNotice("")
-                                    }}
-                                    className="flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-[9px]
-                                               px-2 text-xs text-muted-foreground transition-all
-                                               hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary
-                                               aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm"
-                                >
-                                    Annually
-                                    <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[9px] font-medium text-primary">
-                                        −20%+
-                                    </span>
-                                </button>
-                            </div>
+        switch (plan.id) {
+            case "trial": {
+                const trialActionLabel = !workspaceStatus
+                    ? "Start free trial now"
+                    : workspaceStatus === "trialing"
+                        ? "Continue trial"
+                        : "Open workspace"
+                const promo = !workspaceStatus || workspaceStatus === "trialing"
+                    ? { label: `${TRIAL_DAYS} days to explore Culio`, note: "No card required" }
+                    : undefined
+                const details = workspaceStatus === "trial_expired"
+                    ? "Your workspace has used its free trial."
+                    : undefined
+
+                return (
+                    <ActivationPlanCard
+                        key={plan.id}
+                        plan={plan}
+                        index={index}
+                        price={<MoneyTicker amount={0} currency={currency} />}
+                        suffix={`/ ${TRIAL_DAYS} days`}
+                        promo={promo}
+                        details={details}
+                        action={action(
+                            trialActionLabel,
+                            () => {
+                                setNotice(null)
+                                startNavigation(() => router.push("/dashboard"))
+                            },
+                            openingTrial,
                         )}
-                        <div className="grid gap-4 md:grid-cols-2">
-                            <article className="flex flex-col rounded-[18px] border border-primary/25 bg-primary/2 p-5 sm:p-6">
-                                <h1 className="text-xl font-semibold tracking-[-0.6px]">
-                                    Culio
-                                </h1>
-                                <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                                    Everything you need to put your agent to work.
-                                </p>
-                                {paidTest ? (
-                                    <div className="mt-7">
-                                        <p className="text-[48px] leading-none font-medium tracking-[-2px] tabular-nums">
-                                            {money(paidCheckoutTestAmount)}
-                                        </p>
-                                        <p className="mt-3 text-xs text-muted-foreground">
-                                            One-time {prepaid ? "MoMo" : "card"} payment for 24
-                                            hours of Pro access.
-                                        </p>
-                                    </div>
-                                ) : (
-                                    <div aria-live="polite" aria-atomic="true" className="mt-7">
-                                        <div className="flex items-baseline gap-1.5">
-                                            <span className="text-[48px] leading-none font-medium tracking-[-2px] tabular-nums">
-                                                {money(price)}
-                                            </span>
-                                            <span className="text-xs text-muted-foreground">
-                                                {pricing.currency} / month
-                                            </span>
-                                        </div>
-                                        <p className="mt-3 text-xs text-muted-foreground">
-                                            {prepaid
-                                                ? `${money(annual ? annualTotal : monthlyPrice)} paid once for ${annual ? "one year" : "one month"}`
-                                                : annual
-                                                  ? `${money(annualTotal)} billed annually`
-                                                  : `${money(monthlyPrice)} billed monthly`}
-                                        </p>
-                                        {prepaid && (
-                                            <p className="mt-2 text-[11px] text-muted-foreground">
-                                                One-time MoMo payment · No automatic renewal.
-                                            </p>
-                                        )}
-                                        <p
-                                            className={cn(
-                                                "mt-2 min-h-4 text-[11px]",
-                                                annual
-                                                    ? "text-primary"
-                                                    : "text-muted-foreground",
-                                            )}
-                                        >
-                                            {annual ? (
-                                                <>
-                                                    Save {money(annualSaving)} per year{" "}
-                                                    <span className="ml-1 text-muted-foreground line-through">
-                                                        {money(monthlyPrice)}/mo
-                                                    </span>
-                                                </>
-                                            ) : (
-                                                "Choose annual billing to save 20%."
-                                            )}
-                                        </p>
-                                    </div>
+                    />
+                )
+            }
+            case "core": {
+                const coreActionLabel = pricing.paidTest && supported
+                    ? "Open test checkout"
+                    : currency === "GHS"
+                        ? "Pay with MoMo"
+                        : "Continue with core"
+                const promo = pricing.paidTest
+                    ? undefined
+                    : {
+                        label: period === "five-year"
+                            ? `Save ${formatPrice(fiveYearSavings, currency)} over five years`
+                            : `Save ${formatPrice(annualSavings, currency)} with yearly billing`,
+                        note: coreDetails,
+                    }
+
+                return (
+                    <ActivationPlanCard
+                        key={plan.id}
+                        plan={plan}
+                        index={index}
+                        price={
+                            <MoneyTicker
+                                amount={pricing.paidTest ? paidCheckoutTestAmount : total}
+                                currency={currency}
+                            />
+                        }
+                        suffix={pricing.paidTest ? undefined : `/${periodLabel}`}
+                        promo={promo}
+                        details={pricing.paidTest ? coreDetails : undefined}
+                        action={
+                            <>
+                                {action(
+                                    coreActionLabel,
+                                    () => checkout("core"),
+                                    loading === "core",
+                                    Boolean(checkoutIssue),
                                 )}
+                                {notice?.kind === "core" && (
+                                    <p role="alert" className="mt-2 text-sm text-destructive">
+                                        {notice.message}
+                                    </p>
+                                )}
+                            </>
+                        }
+                    />
+                )
+            }
+            case "enterprise":
+                return (
+                    <ActivationPlanCard
+                        key={plan.id}
+                        plan={plan}
+                        index={index}
+                        price="Custom"
+                        action={
+                            <CalTrigger>
+                                {action("Contact sales", () => setNotice(null))}
+                            </CalTrigger>
+                        }
+                    />
+                )
+        }
+    }
 
-                                <div className="my-6 border-t border-dashed border-border" />
-                                <p
-                                    className="mb-3 text-[10px] font-medium tracking-[0.12em] text-muted-foreground
-                                               uppercase"
-                                >
-                                    Included in your plan
-                                </p>
-                                <ul className="mb-7 space-y-3">
-                                    {included.map((item) => (
-                                        <li
-                                            key={item}
-                                            className="flex items-start gap-2 text-xs leading-5 text-muted-foreground"
-                                        >
-                                            <IconCheck
-                                                size={14}
-                                                stroke={1.8}
-                                                className="mt-0.5 shrink-0 text-primary"
-                                            />
-                                            {item}
-                                        </li>
-                                    ))}
-                                </ul>
-
-                                <Button
-                                    type="button"
-                                    variant="bevel"
-                                    loading={loading === "paid"}
-                                    disabled={loading !== null}
-                                    onClick={() => checkout("paid")}
-                                    className="mt-auto h-11 w-full rounded-xl! text-xs"
-                                >
-                                    {paidTest
-                                        ? `Pay ${money(paidCheckoutTestAmount)} ${prepaid ? "with MoMo" : "by card"}`
-                                        : prepaid
-                                          ? "Pay with MoMo"
-                                          : "Get started"}
-                                </Button>
-                            </article>
-                            <article className="flex flex-col rounded-[18px] border border-border bg-surface p-5 sm:p-6">
-                                <h2 className="text-xl font-semibold tracking-[-0.6px]">
-                                    Enterprise
-                                </h2>
-                                <p className="mt-1 text-xs leading-5 text-muted-foreground">
-                                    For businesses with bigger or more specific needs.
-                                </p>
-                                <div className="mt-7">
-                                    <p
-                                        className="flex h-12 items-center text-[30px] leading-none font-medium
-                                                   tracking-[-1px]"
-                                    >
-                                        Custom pricing
-                                    </p>
-                                    <p className="mt-3 text-xs text-muted-foreground">
-                                        Built around your business
-                                    </p>
-                                    <p className="mt-2 min-h-4 text-[11px] text-muted-foreground">
-                                        Let’s find the right fit together.
-                                    </p>
-                                </div>
-                                <div className="my-6 border-t border-dashed border-border" />
-                                <p
-                                    className="mb-3 text-[10px] font-medium tracking-[0.12em] text-muted-foreground
-                                               uppercase"
-                                >
-                                    Designed for your team
-                                </p>
-                                <ul className="mb-7 space-y-3">
-                                    {[
-                                        "Everything in Culio",
-                                        "A plan tailored to your business",
-                                        "Custom integration requirements",
-                                        "Plan your rollout with our team",
-                                    ].map((item) => (
-                                        <li
-                                            key={item}
-                                            className="flex items-start gap-2 text-xs leading-5 text-muted-foreground"
-                                        >
-                                            <IconCheck
-                                                size={14}
-                                                stroke={1.8}
-                                                className="mt-0.5 shrink-0 text-muted-foreground"
-                                            />
-                                            {item}
-                                        </li>
-                                    ))}
-                                </ul>
-                                <div className="mt-auto">
-                                    <CalTrigger>
-                                        <Button
-                                            type="button"
-                                            variant="secondary"
-                                            className="h-11 w-full rounded-xl border-border bg-card text-xs text-foreground
-                                                       shadow-xs shadow-foreground/4 hover:bg-muted"
-                                        >
-                                            Book a call
-                                        </Button>
-                                    </CalTrigger>
-                                </div>
-                            </article>
+    return (
+        <MotionConfig reducedMotion="user">
+            <div className="flex min-h-dvh flex-col bg-background text-foreground">
+                <BusinessOnboardingHeader userId={userId} image={image} step="complete" />
+                <main aria-labelledby="pricing-title" className="flex flex-1 flex-col">
+                    <div
+                        aria-hidden="true"
+                        className="mx-auto w-full max-w-240 grow border-x border-dashed"
+                    />
+                    <header className="mx-auto w-full max-w-240 border-x border-dashed px-6 pt-20 pb-8 text-center">
+                        <motion.h1
+                            id="pricing-title"
+                            initial={reduced ? false : { opacity: 0, y: 12, filter: "blur(8px)" }}
+                            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                            viewport={{ once: true }}
+                            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+                            className="text-4xl font-medium tracking-tight text-balance"
+                        >
+                            Choose your plan
+                        </motion.h1>
+                        <motion.p
+                            initial={reduced ? false : { opacity: 0, y: 12 }}
+                            whileInView={{ opacity: 1, y: 0 }}
+                            viewport={{ once: true }}
+                            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
+                            className="mx-auto mt-2 max-w-sm text-sm md:text-base text-pretty text-muted-foreground"
+                        >
+                            Try your agent for {TRIAL_DAYS} days or go live with Core.
+                        </motion.p>
+                        {!pricing.paidTest && (
+                            <PricingBillingTabs
+                                period={period}
+                                disabled={busy}
+                                yearlyDiscount={Math.round(annualSavings / (12 * prices.monthlyPrice) * 100)}
+                                fiveYearDiscount={Math.round(fiveYearSavings / (60 * prices.monthlyPrice) * 100)}
+                                onChange={value => {
+                                    setPeriod(value)
+                                    setNotice(null)
+                                }}
+                            />
+                        )}
+                    </header>
+                    <div className="border-y border-dashed">
+                        <div className="mx-auto grid w-full min-w-0 max-w-240 grid-cols-1 border-x border-dashed md:grid-cols-3">
+                            {activationPlans.map(renderPlan)}
                         </div>
-                        {canStartFreeCheckout && !paidTest && (
-                            <div
-                                className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border
-                                           border-primary/25 bg-primary/2 p-4"
-                            >
-                                <div>
-                                    <p className="text-sm font-medium">Free checkout test</p>
-                                    <p className="mt-1 text-xs text-muted-foreground">
-                                        Complete a {money(0)} checkout to try Pro for 24 hours.
-                                    </p>
-                                </div>
-                                <Button
-                                    type="button"
-                                    variant="bevel"
-                                    loading={loading === "free"}
-                                    disabled={loading !== null}
-                                    onClick={() => checkout("free")}
-                                    className="h-9 rounded-lg! text-xs"
-                                >
-                                    Run free checkout
-                                </Button>
-                            </div>
-                        )}
-                        {notice && (
-                            <p
-                                role="alert"
-                                className="mt-3 text-center text-[11px] leading-relaxed text-destructive"
-                            >
-                                {notice}
-                            </p>
-                        )}
                     </div>
-                </div>
-            </section>
-
-            <footer
-                className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 px-6 pb-5 text-[10px]
-                           text-muted-foreground"
-            >
-                <span>© {new Date().getFullYear()} Culio</span>
-                <Link href={marketingHref("/terms")} className="hover:text-foreground">
-                    Terms of Service
-                </Link>
-                <Link href={marketingHref("/privacy")} className="hover:text-foreground">
-                    Privacy Policy
-                </Link>
-            </footer>
-        </main>
+                    {canStartFreeCheckout && !pricing.paidTest && (
+                        <div
+                            className={
+                                "mx-auto flex w-full max-w-240 flex-wrap items-center justify-between gap-3"
+                                + " border-x border-b border-dashed bg-background px-6 py-4"
+                            }
+                        >
+                            <p className="text-sm text-muted-foreground">
+                                Private checkout test · 24 hours of Pro access
+                            </p>
+                            <Button
+                                disabled={busy}
+                                loading={loading === "test"}
+                                onClick={() => checkout("test")}
+                            >
+                                Run free checkout
+                            </Button>
+                            {notice?.kind === "test" && (
+                                <p role="alert" className="w-full text-sm text-destructive">
+                                    {notice.message}
+                                </p>
+                            )}
+                        </div>
+                    )}
+                    <div className="relative z-30 border-b border-dashed border-border">
+                        <div className="mx-auto flex w-full max-w-240 items-center justify-center border-x border-dashed px-5 py-2.5">
+                            <PricingCurrencyPicker
+                                currency={currency}
+                                disabled={busy}
+                                onChange={value => {
+                                    setCurrency(value)
+                                    setNotice(null)
+                                }}
+                            />
+                        </div>
+                    </div>
+                    <div
+                        aria-hidden="true"
+                        className="mx-auto w-full max-w-240 grow border-x border-dashed md:basis-4"
+                    />
+                </main>
+                <footer
+                    className={
+                        "mx-auto flex w-full max-w-240 flex-wrap items-center justify-center gap-x-5 gap-y-2"
+                        + " border-x border-dashed px-5 py-5 text-center text-sm text-muted-foreground"
+                    }
+                >
+                    <span>© {new Date().getFullYear()} Culio</span>
+                    <Link
+                        href={marketingHref("/terms")}
+                        className="hover:text-foreground focus-visible:text-foreground"
+                    >
+                        Terms of Service
+                    </Link>
+                    <Link
+                        href={marketingHref("/privacy")}
+                        className="hover:text-foreground focus-visible:text-foreground"
+                    >
+                        Privacy Policy
+                    </Link>
+                </footer>
+            </div>
+        </MotionConfig>
     )
 }

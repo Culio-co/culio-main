@@ -78,7 +78,7 @@ export function AutomationsList() {
                                 <span className="font-medium">{template.name}</span>
                                 <p className="text-sm text-muted-foreground">{template.description}</p>
                                 <p className="text-xs text-muted-foreground">{template.steps} steps · {template.channel === "sms" ? "SMS" : template.channel === "whatsapp" ? "WhatsApp" : "WhatsApp + SMS"}</p>
-                                {manage && <Button size="sm" variant="bevel" className="mt-auto w-fit" onClick={() => startFromTemplate(template.systemKey)}>Use template</Button>}
+                                {manage && <Button size="sm" className="mt-auto w-fit" onClick={() => startFromTemplate(template.systemKey)}>Use template</Button>}
                             </li>
                         ))}
                     </ul>

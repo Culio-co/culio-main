@@ -263,7 +263,7 @@ export function Composer({ panel, members, onWorkflow }: {
               <div className="ml-auto flex flex-wrap justify-end gap-2">
                 {!note && <Button size="sm" type="button" variant="outline" disabled={busy || reconnecting || !canSend || !members.length}
                   onClick={() => setFollowUpOpen(true)}>Send and schedule follow-up</Button>}
-                <Button size="sm" disabled={busy || reconnecting || !canSend} type="submit">{busy ? "Saving…" : note ? "Save note" : "Send"}</Button>
+                <Button size="sm" loading={busy} disabled={reconnecting || !canSend} type="submit">{note ? "Save note" : "Send"}</Button>
               </div>
             </div>
           </>

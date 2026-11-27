@@ -187,13 +187,36 @@ export function ContactBulkActions({
             if (!open && !saving) setChoice(undefined)
           }}
         >
-          <DialogContent showCloseButton={!saving}>
+          <DialogContent
+            showCloseButton={!saving}
+            render={<form onSubmit={submit} />}
+            footer={
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={saving}
+                  onClick={() => setChoice(undefined)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  variant={choice === "delete" ? "destructive" : "default"}
+                  loading={saving}
+                  disabled={!action}
+                >
+                  {choices[choice].label}
+                </Button>
+              </DialogFooter>
+            }
+          >
             <DialogTitle>{choices[choice].label}</DialogTitle>
             <DialogDescription>
               {choices[choice].consequence} Affected contacts: {affected.toLocaleString()}.
               {matches !== undefined ? " The filters are checked again when the action runs." : ""}
             </DialogDescription>
-            <form onSubmit={submit} className="grid gap-4">
+            <div className="grid gap-4">
               {(choice === "addTag" || choice === "removeTag") &&
                 (tags.length ? (
                   <TagPicker
@@ -228,25 +251,7 @@ export function ContactBulkActions({
                   {error}
                 </p>
               )}
-              <DialogFooter>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={saving}
-                  onClick={() => setChoice(undefined)}
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  variant={choice === "delete" ? "destructive" : "default"}
-                  loading={saving}
-                  disabled={!action}
-                >
-                  {choices[choice].label}
-                </Button>
-              </DialogFooter>
-            </form>
+            </div>
           </DialogContent>
         </Dialog>
       )}

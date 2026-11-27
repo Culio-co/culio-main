@@ -1,5 +1,6 @@
 "use client"
 
+import { Checkbox } from "@/components/ui/checkbox"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
@@ -24,12 +25,12 @@ export function SegmentsList() {
     return (
         <PageBody>
             <PageHeader title="Segments" description="Groups of contacts that update themselves, ready for campaigns and automations."
-                actions={<PermissionGate permission="campaigns.manage"><LinkButton variant="bevel" href="/dashboard/segments/new">Create segment</LinkButton></PermissionGate>} />
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={showArchived} onChange={event => setShowArchived(event.target.checked)} />Show archived</label>
+                actions={<PermissionGate permission="campaigns.manage"><LinkButton href="/dashboard/segments/new">Create segment</LinkButton></PermissionGate>} />
+            <label className="flex items-center gap-2 text-sm"><Checkbox checked={showArchived} onCheckedChange={setShowArchived} />Show archived</label>
             {status === "LoadingFirstPage" ? <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map(i => <Skeleton key={i} className="h-36" />)}</div>
                 : results.length === 0 ? (
                     <EmptyState title="No segments yet" body="Segments group contacts by what they do, like “inactive for 60 days” or “birthday this month”."
-                        actions={<PermissionGate permission="campaigns.manage"><LinkButton variant="bevel" href="/dashboard/segments/new">Create segment</LinkButton></PermissionGate>} />
+                        actions={<PermissionGate permission="campaigns.manage"><LinkButton href="/dashboard/segments/new">Create segment</LinkButton></PermissionGate>} />
                 ) : (
                     <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
                         {results.map(segment => (

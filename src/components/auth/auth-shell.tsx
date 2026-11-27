@@ -33,13 +33,13 @@ export function AuthPanel({ children, footer }: { children: ReactNode; footer?: 
     return (
         <section
             aria-labelledby="auth-title"
-            className="w-full max-w-90 rounded-3xl border bg-muted p-1"
+            className="w-full max-w-88 rounded-3xl border bg-muted p-1"
         >
             <div className="rounded-[calc(var(--radius-3xl)-4px)] border bg-card px-7 py-8">
                 {children}
             </div>
             {footer && (
-                <p className="px-3 py-4 text-center text-xs text-muted-foreground">{footer}</p>
+                <p className="px-3 py-3 text-center text-xs md:text-sm text-muted-foreground">{footer}</p>
             )}
         </section>
     )
@@ -50,12 +50,13 @@ export function AuthLogo() {
         <Link
             href={marketingHref("/")}
             aria-label="Culio home"
-            className="mx-auto mb-5 block w-fit"
+            className="mx-auto mb-2 block w-fit"
         >
             <Image
                 src="/assets/culio-logo-icon.svg"
-                width={44}
-                height={44}
+                className="size-16"
+                width={64}
+                height={64}
                 alt="Culio"
                 priority
             />

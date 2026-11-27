@@ -1,5 +1,6 @@
 "use client"
 
+import { Checkbox } from "@/components/ui/checkbox"
 import { ListSkeleton } from "@/components/dashboard/kit/states"
 
 import { useState } from "react"
@@ -103,14 +104,11 @@ export function NotificationSettings() {
                   {channels.map(([channel, label]) => (
                     <td key={channel} role="cell" data-label={label} className="px-2 py-2 text-center">
                       <label className="inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center md:min-h-0 md:min-w-0">
-                        <input
-                          type="checkbox"
-                          className="size-4 accent-primary"
+                        <Checkbox
                           aria-label={`${notificationLabels[choice.kind]}, ${label}`}
                           checked={choice[channel]}
                           disabled={channel === "whatsapp" && !data.whatsapp}
-                          onChange={event => {
-                            const enabled = event.target.checked
+                          onCheckedChange={enabled => {
                             void run(() => set({ businessId, kind: choice.kind, channel, enabled }))
                           }}
                         />

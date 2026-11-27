@@ -50,7 +50,7 @@ const NotFound = () => {
             </span>
 
             <Link href="/">
-              <Button className="h-10 md:h-12 px-6 mt-8">
+              <Button size="lg" className="mt-8 px-6">
                 Go to homepage
               </Button>
             </Link>

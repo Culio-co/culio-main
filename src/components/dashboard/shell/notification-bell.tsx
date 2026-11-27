@@ -28,7 +28,7 @@ function Bell({ retry, reopen }: { retry: () => void; reopen: boolean }) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger aria-label={data ? `Notifications, ${count} unread` : "Notifications"} className="relative grid size-10 shrink-0 place-items-center rounded-md hover:bg-muted md:size-9">
-        <IconBell size={19} aria-hidden />
+        <IconBell className="size-4.75" aria-hidden />
         {!!data?.unread && <span aria-hidden className="absolute top-0 right-0 rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">{count}</span>}
       </PopoverTrigger>
       <PopoverContent align="end" className="max-h-[70dvh] w-[min(24rem,calc(100vw-2rem))] overflow-y-auto text-sm">

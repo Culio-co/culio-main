@@ -56,7 +56,24 @@ export function ConfirmDialog({
         }
       }}
     >
-      <DialogContent className="max-md:h-dvh max-md:max-w-full max-md:content-start">
+      <DialogContent
+        className="max-md:h-dvh max-md:max-w-full max-md:content-start"
+        footer={
+          <DialogFooter>
+            <Button variant="outline" disabled={pending} onClick={() => { setTyped(""); setError(""); onOpenChange(false) }}>
+              Cancel
+            </Button>
+            <Button
+              variant={destructive ? "destructive" : "default"}
+              loading={pending}
+              disabled={!!confirmation && typed !== confirmation}
+              onClick={confirm}
+            >
+              {confirmLabel}
+            </Button>
+          </DialogFooter>
+        }
+      >
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>
           {consequence} {count !== undefined && `Affected items: ${count}.`}
@@ -68,18 +85,6 @@ export function ConfirmDialog({
           </label>
         )}
         {error && <p role="alert">{error}</p>}
-        <DialogFooter>
-          <Button variant="outline" disabled={pending} onClick={() => { setTyped(""); setError(""); onOpenChange(false) }}>
-            Cancel
-          </Button>
-          <Button
-            variant={destructive ? "destructive" : "bevel"}
-            disabled={pending || (!!confirmation && typed !== confirmation)}
-            onClick={confirm}
-          >
-            {confirmLabel}
-          </Button>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   )
@@ -136,7 +141,7 @@ export function StepWizard({
         <Button variant="outline" disabled={!index || busy} onClick={() => move(false)}>
           Back
         </Button>
-        <Button variant="bevel" disabled={busy} onClick={() => move(true)}>
+        <Button disabled={busy} onClick={() => move(true)}>
           {index === steps.length - 1 ? finishLabel : "Next"}
         </Button>
       </div>

@@ -4,7 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { FcGoogle } from "react-icons/fc";
-import { IconLock, IconLoader2 } from "@tabler/icons-react";
+import { IconLock } from "@tabler/icons-react";
+import { Spinner } from "@/components/ui/spinner";
 import { authClient } from "@/lib/auth-client";
 
 export function AdminLogin({
@@ -16,6 +17,7 @@ export function AdminLogin({
 }) {
   const [pending, setPending] = useState(false);
   const [notice, setNotice] = useState(initialNotice);
+  const buttonLabel = signedIn ? "Use another Google account" : "Continue with Google";
 
   async function signIn() {
     if (pending) return;
@@ -53,6 +55,7 @@ export function AdminLogin({
           <Image
             src="/assets/culio-logo-icon.svg"
             alt="Culio"
+            className="size-14"
             width={56}
             height={56}
             priority
@@ -76,7 +79,7 @@ export function AdminLogin({
             className="inline-flex items-center gap-1.5 rounded-full border border-primary/20
                        bg-primary/5 px-2.75 py-1.75 text-[13px] text-foreground"
           >
-            <IconLock size={14} stroke={1.7} aria-hidden="true" className="text-primary" />
+            <IconLock stroke={1.7} aria-hidden="true" className="size-3.5 text-primary" />
             Private workspace
           </span>
           <Image
@@ -85,7 +88,7 @@ export function AdminLogin({
             width={88}
             height={88}
             priority
-            className="mx-auto mt-4.75 mb-px block [@media(max-height:700px)]:hidden"
+            className="size-22 mx-auto mt-4.75 mb-px block [@media(max-height:700px)]:hidden"
           />
           <h1
             id="admin-login-title"
@@ -107,6 +110,7 @@ export function AdminLogin({
             onClick={signIn}
             disabled={pending}
             aria-busy={pending}
+            aria-label={buttonLabel}
             className="flex min-h-13.5 w-full cursor-pointer items-center justify-center gap-2.75
                        rounded-full border border-border bg-linear-to-b from-card to-surface px-4.5 py-3.5
                        text-[15px] font-medium shadow-xs transition-[border-color,box-shadow,translate]
@@ -116,15 +120,13 @@ export function AdminLogin({
                        motion-reduce:transition-none"
           >
             {pending ? (
-              <IconLoader2 className="motion-safe:animate-spin" size={20} aria-hidden="true" />
+              <Spinner className="size-5" aria-hidden="true" />
             ) : (
-              <FcGoogle size={20} aria-hidden="true" />
+              <>
+                <FcGoogle className="size-5" aria-hidden="true" />
+                {buttonLabel}
+              </>
             )}
-            {pending
-              ? "Connecting to Google…"
-              : signedIn
-                ? "Use another Google account"
-                : "Continue with Google"}
           </button>
 
           {notice && (
@@ -139,7 +141,7 @@ export function AdminLogin({
             className="mt-5.5 flex items-center justify-center gap-1.5 text-[13px] text-muted-foreground
                        [@media(max-height:700px)]:mt-4.5"
           >
-            <IconLock size={14} stroke={1.6} aria-hidden="true" />
+            <IconLock className="size-3.5" stroke={1.6} aria-hidden="true" />
             For approved administrators only.
           </p>
         </section>

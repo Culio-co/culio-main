@@ -1,5 +1,6 @@
 "use client"
 
+import { Checkbox } from "@/components/ui/checkbox"
 import { useMemo, useSyncExternalStore, type ReactNode } from "react"
 import {
   tableFeatures,
@@ -86,21 +87,20 @@ export function DataTable<T extends object>({
   })
   if (loading) return <ListSkeleton label={`Loading ${label.toLowerCase()}…`} />
   const loadButton = loadMore && (
-    <Button type="button" variant="outline" aria-disabled={loadingMore === true}
+    <Button type="button" variant="outline" loading={loadingMore} focusableWhenDisabled
       onClick={() => { if (!loadingMore) loadMore() }}>
-      {loadingMore ? "Loading…" : "Load more"}
+      Load more
     </Button>
   )
   if (!rows.length) return <>{empty}{loadButton}</>
   const selected = table.getSelectedRowModel().rows.map((row) => row.original)
   const allSelected = table.getIsAllRowsSelected()
   const selectAll = () => (
-    <input
+    <Checkbox
       aria-label="Select all loaded rows"
-      type="checkbox"
       checked={allSelected}
-      ref={element => { if (element) element.indeterminate = selected.length > 0 && !allSelected }}
-      onChange={table.getToggleAllRowsSelectedHandler()}
+      indeterminate={selected.length > 0 && !allSelected}
+      onCheckedChange={checked => table.toggleAllRowsSelected(checked)}
     />
   )
   const sortable = mobileCards ? table.getVisibleLeafColumns().filter(col => col.getCanSort()) : []
@@ -111,10 +111,9 @@ export function DataTable<T extends object>({
         <div className="flex flex-wrap gap-3">
           {table.getAllLeafColumns().map((col) => (
             <label key={col.id}>
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={col.getIsVisible()}
-                onChange={col.getToggleVisibilityHandler()}
+                onCheckedChange={checked => col.toggleVisibility(checked)}
                 disabled={!col.getCanHide() || (col.getIsVisible() && table.getVisibleLeafColumns().length === 1)}
               />{" "}
               {typeof col.columnDef.header === "string" ? col.columnDef.header : col.id}
@@ -197,11 +196,10 @@ export function DataTable<T extends object>({
                 {bulkActions && (
                   <td role="cell" data-card-select="">
                     <label>
-                      <input
+                      <Checkbox
                         aria-label={selectLabel ? `Select ${selectLabel(row.original)}` : `Select row ${row.id}`}
-                        type="checkbox"
                         checked={row.getIsSelected()}
-                        onChange={row.getToggleSelectedHandler()}
+                        onCheckedChange={checked => row.toggleSelected(checked)}
                       />
                     </label>
                   </td>

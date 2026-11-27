@@ -43,20 +43,20 @@ export default async function SignUpPage({
                            md:grid-cols-[1.15fr_1fr] md:gap-16 lg:gap-24"
             >
                 <section className="hidden w-full max-w-md md:block">
-                    <h1 className="max-w-sm text-xl leading-snug font-medium tracking-tight lg:text-2xl">
+                    <h1 className="max-w-sm text-xl font-medium tracking-tight lg:text-2xl">
                         Culio helps businesses turn conversations into customers
                     </h1>
                     <div className="mt-9 space-y-7">
                         {benefits.map(({ icon: Icon, title, description }) => (
                             <div key={title}>
-                                <h2 className="flex items-center gap-2 text-sm font-medium">
+                                <h2 className="flex items-center gap-2 text-sm md:text-base font-medium">
                                     <Icon
                                         aria-hidden="true"
-                                        className="size-5 shrink-0 text-primary"
+                                        className="size-5 md:size-6 shrink-0 text-primary"
                                     />
                                     {title}
                                 </h2>
-                                <p className="mt-1.5 text-sm leading-relaxed text-balance text-muted-foreground">
+                                <p className="mt-1.5 text-xs md:text-sm leading-relaxed text-balance text-muted-foreground">
                                     {description}
                                 </p>
                             </div>

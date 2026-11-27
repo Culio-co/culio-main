@@ -32,7 +32,7 @@ export default async function BlogPage() {
                         <h2 className="my-3 text-[clamp(1.8rem,3vw,2.75rem)] font-[550] leading-[1.08] tracking-[-.045em]">{latest.title}</h2>
                         <p className="text-base leading-[1.65] text-muted-foreground">{latest.excerpt}</p>
                         <PostByline author={latest.author} publishedAt={latest.publishedAt} />
-                        <span className="mt-6 inline-flex items-center gap-2.5 bg-primary px-3.5 py-2.5 font-mono text-xs font-semibold uppercase text-primary-foreground group-hover:bg-[color-mix(in_oklab,var(--primary)_90%,#000)]">Read article <IconArrowRight size={16} aria-hidden="true" /></span>
+                        <span className="mt-6 inline-flex items-center gap-2.5 bg-primary px-3.5 py-2.5 font-mono text-xs font-semibold uppercase text-primary-foreground group-hover:bg-[color-mix(in_oklab,var(--primary)_90%,#000)]">Read article <IconArrowRight className="size-4" aria-hidden="true" /></span>
                     </div>
                     {/* The ::before box sets a 16:9 / 16:10 minimum height while letting the cell stretch with the text. */}
                     <div className="relative row-start-1 grid bg-muted before:aspect-video before:w-full md:row-auto md:before:aspect-[16/10]">
@@ -47,7 +47,7 @@ export default async function BlogPage() {
                             />
                         ) : (
                             <div className="absolute inset-0 grid place-items-center [background:repeating-linear-gradient(135deg,transparent_0_8px,var(--edge)_8px_9px),color-mix(in_oklab,var(--primary)_8%,var(--background))]" aria-hidden="true">
-                                <Image src="/assets/culio-logo-icon.svg" alt="" width={92} height={92} />
+                                <Image src="/assets/culio-logo-icon.svg" alt="" className="size-23" width={92} height={92} />
                             </div>
                         )}
                     </div>

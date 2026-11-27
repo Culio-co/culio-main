@@ -1,7 +1,7 @@
 "use client"
 
-import { Button, buttonVariants } from "@/components/ui/button";
-import { CULIO_BOOKING_URL } from "@/constants";
+import { openCulioSetupBooking } from "@/components/common/cal-trigger";
+import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -163,9 +163,17 @@ const NavigationMobile = () => {
                                         transition={{ duration: 0.3, ease: "easeOut" }}
                                         className="pt-2"
                                     >
-                                        <a href={CULIO_BOOKING_URL} className={buttonVariants({ className: "w-full" })} onClick={() => setOpen(false)}>
+                                        <Button
+                                            type="button"
+                                            aria-haspopup="dialog"
+                                            className="w-full"
+                                            onClick={() => {
+                                                setOpen(false);
+                                                return openCulioSetupBooking();
+                                            }}
+                                        >
                                             Book a demo
-                                        </a>
+                                        </Button>
                                     </motion.div>
 
                                     <motion.div

@@ -11,14 +11,14 @@ const requestTime = cache(() => Date.now())
 
 export const metadata = { robots: { index: false, follow: false } }
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  await requireVerifiedUser()
+  const user = await requireVerifiedUser()
   let workspace = await fetchAuthQuery(api.workspace.queries.current, {})
   if (!workspace.active) {
     if (!(await fetchAuthMutation(api.workspace.mutations.bootstrap, {}))) redirect("/onboarding")
     workspace = await fetchAuthQuery(api.workspace.queries.current, {})
   }
   return (
-    <DashboardShell initial={workspace} initialTime={requestTime()}>
+    <DashboardShell initial={workspace} initialTime={requestTime()} profileImage={user.image}>
       {children}
     </DashboardShell>
   )

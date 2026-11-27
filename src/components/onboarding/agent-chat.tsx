@@ -3,6 +3,7 @@
 import { cn } from "@/lib/utils"
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { IconArrowUp } from "@tabler/icons-react"
+import { Spinner } from "@/components/ui/spinner"
 import {
     agentPreviewHistoryLimit,
     agentPreviewMessageLimit,
@@ -153,44 +154,34 @@ export default function AgentChat({
                     >
                         <div
                             className={cn(
-                                "max-w-[88%] rounded-2xl px-4 py-3 text-[13px] leading-relaxed",
+                                "max-w-7/8 rounded-2xl px-4 py-3 text-sm",
                                 message.role === "user"
                                     ? "rounded-br-sm bg-primary/10"
                                     : "rounded-bl-sm bg-muted",
                             )}
                         >
-                            <p className="mb-1 text-[10px] font-medium text-muted-foreground">
+                            <p className="mb-1 text-xs font-medium text-muted-foreground">
                                 {message.role === "agent" ? agent.name : "You"}
                             </p>
-                            <p className="whitespace-pre-wrap select-text">{message.text}</p>
+                            <p className="wrap-anywhere whitespace-pre-wrap select-text">{message.text}</p>
                         </div>
                     </div>
                 ))}
                 {sending && (
-                    <div className="mr-8 w-fit max-w-[88%] rounded-2xl rounded-bl-sm bg-muted px-4 py-3">
-                        <p className="mb-1 text-[10px] font-medium text-muted-foreground">
+                    <div className="w-fit max-w-7/8 rounded-2xl rounded-bl-sm bg-muted px-4 py-3 text-sm">
+                        <p className="mb-1 text-xs font-medium text-muted-foreground">
                             {agent.name}
                         </p>
                         {draft ? (
                             <p
                                 aria-hidden="true"
-                                className="text-[13px] leading-relaxed whitespace-pre-wrap select-text"
+                                className="wrap-anywhere whitespace-pre-wrap select-text"
                             >
                                 {draft}
                             </p>
                         ) : (
-                            <div
-                                role="status"
-                                aria-label={`${agent.name} is typing`}
-                                className="flex h-5 items-center gap-1"
-                            >
-                                {[0, 1, 2].map((index) => (
-                                    <span
-                                        key={index}
-                                        className="size-1.5 rounded-full bg-neutral nth-2:[animation-delay:120ms]
-                                                   nth-3:[animation-delay:240ms] motion-safe:animate-bounce"
-                                    />
-                                ))}
+                            <div className="flex h-5 items-center text-muted-foreground">
+                                <Spinner aria-label={`${agent.name} is typing`} />
                             </div>
                         )}
                     </div>
@@ -214,8 +205,8 @@ export default function AgentChat({
             <div className="shrink-0 px-5 pb-5 sm:px-7">
                 <form
                     onSubmit={send}
-                    className="flex items-end gap-2 rounded-xl border border-border bg-card p-2 shadow-[0_2px_6px]
-                               shadow-foreground/2 focus-within:border-primary/70"
+                    className="flex items-end gap-2 rounded-xl border border-border bg-card p-2 shadow-sm
+                               shadow-foreground/5 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/50"
                 >
                     <textarea
                         aria-label="Message your agent"
@@ -232,23 +223,24 @@ export default function AgentChat({
                                 send(event)
                         }}
                         placeholder={`Message ${agent.name}…`}
-                        className="max-h-24 min-h-8 min-w-0 flex-1 resize-none bg-transparent px-2 py-1.5 text-xs
-                                   outline-none select-text"
+                        className="max-h-24 min-h-8 min-w-0 flex-1 resize-none bg-transparent px-2 py-1.5 text-sm
+                                   outline-none select-text placeholder:text-muted-foreground"
                     />
                     <button
                         type="submit"
                         aria-label="Send message"
+                        aria-busy={sending || undefined}
                         disabled={!ready || !input.trim() || sending}
                         className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-primary
                                    text-primary-foreground disabled:cursor-default disabled:opacity-35"
                     >
-                        <IconArrowUp size={16} />
+                        {sending ? <Spinner aria-hidden="true" /> : <IconArrowUp aria-hidden="true" className="size-4" />}
                     </button>
                 </form>
                 <ActivateAgentButton
                     agentName={agent.name}
                     hasPaidAccess={hasPaidAccess}
-                    className="mt-4 h-10 w-full rounded-[10px]! text-xs"
+                    className="mt-4 w-full"
                 />
             </div>
         </div>

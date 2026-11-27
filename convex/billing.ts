@@ -2,11 +2,11 @@ import { ConvexError, v } from "convex/values";
 import { internalMutation, internalQuery, mutation, query, type QueryCtx } from "./_generated/server";
 import { notify } from "./notifications/lib";
 import { authComponent } from "./auth";
-import { effectivePaidAccess, shouldApplySubscription, type BillingSummary } from "./lib/billing";
+import { coreBillingPeriod, effectivePaidAccess, shouldApplySubscription, type BillingSummary } from "./lib/billing";
 import { developmentBillingEnabled } from "./lib/developmentBilling";
 import { offeredTier, type TierProduct } from "./lib/tierPricing";
-import { regionalPricing } from "./lib/regionalPricing";
-import { prepaidExpiry, prepaidPrice } from "./lib/prepaidBilling";
+import { corePrices, coreTermTotal, regionalPricing } from "./lib/regionalPricing";
+import { prepaidExpiry } from "./lib/prepaidBilling";
 import { parseCheckoutReference } from "./lib/checkoutReturn";
 import { latestFreeCheckoutAccess } from "./freeCheckout";
 import { freeCheckoutAllowed } from "./lib/freeCheckout";
@@ -77,7 +77,7 @@ export const getAccount = internalQuery({
 });
 
 export const reserveCheckout = internalMutation({
-    args: { userId: v.string(), frequency: v.union(v.literal("monthly"), v.literal("annual")), currency: v.union(v.literal("USD"), v.literal("GHS")), successUrl: v.optional(v.string()), paidTest: v.optional(v.literal(true)), tier: v.optional(v.union(v.literal("starter"), v.literal("pro"))) },
+    args: { userId: v.string(), frequency: coreBillingPeriod, currency: v.union(v.literal("USD"), v.literal("GHS")), successUrl: v.optional(v.string()), paidTest: v.optional(v.literal(true)), tier: v.optional(v.union(v.literal("starter"), v.literal("pro"))) },
     handler: async (ctx, { userId, frequency, currency, successUrl, paidTest, tier }) => {
         const account = await ctx.db.query("billing").withIndex("by_user", q => q.eq("userId", userId)).unique();
         // Recovery, cancellation, and cadence changes belong in the portal, not a second subscription.
@@ -88,7 +88,7 @@ export const reserveCheckout = internalMutation({
             .filter(q => q.eq(q.field("tier"), undefined))
             .order("desc")
             .first();
-        const product = tier && !paidTest && currency === "USD" ? offeredTier(process.env, tier, frequency) : undefined;
+        const product = tier && frequency !== "five-year" && !paidTest && currency === "USD" ? offeredTier(process.env, tier, frequency) : undefined;
         if (tier && !product) throw new ConvexError("This tier is unavailable for checkout.");
         const now = Date.now();
         // Serialize tier changes against any other outstanding paid checkout for this account.
@@ -109,7 +109,7 @@ export const reserveCheckout = internalMutation({
             return { portal: false as const, attempt: previous, customerId: account?.customerId };
         }
         if (!account) await ctx.db.insert("billing", { userId, plan: "free", status: "inactive", cancelAtPeriodEnd: false, eventCreatedAt: 0, updatedAt: now });
-        const amount = product?.amount ?? (paidTest ? paidCheckoutTestAmount : currency === "GHS" ? prepaidPrice(frequency) : frequency === "monthly" ? 49 : 468);
+        const amount = product?.amount ?? (paidTest ? paidCheckoutTestAmount : coreTermTotal(corePrices[currency], frequency));
         const id = await ctx.db.insert("billingCheckouts", { userId, frequency, currency, amount, paidTest, tier, productId: product?.productId, state: "creating", expiresAt: now + 3_600_000, createdAt: now });
         if (successUrl) {
             const returnUrl = new URL(successUrl);
@@ -163,8 +163,8 @@ export const applyPrepaidPayment = internalMutation({
             const attempt = await ctx.db.get(args.attemptId);
             if (!attempt?.currency || attempt.tier || (attempt.checkoutId && attempt.checkoutId !== args.checkoutId)) throw new Error("Payment reservation mismatch");
             const { paidTest, currency, frequency, amount, userId } = attempt;
-            const expectedAmount = paidTest ? paidCheckoutTestAmount : prepaidPrice(frequency);
-            if (amount !== expectedAmount || (!paidTest && currency !== "GHS")) {
+            const expectedAmount = paidTest ? paidCheckoutTestAmount : coreTermTotal(corePrices[currency], frequency);
+            if (amount !== expectedAmount || (!paidTest && currency !== "GHS" && frequency !== "five-year")) {
                 throw new Error("Payment reservation amount or currency mismatch");
             }
             const account = await ctx.db.query("billing").withIndex("by_user", q => q.eq("userId", attempt.userId)).unique();
@@ -201,12 +201,12 @@ export const tierSnapshot = internalQuery({
     handler: async (ctx, { subscriptionId, productId, attemptId }): Promise<TierProduct | null> => {
         const account = await ctx.db.query("billing").withIndex("by_subscription", q => q.eq("subscriptionId", subscriptionId)).unique();
         if (account && (account.plan === "starter" || account.plan === "pro") && account.tierProductId === productId &&
-            account.tierAmount !== undefined && account.frequency) {
+            account.tierAmount !== undefined && account.frequency && account.frequency !== "five-year") {
             return { tier: account.plan, productId, amount: account.tierAmount, frequency: account.frequency };
         }
         const id = attemptId ? ctx.db.normalizeId("billingCheckouts", attemptId) : null;
         const attempt = id ? await ctx.db.get(id) : null;
-        return attempt?.tier && (!account || attempt.userId === account.userId) && attempt.productId === productId && attempt.amount !== undefined
+        return attempt?.tier && attempt.frequency !== "five-year" && (!account || attempt.userId === account.userId) && attempt.productId === productId && attempt.amount !== undefined
             ? { tier: attempt.tier, productId, amount: attempt.amount, frequency: attempt.frequency }
             : null;
     },

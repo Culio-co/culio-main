@@ -4,17 +4,19 @@ import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
+import { Spinner } from "@/components/ui/spinner"
 
-const bevelSurface = cn(
-  "rounded-[14px] border border-primary border-b-primary/70",
-  "bg-linear-to-b from-primary/90 to-primary text-primary-foreground",
-  "shadow-[inset_0_1px_0_#fffd,inset_1px_0_0_#fff3,inset_-1px_0_0_#fff3,inset_0_-1px_0_#fff2]"
-)
+const primaryButtonSurface = [
+  "[--button-border:color-mix(in_oklab,var(--primary)_88%,black)] [--button-shadow:color-mix(in_oklab,var(--primary)_68%,black)]",
+  "border-(color:--button-border)/70 bg-linear-to-b bg-clip-border",
+  "from-[color-mix(in_oklab,var(--primary)_84%,white)] to-primary text-primary-foreground",
+  "shadow-[inset_0_1px_0_rgb(255_255_255/35%),0_1px_2px_color-mix(in_oklab,var(--button-shadow)_22%,transparent),0_4px_10px_color-mix(in_oklab,var(--primary)_18%,transparent)]",
+]
 
-const buttonVariants = cva(
+const buttonStyles = cva(
   [
-    "group/button inline-flex shrink-0 cursor-pointer items-center justify-center",
-    "rounded-none border border-transparent bg-clip-padding text-sm whitespace-nowrap",
+    "group/button inline-flex shrink-0 cursor-pointer items-center justify-center rounded-xl font-medium font-sans!",
+    "border border-transparent bg-clip-padding text-sm whitespace-nowrap",
     "transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50",
     "disabled:pointer-events-none disabled:opacity-50",
     "aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive/20",
@@ -24,18 +26,17 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/80 font-mono uppercase",
-        bevel: [
-          bevelSurface,
-          "font-sans font-normal normal-case [-webkit-tap-highlight-color:transparent]",
-          "transition-transform duration-120 ease-out motion-reduce:transition-none",
-          "hover:from-primary/80 hover:to-primary/90 active:from-primary/90 active:to-primary",
-          "motion-safe:active:translate-y-0.5 motion-safe:active:scale-[0.985]",
+        default: [
+          ...primaryButtonSurface,
+          "normal-case",
+          "active:shadow-[inset_0_1px_0_rgb(255_255_255/25%),0_1px_2px_color-mix(in_oklab,var(--button-shadow)_18%,transparent)]",
+          "transition-[filter,translate,box-shadow] hover:brightness-105 focus-visible:border-(color:--button-border)/70 focus-visible:ring-3 focus-visible:ring-primary/35",
+          "motion-safe:active:translate-y-px motion-reduce:transition-none",
         ],
         outline:
-          "font-mono uppercase border-edge bg-background hover:bg-white hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+          "border-edge bg-background hover:bg-secondary hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
-          "bg-secondary text-secondary-foreground hover:bg-secondary/80 aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
+          "font-sans bg-secondary text-secondary-foreground hover:bg-secondary/80 aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
           "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
         destructive:
@@ -45,15 +46,18 @@ const buttonVariants = cva(
       size: {
         default:
           "h-10 gap-1.5 px-4 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        xs: "h-6 gap-1 rounded-none px-2 text-xs has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-7 gap-1 rounded-none px-2.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-        lg: "h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
+        xs: "h-6 gap-1 px-2 text-xs has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
+        sm: "h-7 gap-1 px-2.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
+        lg: "h-12 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
         icon: "size-8",
-        "icon-xs": "size-6 rounded-none [&_svg:not([class*='size-'])]:size-3",
-        "icon-sm": "size-7 rounded-none",
+        "icon-xs": "size-6 [&_svg:not([class*='size-'])]:size-3",
+        "icon-sm": "size-7",
         "icon-lg": "size-9",
       },
     },
+    compoundVariants: [
+      { variant: "default", size: "default", className: "h-9 gap-3" },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",
@@ -61,33 +65,38 @@ const buttonVariants = cva(
   }
 )
 
+function buttonVariants(props?: Parameters<typeof buttonStyles>[0]) {
+  return cn(buttonStyles(props))
+}
+
 function Button({
   className,
   variant = "default",
   size = "default",
   loading = false,
+  disabled,
+  "aria-busy": ariaBusy,
   children,
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants> & { loading?: boolean }) {
   return (
     <ButtonPrimitive
       data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }), "relative")}
-      disabled={loading || props.disabled}
+      className={buttonVariants({ variant, size, className: [className, "relative"] })}
+      disabled={loading || disabled}
+      aria-busy={loading || ariaBusy}
       {...props}
     >
-      <span className={cn("inline-flex items-center gap-1.5 transition-opacity", loading ? "opacity-0" : "opacity-100")}>
+      <span className={cn("inline-flex items-center gap-1.5", loading && "opacity-0")}>
         {children}
       </span>
       {loading && (
-        <span className="absolute inset-0 flex items-center justify-center gap-0.5">
-          <span className="size-1.5 animate-bounce rounded-full bg-current [animation-delay:-0.3s]" />
-          <span className="size-1.5 animate-bounce rounded-full bg-current [animation-delay:-0.15s]" />
-          <span className="size-1.5 animate-bounce rounded-full bg-current" />
+        <span className="pointer-events-none absolute inset-0 grid place-items-center">
+          <Spinner aria-hidden="true" />
         </span>
       )}
     </ButtonPrimitive>
   )
 }
 
-export { Button, bevelSurface, buttonVariants }
+export { Button, buttonVariants, primaryButtonSurface }

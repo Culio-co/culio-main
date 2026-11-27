@@ -1,4 +1,18 @@
 import { isSupportedCountry, parsePhoneNumberFromString, type CountryCode } from "libphonenumber-js/max";
+import type { CoreBillingPeriod } from "./billing";
+
+export const corePrices = {
+    GHS: { monthlyPrice: 299, annualMonthlyPrice: 239, annualTotal: 2868 },
+    USD: { monthlyPrice: 49, annualMonthlyPrice: 39, annualTotal: 468 },
+} as const;
+
+export function coreTermTotal(prices: { monthlyPrice: number; annualTotal: number }, period: CoreBillingPeriod) {
+    switch (period) {
+        case "monthly": return prices.monthlyPrice;
+        case "annual": return prices.annualTotal;
+        case "five-year": return prices.monthlyPrice * 60 * 0.5;
+    }
+}
 
 export function businessPhone(phone: string, country: string) {
     let input = phone.trim().replace(/^00/, "+");
@@ -17,9 +31,7 @@ export function regionalPricing(country?: string, phone?: string) {
     const ghana = region === "ghana";
     return {
         region, currency: ghana ? "GHS" as const : "USD" as const,
-        monthlyPrice: ghana ? 299 : 49,
-        annualMonthlyPrice: ghana ? 239 : 39,
-        annualTotal: ghana ? 2868 : 468,
+        ...corePrices[ghana ? "GHS" : "USD"],
         issue: mismatch ? "Your country and phone number point to different pricing regions. Please confirm them in onboarding." : !confirmed ? "Add your country and a valid business phone number in onboarding to confirm your pricing." : null,
         phoneCountry: parsed?.country ?? null,
     };

@@ -1,5 +1,6 @@
 "use client"
 
+import { Checkbox } from "@/components/ui/checkbox"
 import type { FunctionReturnType } from "convex/server"
 import type { api } from "../../../../convex/_generated/api"
 import { fields, type DateFormat } from "../../../../convex/imports/fields"
@@ -162,10 +163,9 @@ export function TagChoices({
   return (
     <div className="grid gap-4">
       <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
+        <Checkbox
           checked={useDefault}
-          onChange={(event) => onDefault(event.target.checked)}
+          onCheckedChange={onDefault}
         />{" "}
         Apply default tag <StatusBadge status={defaultTag} />
       </label>

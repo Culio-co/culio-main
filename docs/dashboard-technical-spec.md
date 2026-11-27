@@ -25,7 +25,7 @@ This document is the single source of truth for two AI coding agents (**Agent A*
 6. **Never deploy to production and never merge to `master` yourself.** Each piece of work goes on its own branch cut from `master` and lands through a pull request into `master`, which the user reviews and merges (§8.5). Merging to `master` auto-deploys the frontend *and* the Convex schema and functions to production (see `DEPLOYMENT.md`), so every pull request must be production-safe: additive schema only, no crons that do work and no public endpoints before their feature is ready, and every new public Convex function behind `requireMember` / `requirePermission`.
 7. **Schema changes are additive only.** Existing tables (`billing*`, `onboarding`, `blog*`, `signup*`, `agentPreviewUsage`) keep their current shape; new fields on them must be `v.optional`.
 8. **The product must be fully usable without real provider credentials** through the demo channel (§5.7). Real WhatsApp/SMS adapters are Phase 4.
-9. Follow the existing code conventions: TypeScript strict, Tailwind v4 tokens from `src/app/globals.css`, shadcn "base-lyra" components in `src/components/ui`, Tabler icons, `variant="bevel"` for primary CTAs (`DESIGN.md`), `ConvexError` for user-facing failures.
+9. Follow the existing code conventions: TypeScript strict, Tailwind v4 tokens from `src/app/globals.css`, shadcn "base-lyra" components in `src/components/ui`, Tabler icons, the default `Button` variant for primary CTAs (`DESIGN.md`), `ConvexError` for user-facing failures.
 10. A task is done only when its acceptance criteria pass **and** `npm run lint`, `npx tsc --noEmit`, `npx vitest run` and the relevant `node --test` files are green.
 
 ---
@@ -978,7 +978,7 @@ Each module lists its owner, backend surface, UI, rules and acceptance criteria.
 
 ### 7.1 Home — Owner B
 
-**Header.** Greeting by local time and first name, business + branch selector, date range (Today, 7 days, 30 days, 90 days, custom; default 7 days), channel filter (All / WhatsApp / SMS), "Create campaign" (bevel).
+**Header.** Greeting by local time and first name, business + branch selector, date range (Today, 7 days, 30 days, 90 days, custom; default 7 days), channel filter (All / WhatsApp / SMS), "Create campaign" (primary button).
 
 **Metric cards** (each: value, % change vs the preceding equal period, WhatsApp/SMS split, click-through):
 

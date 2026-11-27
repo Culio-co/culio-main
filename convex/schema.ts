@@ -1,5 +1,6 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
+import { coreBillingPeriod } from "./lib/billing";
 import { analyticsTables } from "./schema/analytics";
 import { automationsTables } from "./schema/automations";
 import { campaignsTables } from "./schema/campaigns";
@@ -19,7 +20,7 @@ export default defineSchema({
         status: v.string(),
         customerId: v.optional(v.string()),
         subscriptionId: v.optional(v.string()),
-        frequency: v.optional(v.union(v.literal("monthly"), v.literal("annual"))),
+        frequency: v.optional(coreBillingPeriod),
         currentPeriodEnd: v.optional(v.number()),
         tierProductId: v.optional(v.string()), tierAmount: v.optional(v.number()),
         prepaidUntil: v.optional(v.number()),
@@ -30,7 +31,7 @@ export default defineSchema({
         updatedAt: v.number(),
     }).index("by_user", ["userId"]).index("by_subscription", ["subscriptionId"]),
     billingCheckouts: defineTable({
-        userId: v.string(), frequency: v.union(v.literal("monthly"), v.literal("annual")),
+        userId: v.string(), frequency: coreBillingPeriod,
         currency: v.optional(v.union(v.literal("USD"), v.literal("GHS"))),
         amount: v.optional(v.number()),
         paidTest: v.optional(v.boolean()),
@@ -58,7 +59,7 @@ export default defineSchema({
         .index("by_user_currency", ["userId", "currency"]),
     billingPayments: defineTable({
         userId: v.string(), paymentId: v.string(), checkoutId: v.string(),
-        frequency: v.union(v.literal("monthly"), v.literal("annual")),
+        frequency: coreBillingPeriod,
         amount: v.number(), currency: v.union(v.literal("USD"), v.literal("GHS")), paidAt: v.number(), accessUntil: v.number(),
         paidTest: v.optional(v.boolean()),
     }).index("by_payment", ["paymentId"]).index("by_checkout", ["checkoutId"]).index("by_user", ["userId"]),

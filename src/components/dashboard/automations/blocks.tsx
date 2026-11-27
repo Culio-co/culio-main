@@ -1,5 +1,6 @@
 "use client"
 
+import { Checkbox } from "@/components/ui/checkbox"
 import type { FunctionReturnType } from "convex/server"
 import type { Id } from "../../../../convex/_generated/dataModel"
 import type { api } from "../../../../convex/_generated/api"
@@ -101,7 +102,7 @@ export function BlockSettings({ node, options, disabled, onChange }: { node: Gra
                 const list = ((c[name] ?? []) as string[])
                 return (
                     <label key={tag._id} className="flex items-center gap-2 text-sm">
-                        <input type="checkbox" disabled={disabled} checked={list.includes(tag._id)} onChange={event => set({ [name]: event.target.checked ? [...list, tag._id] : list.filter(item => item !== tag._id) })} />{tag.name}
+                        <Checkbox disabled={disabled} checked={list.includes(tag._id)} onCheckedChange={checked => set({ [name]: checked ? [...list, tag._id] : list.filter(item => item !== tag._id) })} />{tag.name}
                     </label>
                 )
             })}
@@ -121,7 +122,7 @@ export function BlockSettings({ node, options, disabled, onChange }: { node: Gra
                     </FormField>
                     {type === "inbound_message" && <>
                         {select("channel", "Channel", [["", "Any channel"], ["whatsapp", "WhatsApp"], ["sms", "SMS"]])}
-                        <label className="flex items-center gap-2 text-sm"><input type="checkbox" disabled={disabled} checked={!!c.firstMessageOnly} onChange={event => set({ firstMessageOnly: event.target.checked })} />Only a customer&apos;s first message</label>
+                        <label className="flex items-center gap-2 text-sm"><Checkbox disabled={disabled} checked={!!c.firstMessageOnly} onCheckedChange={checked => set({ firstMessageOnly: checked })} />Only a customer&apos;s first message</label>
                         {text("keywordContains", "Only when the message contains (optional)")}
                     </>}
                     {type === "capture_link" && select("kind", "Link type", [["", "Any QR code or link"], ["qr", "QR codes"], ["whatsapp_link", "Chat links"], ["website_widget", "Website widget"], ["instagram", "Instagram"], ["google_business", "Google Business"]])}

@@ -8,14 +8,14 @@ import { FcGoogle } from "react-icons/fc"
 import { Button } from "@/components/ui/button"
 import { authClient } from "@/lib/auth-client"
 import { withInviteReturn } from "@/lib/invite-return"
-import { marketingHref } from "@/lib/site-urls"
+import { cn } from "@/lib/utils"
 import { AuthField, PasswordToggle } from "./auth-field"
 import { AuthLogo, AuthPanel } from "./auth-shell"
 import EmailVerificationCard from "./email-verification-card"
 
-function MicrosoftLogo() {
+function MicrosoftLogo({ className }: { className?: string }) {
     return (
-        <svg aria-hidden="true" viewBox="0 0 23 23" className="size-5 shrink-0">
+        <svg aria-hidden="true" viewBox="-3 -3 29 29" className={className}>
             <path className="fill-[#f25022]" d="M0 0h11v11H0z" />
             <path className="fill-[#7fba00]" d="M12 0h11v11H12z" />
             <path className="fill-[#00a4ef]" d="M0 12h11v11H0z" />
@@ -151,12 +151,12 @@ export default function AuthCard({
         <AuthPanel
             footer={
                 <>
-                    {signup ? "Already have an account?" : "Don’t have an account?"}{" "}
+                    {signup ? "Already have an account?" : "Don't have an account?"}{" "}
                     <Link
                         href={withInviteReturn(signup ? "/sign-in" : "/sign-up", next)}
-                        className="text-primary hover:underline"
+                        className="text-primary"
                     >
-                        {signup ? "Log in" : "Sign up"}
+                        {signup ? "Sign in" : "Sign up"}
                     </Link>
                 </>
             }
@@ -165,42 +165,55 @@ export default function AuthCard({
             <Heading id="auth-title" className="text-center text-xl font-medium tracking-tight">
                 {signup ? "Welcome to Culio" : "Welcome back"}
             </Heading>
-            <p className="mt-2 text-center text-sm text-muted-foreground">
-                {signup ? "Better conversations start here." : usingCode ? "We’ll email you a one-time sign-in code." : "Log in with your email and password."}
+            <p className="text-center text-sm text-muted-foreground">
+                {signup ? "Better conversations start here." : (
+                    <>
+                        {usingCode ? "We'll email you a code or" : "Use your password, or"}{" "}
+                        <button
+                            type="button"
+                            disabled={Boolean(pending)}
+                            onClick={() => {
+                                setEmailMethod(usingCode ? "email" : "email-code")
+                                setShowPassword(false)
+                                setNotice("")
+                            }}
+                            className="cursor-pointer rounded-sm text-foreground hover:text-primary
+                                       focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary
+                                       disabled:cursor-default disabled:opacity-60"
+                        >
+                            {usingCode ? "use password" : "get a code"}
+                        </button>.
+                    </>
+                )}
             </p>
 
-            <div className="mt-7 grid gap-3">
+            <div className={cn("mt-6 grid gap-2", emailOpen && "grid-cols-2")}>
                 {socialProviders.map(provider => {
                     const { id, name, Icon } = provider
+                    const connecting = pending === id
                     return (
                         <div key={id} className="relative">
                             {!signup && lastLoginMethod === id && <LastLoginBadge />}
-                            <button
+                            <Button
                                 type="button"
+                                variant="outline"
                                 onClick={() => socialSignIn(provider)}
                                 disabled={Boolean(pending)}
-                                aria-busy={pending === id}
-                                className="flex h-11 w-full cursor-pointer items-center justify-center gap-3
-                                           rounded-xl border border-input bg-card text-sm transition-colors
-                                           hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2
-                                           focus-visible:outline-primary disabled:opacity-60"
+                                loading={connecting}
+                                className={cn("w-full", emailOpen && "px-2")}
                             >
-                                <Icon aria-hidden="true" className="size-5 shrink-0" />
-                                {pending === id ? `Connecting to ${name}…` : `Continue with ${name}`}
-                            </button>
+                                <span className={cn("flex items-center gap-1.5", !emailOpen && "w-46 text-left")}>
+                                    <Icon aria-hidden="true" className="size-5 shrink-0" />
+                                    <span>{emailOpen ? name : `Continue with ${name}`}</span>
+                                </span>
+                            </Button>
                         </div>
                     )
                 })}
             </div>
 
-            <div className="my-6 flex items-center gap-3 text-[11px] text-muted-foreground">
-                <span className="flex-1 border-t border-dashed border-border" />
-                or
-                <span className="flex-1 border-t border-dashed border-border" />
-            </div>
-
             {emailOpen ? (
-                <form method="post" onSubmit={submit} className="space-y-2">
+                <form method="post" onSubmit={submit} className="mt-4 space-y-2">
                     <div className="relative">
                         {!signup && lastLoginMethod === emailMethod && <LastLoginBadge />}
                         <AuthField
@@ -222,6 +235,9 @@ export default function AuthCard({
                         maxLength={128}
                         autoComplete={signup ? "new-password" : "current-password"}
                         placeholder="Enter your password"
+                        onChange={(event) => {
+                            if (!event.currentTarget.value) setShowPassword(false)
+                        }}
                         required
                         action={
                             <PasswordToggle
@@ -233,7 +249,7 @@ export default function AuthCard({
                     />}
 
                     {!signup && !usingCode && (
-                        <p className="pt-2 text-right text-[11px] text-muted-foreground">
+                        <p className="pt-2 text-center text-sm text-muted-foreground">
                             Forgot password?{" "}
                             <Link
                                 href="/forgot-password"
@@ -248,56 +264,28 @@ export default function AuthCard({
                         type="submit"
                         disabled={Boolean(pending)}
                         loading={pending === "email"}
-                        variant="bevel"
-                        className="mt-4 h-11 w-full"
+                        className="mt-4 w-full"
                     >
-                        {signup ? "Create account" : usingCode ? "Continue with email" : "Log in"}
+                        {signup ? "Create account" : usingCode ? "Continue with email" : "Sign in"}
                     </Button>
-                    {!signup && (
-                        <button type="button" disabled={Boolean(pending)}
-                            onClick={() => {
-                                setEmailMethod(usingCode ? "email" : "email-code")
-                                setShowPassword(false)
-                                setNotice("")
-                            }}
-                            className="h-11 w-full cursor-pointer rounded-xl border border-input bg-card text-sm font-medium text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60">
-                            {usingCode ? "Use password instead" : "Use email code instead"}
-                        </button>
-                    )}
                 </form>
             ) : (
-                <Button
-                    type="button"
-                    variant="bevel"
-                    disabled={Boolean(pending)}
-                    onClick={() => setEmailOpen(true)}
-                    className="h-11 w-full"
-                >
-                    Use Email &amp; Password
-                </Button>
+                <>
+                    <div className="my-3 flex items-center gap-3 text-sm text-muted-foreground">
+                        <span className="flex-1 border-t border-dashed border-border" />
+                        or
+                        <span className="flex-1 border-t border-dashed border-border" />
+                    </div>
+                    <Button
+                        type="button"
+                        disabled={Boolean(pending)}
+                        onClick={() => setEmailOpen(true)}
+                        className="w-full"
+                    >
+                        Continue with password
+                    </Button>
+                </>
             )}
-
-            <p className="mt-5 text-center text-[11px] leading-relaxed text-muted-foreground">
-                By continuing, you agree to Culio&apos;s{" "}
-                <Link
-                    href={marketingHref("/terms")}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-foreground hover:underline"
-                >
-                    Terms of Service
-                </Link>{" "}
-                and acknowledge the{" "}
-                <Link
-                    href={marketingHref("/privacy")}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-foreground hover:underline"
-                >
-                    Privacy Policy
-                </Link>
-                .
-            </p>
 
             {notice && (
                 <p

@@ -93,7 +93,7 @@ export function ChannelSetup({ type }: { type: "whatsapp" | "sms" }) {
                 </p>
                 <PermissionGate permission="channels.manage" fallback={<p className="text-sm text-muted-foreground">Ask an owner or admin to connect channels.</p>}>
                     <div className="flex flex-wrap gap-2">
-                        {!connected && <Button variant="bevel" onClick={() => run(() => connectDemo({ businessId }))}>Continue with demo channel</Button>}
+                        {!connected && <Button onClick={() => run(() => connectDemo({ businessId }))}>Continue with demo channel</Button>}
                         <LinkButton variant="outline" href="/contact">Book a setup call</LinkButton>
                         {type === "sms" && can("billing.view") && <LinkButton variant="ghost" href="/dashboard/billing?credits=1">Add SMS credits</LinkButton>}
                     </div>
@@ -106,7 +106,7 @@ export function ChannelSetup({ type }: { type: "whatsapp" | "sms" }) {
                             <FormField id="test-phone" label="Your phone number" className="min-w-64 flex-1">
                                 <Input id="test-phone" type="tel" autoComplete="tel" value={phone} onChange={event => setPhone(event.target.value)} placeholder="024 123 4567" required />
                             </FormField>
-                            <Button type="submit" disabled={sending || !phone.trim()}>{sending ? "Sending…" : "Send test"}</Button>
+                            <Button type="submit" loading={sending} disabled={!phone.trim()}>Send test</Button>
                         </form>
                     </Panel>
                 </PermissionGate>

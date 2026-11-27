@@ -39,8 +39,8 @@ export default function NotificationsPage() {
             : <Link className={buttonVariants({ variant: "outline" })} href="/dashboard/notifications/preferences">Review preferences</Link>} />}
       <NotificationFeed items={feed.results} />
       {(feed.status === "CanLoadMore" || feed.status === "LoadingMore") && (
-        <Button variant="outline" disabled={feed.status === "LoadingMore"} onClick={() => feed.loadMore(25)}>
-          {feed.status === "LoadingMore" ? "Loading…" : "Load more"}
+        <Button variant="outline" loading={feed.status === "LoadingMore"} onClick={() => feed.loadMore(25)}>
+          Load more
         </Button>
       )}
     </div>

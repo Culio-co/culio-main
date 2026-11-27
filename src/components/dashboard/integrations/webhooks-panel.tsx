@@ -1,5 +1,6 @@
 "use client"
 
+import { Checkbox } from "@/components/ui/checkbox"
 import { useState } from "react"
 import { useAction, useMutation } from "convex/react"
 import { toast } from "sonner"
@@ -96,25 +97,30 @@ function AddEndpointDialog({ open, onOpenChange, events, onCreate }: { open: boo
     const [pending, setPending] = useState(false)
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-lg">
+            <DialogContent
+              className="sm:max-w-lg"
+              render={<form onSubmit={async event => { event.preventDefault(); setPending(true); await onCreate(url, chosen); setPending(false) }} />}
+              footer={
+                <DialogFooter>
+                    <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+                    <Button type="submit" loading={pending} disabled={!url.trim() || chosen.length === 0}>Add endpoint</Button>
+                </DialogFooter>
+              }
+            >
                 <DialogTitle>Add a webhook endpoint</DialogTitle>
                 <DialogDescription>Culio sends a POST request with JSON to this URL for each event you choose.</DialogDescription>
-                <form className="grid gap-4" onSubmit={async event => { event.preventDefault(); setPending(true); await onCreate(url, chosen); setPending(false) }}>
+                <div className="grid gap-4">
                     <FormField id="webhook-url" label="URL" hint="Must start with https://"><Input id="webhook-url" type="url" required value={url} onChange={event => setUrl(event.target.value)} placeholder="https://hooks.zapier.com/hooks/catch/…" /></FormField>
                     <fieldset className="grid gap-2">
                         <legend className="text-sm font-medium">Events</legend>
                         {events.map(name => (
                             <label key={name} className="flex items-center gap-2 text-sm">
-                                <input type="checkbox" checked={chosen.includes(name)} onChange={event => setChosen(current => event.target.checked ? [...current, name] : current.filter(item => item !== name))} />
+                                <Checkbox checked={chosen.includes(name)} onCheckedChange={checked => setChosen(current => checked ? [...current, name] : current.filter(item => item !== name))} />
                                 {EVENT_LABELS[name] ?? name} <span className="text-xs text-muted-foreground">{name}</span>
                             </label>
                         ))}
                     </fieldset>
-                    <DialogFooter>
-                        <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-                        <Button type="submit" variant="bevel" disabled={pending || !url.trim() || chosen.length === 0}>{pending ? "Adding…" : "Add endpoint"}</Button>
-                    </DialogFooter>
-                </form>
+                </div>
             </DialogContent>
         </Dialog>
     )

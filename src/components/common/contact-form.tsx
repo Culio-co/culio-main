@@ -225,7 +225,7 @@ export const ContactForm = () => {
                 <FieldError id={`${FIELD_IDS.message}-error`} message={errors.message} />
             </div>
 
-            <Button type="submit" className="mt-2 h-12 w-full" loading={isSending} disabled={isSending}>
+            <Button type="submit" size="lg" className="mt-2 w-full" loading={isSending} disabled={isSending}>
                 Send message
             </Button>
             {submitError && (

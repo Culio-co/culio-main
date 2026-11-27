@@ -31,7 +31,7 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-[#6B6B6B]/50 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        "fixed inset-0 isolate z-50 bg-black/20 transition-opacity duration-200 ease-in-out data-starting-style:opacity-0 data-ending-style:opacity-0 data-ending-style:duration-160 motion-reduce:transition-none",
         className
       )}
       {...props}
@@ -42,10 +42,14 @@ function DialogOverlay({
 function DialogContent({
   className,
   children,
+  bodyClassName,
+  footer,
   showCloseButton = true,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean
+  bodyClassName?: string
+  footer?: React.ReactNode
 }) {
   return (
     <DialogPortal>
@@ -53,25 +57,38 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-none bg-background p-4 text-xs/relaxed ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          "fixed top-1/2 left-1/2 z-50 grid auto-rows-max max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-3xl bg-muted p-1 text-sm text-popover-foreground outline-none sm:max-w-md",
+          // Sampled easing for the reference spring (stiffness 150, damping 25).
+          "transition-[opacity,filter,transform] duration-650 ease-[linear(0,.19_10%,.47_20%,.68_30%,.82_40%,.9_50%,.95_60%,.975_70%,.988_80%,.995_90%,1)]",
+          "data-starting-style:transform-[perspective(500px)_rotateX(-20deg)_scale(.8)] data-starting-style:opacity-0 data-starting-style:blur-xs",
+          "data-ending-style:transform-[perspective(500px)_rotateX(-20deg)_scale(.8)] data-ending-style:opacity-0 data-ending-style:blur-xs data-ending-style:duration-160 data-ending-style:ease-in motion-reduce:transition-none",
           className
         )}
         {...props}
       >
-        {children}
+        <div
+          data-slot="dialog-body"
+          className={cn(
+            "grid min-h-0 min-w-0 gap-4 rounded-[calc(var(--radius-3xl)-4px)] border bg-background p-5",
+            showCloseButton && "**:data-[slot=dialog-title]:pe-7",
+            bodyClassName
+          )}
+        >
+          {children}
+        </div>
+        {footer}
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
             render={
               <Button
                 variant="ghost"
-                className="absolute! top-2 right-2"
+                className="absolute! top-3 right-3"
                 size="icon-sm"
               />
             }
           >
-            <IconX
-            />
+            <IconX aria-hidden="true" />
             <span className="sr-only">Close</span>
           </DialogPrimitive.Close>
         )}
@@ -102,7 +119,7 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
+        "flex flex-col-reverse gap-2 px-3 pt-3 pb-2 sm:flex-row sm:items-center sm:justify-end",
         className
       )}
       {...props}
@@ -121,7 +138,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn("text-sm font-medium", className)}
+      className={cn("text-lg leading-tight font-medium tracking-tight", className)}
       {...props}
     />
   )
@@ -135,7 +152,7 @@ function DialogDescription({
     <DialogPrimitive.Description
       data-slot="dialog-description"
       className={cn(
-        "text-xs/relaxed text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
+        "text-sm/relaxed text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
         className
       )}
       {...props}

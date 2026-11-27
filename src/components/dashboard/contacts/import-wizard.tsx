@@ -1,5 +1,6 @@
 "use client"
 
+import { Checkbox } from "@/components/ui/checkbox"
 import { ListSkeleton } from "@/components/dashboard/kit/states"
 
 import { useState, type ReactNode } from "react"
@@ -225,7 +226,7 @@ function Upload({ onCreate }: { onCreate: (id: Id<"imports">) => void }) {
                   setFile(event.dataTransfer.files[0])
                 }}
               >
-                <IconUpload size={24} aria-hidden />
+                <IconUpload className="size-6" aria-hidden />
                 <span className="font-medium">{file?.name ?? "Drop a CSV here or choose a file"}</span>
                 <span className="text-sm text-muted-foreground">Up to 10 MB and 50,000 rows</span>
                 <input
@@ -241,14 +242,13 @@ function Upload({ onCreate }: { onCreate: (id: Id<"imports">) => void }) {
                 href={sampleUrl}
                 download="contacts-sample.csv"
               >
-                <IconFileTypeCsv size={16} aria-hidden /> Download sample CSV
+                <IconFileTypeCsv className="size-4" aria-hidden /> Download sample CSV
               </a>
               {can("campaigns.manage") && (
                 <label className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={campaignList}
-                    onChange={(event) => setCampaignList(event.target.checked)}
+                    onCheckedChange={setCampaignList}
                   />{" "}
                   Create a static segment for a campaign
                 </label>
@@ -353,7 +353,7 @@ function ImportJobView({ job, startHref }: { job: ImportJob; startHref: string }
                   className={buttonVariants({ variant: "outline" })}
                   download="contact-import-errors.csv"
                 >
-                  <IconDownload size={16} aria-hidden /> Download error CSV
+                  <IconDownload className="size-4" aria-hidden /> Download error CSV
                 </a>
               ) : (
                 <Button variant="outline" loading={fetching} onClick={errorReport}>

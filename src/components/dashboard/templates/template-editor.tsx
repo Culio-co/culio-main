@@ -183,7 +183,7 @@ function EditorForm({ template, initial }: { template?: Doc<"templates">; initia
                     </Panel>
                     {editable && (
                         <div className="flex flex-wrap gap-2">
-                            <Button type="submit" variant="bevel" disabled={saving || errors.length > 0 || (!!template && !dirty)}>{saving ? "Saving…" : template ? "Save changes" : "Create template"}</Button>
+                            <Button type="submit" loading={saving} disabled={errors.length > 0 || (!!template && !dirty)}>{template ? "Save changes" : "Create template"}</Button>
                             {template && whatsapp && (status === "draft" || status === "rejected") && (
                                 <Button type="button" variant="outline" disabled={dirty || errors.length > 0} title={dirty ? "Save your changes first" : undefined}
                                     onClick={async () => { const done = await run(() => submit({ businessId, templateId: template._id })); if (done !== undefined) toast.success("Submitted for approval") }}>
