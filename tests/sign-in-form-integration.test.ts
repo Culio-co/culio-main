@@ -1,9 +1,9 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test, vi } from "vitest";
-import AuthCard from "../src/components/common/auth-card";
+import AuthCard from "../src/components/auth/auth-card";
 
-vi.mock("next/navigation", () => ({ useRouter: () => ({}), useSearchParams: () => new URLSearchParams() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({}) }));
 
 test.each([null, "email", "email-code", "google", "microsoft"] as const)(
   "the login form opens in email-code mode with last-login method %s",

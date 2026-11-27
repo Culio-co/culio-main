@@ -5,7 +5,7 @@ Repository: Culio-co/culio-waitlist, branch master.
 Development backend: maker-foundry/culio-waitlist/tremendous-corgi-22.
 Production backend: maker-foundry/culio-waitlist/useful-elk-304.
 
-Email/password signup and login, Google signup and login, auth sessions, protected /auth/success and Telegram signup alerts are connected in development. Google login was confirmed working by the user. Six-digit email verification and password recovery use Resend. Stored terms acceptance remains unfinished. Auth changes were tested with 37 passing backend checks and browser checks on November 5, 2026.
+Email/password signup and login, Google signup and login, auth sessions, protected /success and Telegram signup alerts are connected in development. Google login was confirmed working by the user. Six-digit email verification and password recovery use Resend. Stored terms acceptance remains unfinished. Auth changes were tested with 37 passing backend checks and browser checks on November 5, 2026.
 
 Production BETTER_AUTH_SECRET was configured with a separately generated value on November 4, 2026. GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, SITE_URL and Telegram environment variable names also exist in production; their values and the complete production auth flow still need verification.
 

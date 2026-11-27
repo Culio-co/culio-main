@@ -1,33 +1,70 @@
+import {
+    PiChatCenteredTextDuotone,
+    PiSwapDuotone,
+    PiUserCirclePlusDuotone,
+} from "react-icons/pi"
+
+import AuthCard from "@/components/auth/auth-card"
+import { AuthScreen } from "@/components/auth/auth-shell"
 import { inviteReturn } from "@/lib/invite-return"
-import Image from "next/image"
-import HalftoneBackground from "@/components/common/halftone-background"
-import AuthCard from "@/components/common/auth-card"
 
 const benefits = [
-    { icon: "/assets/icons/capture-qualify-leads.png", title: "Capture and qualify leads", description: "Turn WhatsApp messages, QR codes, ads, and website enquiries into organized customer conversations." },
-    { icon: "/assets/icons/bring-customers-back.png", title: "Bring customers back", description: "Send targeted promos, reminders, and winback campaigns to customers who have not visited in a while." },
-    { icon: "/assets/icons/manage-enquiries.png", title: "Manage every enquiry", description: "Keep WhatsApp replies, follow-ups, bookings, quotes, and team handoffs in one shared inbox." },
+    {
+        icon: PiUserCirclePlusDuotone,
+        title: "Capture and qualify leads",
+        description:
+            "Turn WhatsApp messages, QR codes, ads, and website enquiries into organized customer conversations.",
+    },
+    {
+        icon: PiSwapDuotone,
+        title: "Bring customers back",
+        description:
+            "Send targeted promos, reminders, and winback campaigns to customers who have not visited in a while.",
+    },
+    {
+        icon: PiChatCenteredTextDuotone,
+        title: "Manage every enquiry",
+        description:
+            "Keep WhatsApp replies, follow-ups, bookings, quotes, and team handoffs in one shared inbox.",
+    },
 ]
 
-export default async function SignupPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-    const next = inviteReturn((await searchParams).next)
+export default async function SignUpPage({
+    searchParams,
+}: {
+    searchParams: Promise<{ provider?: string | string[]; error?: string | string[]; next?: string }>
+}) {
+    const { provider, error, next } = await searchParams
+
     return (
-        <div className="relative isolate flex min-h-dvh items-center justify-center overflow-hidden bg-white px-6 py-10 text-[#111] sm:px-10">
-            <HalftoneBackground />
-            <div className="grid w-full max-w-5xl items-center gap-12 md:grid-cols-[1.15fr_1fr] md:gap-16 lg:gap-24">
-                <section className="order-2 mx-auto hidden w-full max-w-md md:order-1 md:block">
-                    <h1 className="max-w-sm text-xl font-medium leading-snug tracking-tight lg:text-2xl">Culio helps businesses turn conversations into customers</h1>
+        <AuthScreen className="py-10 sm:px-10">
+            <div
+                className="grid w-full max-w-5xl place-items-center gap-12
+                           md:grid-cols-[1.15fr_1fr] md:gap-16 lg:gap-24"
+            >
+                <section className="hidden w-full max-w-md md:block">
+                    <h1 className="max-w-sm text-xl leading-snug font-medium tracking-tight lg:text-2xl">
+                        Culio helps businesses turn conversations into customers
+                    </h1>
                     <div className="mt-9 space-y-7">
-                        {benefits.map(({ icon, title, description }) => (
+                        {benefits.map(({ icon: Icon, title, description }) => (
                             <div key={title}>
-                                <h2 className="flex items-center gap-2 text-sm font-medium"><Image src={icon} alt="" width={20} height={20} className="size-5 shrink-0 object-contain" />{title}</h2>
-                                <p className="mt-1.5 text-sm leading-relaxed text-[#777]">{description}</p>
+                                <h2 className="flex items-center gap-2 text-sm font-medium">
+                                    <Icon
+                                        aria-hidden="true"
+                                        className="size-5 shrink-0 text-primary"
+                                    />
+                                    {title}
+                                </h2>
+                                <p className="mt-1.5 text-sm leading-relaxed text-balance text-muted-foreground">
+                                    {description}
+                                </p>
                             </div>
                         ))}
                     </div>
                 </section>
-                <div className="order-1 mx-auto w-full max-w-[360px] md:order-2"><AuthCard signup next={next} /></div>
+                <AuthCard signup callbackProvider={provider} callbackError={error} next={inviteReturn(next)} />
             </div>
-        </div>
+        </AuthScreen>
     )
 }

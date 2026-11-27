@@ -2,7 +2,7 @@
 
 import { ConvexError } from "convex/values"
 import { fetchAuthMutation, isAuthenticated } from "@/lib/auth-server"
-import { api } from "../../../convex/_generated/api"
+import { api } from "../../convex/_generated/api"
 
 type BusinessInput = { businessName: string; branches: number; country: string; city: string }
 type SaveResult = { ok: true } | { ok: false; error: string; sessionExpired?: boolean }
