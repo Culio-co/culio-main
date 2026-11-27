@@ -47,7 +47,7 @@ export function DashboardShell({
     )
   if (!isLoading && !isAuthenticated)
     return (
-      <Link className="block p-6" href="/auth/signin">
+      <Link className="block p-6" href="/sign-in">
         Sign in to your workspace
       </Link>
     )
@@ -278,7 +278,7 @@ function Shell({
                     run(async () => {
                       const result = await authClient.signOut()
                       if (result.error) throw Error()
-                      router.replace("/auth/signin")
+                      router.replace("/sign-in")
                       router.refresh()
                     })
                   }

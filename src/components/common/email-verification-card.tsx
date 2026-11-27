@@ -29,7 +29,7 @@ export default function EmailVerificationCard({ email, next }: { email: string; 
         try {
             const { error: failure } = await authClient.emailOtp.verifyEmail({ email, otp: code })
             if (failure) { setError(failure.message || "The code is incorrect or expired. Please try again."); return }
-            router.push(withInviteReturn("/auth/success", next)); router.refresh()
+            router.push(withInviteReturn("/success", next)); router.refresh()
         } catch { setError("Unable to connect. Please try again.") }
         finally { setPending(false) }
     }
@@ -69,7 +69,7 @@ export default function EmailVerificationCard({ email, next }: { email: string; 
                     </>}
                     {error && <p id="otp-error" role="alert" className="mt-4 text-center text-xs leading-relaxed text-red-600">{error}</p>}
                     {notice && <p role="status" className="mt-4 text-center text-xs leading-relaxed text-[#777]">{notice}</p>}
-                    {!email && <Link href="/auth/signup" className="button-bevel mt-6 flex h-11 items-center justify-center text-xs">Back to signup</Link>}
+                    {!email && <Link href="/sign-up" className="button-bevel mt-6 flex h-11 items-center justify-center text-xs">Back to signup</Link>}
                 </div>
                 {email && <p className="px-3 py-4 text-center text-xs text-[#888]">Didn&apos;t receive the code? <button type="button" onClick={resend} disabled={cooldown > 0 || resending || pending} className="cursor-pointer text-[#ff651f] hover:underline disabled:cursor-default disabled:text-[#aaa] disabled:no-underline">{resending ? "Sending…" : cooldown > 0 ? `Resend in ${cooldown}s` : "Resend Code"}</button></p>}
             </section>

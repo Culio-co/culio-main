@@ -22,7 +22,7 @@ export default function TemporaryDashboard({ email }: { email: string }) {
                 setPending(false)
                 return
             }
-            router.replace("/auth/signin")
+            router.replace("/sign-in")
             router.refresh()
         } catch {
             setError("Unable to connect. Please try again.")

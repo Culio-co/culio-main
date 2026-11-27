@@ -3,7 +3,7 @@ function escapeHtml(value: string) {
 }
 
 export function verificationEmail(otp: string, siteUrl: string) {
-    const resetUrl = new URL("/auth/forgot-password", siteUrl).href;
+    const resetUrl = new URL("/forgot-password", siteUrl).href;
     return {
         text: `Culio\n\nEnter this temporary verification code to continue: ${otp}\n\nThis code expires in 10 minutes. If you didn't request it, you can ignore this email. You can reset your password at ${resetUrl}\n\nBest,\nThe Culio team`,
         html: `<!doctype html>
