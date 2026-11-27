@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { marketingHref } from "@/lib/site-urls";
 import { bodyText, countArticleCharacters, countArticleWords } from "../../../convex/lib/blog";
 import type { AdminPost, BlogFields } from "../../../convex/lib/blog";
 import { Article } from "../blog/article";
@@ -178,7 +179,7 @@ export function PostEditor({ id }: { id: string }) {
             <button onClick={() => setPreview(!preview)}><IconEye size={17} />{preview ? "Back to editor" : "Preview article"}</button>
             <button disabled={saving || busy || conflict || !dirty} onClick={() => void save().catch(() => {})}><IconDeviceFloppy size={17} />Save draft</button>
             <p className={styles.saveState} role="status"><span className={dirty ? styles.unsavedDot : styles.savedDot} />{saving ? "Saving…" : dirty ? "Unsaved changes" : "All changes saved"}{post.published && (post.unpublishedChanges || dirty) ? " · Unpublished changes" : ""}</p>
-            {post.published && <div className={styles.publication}><a href={`/blog/${post.slug}`} target="_blank" rel="noopener noreferrer">View live article ↗</a><button disabled={busy} onClick={() => setUnpublishOpen(true)}>Unpublish article</button>{unpublishOpen && <div><p>This removes the article from the public blog. Your draft will be kept.</p><button disabled={busy} onClick={() => void publish("unpublish")}>Confirm unpublish</button><button disabled={busy} onClick={() => setUnpublishOpen(false)}>Cancel</button></div>}</div>}
+            {post.published && <div className={styles.publication}><a href={marketingHref(`/blog/${post.slug}`)} target="_blank" rel="noopener noreferrer">View live article ↗</a><button disabled={busy} onClick={() => setUnpublishOpen(true)}>Unpublish article</button>{unpublishOpen && <div><p>This removes the article from the public blog. Your draft will be kept.</p><button disabled={busy} onClick={() => void publish("unpublish")}>Confirm unpublish</button><button disabled={busy} onClick={() => setUnpublishOpen(false)}>Cancel</button></div>}</div>}
           </section>
         </aside>
       </div>
@@ -190,7 +191,7 @@ export function PostEditor({ id }: { id: string }) {
         <p id="publish-success-description">“{publishedArticle.title}” is live on the Culio blog.</p>
         <div className={styles.publishDialogActions}>
           <form method="dialog"><button>Done</button></form>
-          <a href={`/blog/${encodeURIComponent(publishedArticle.slug)}`} target="_blank" rel="noopener noreferrer">View live article <IconExternalLink size={15} aria-hidden="true" /></a>
+          <a href={marketingHref(`/blog/${encodeURIComponent(publishedArticle.slug)}`)} target="_blank" rel="noopener noreferrer">View live article <IconExternalLink size={15} aria-hidden="true" /></a>
         </div>
       </>}
     </dialog>

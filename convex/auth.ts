@@ -52,10 +52,13 @@ export const authComponent = createClient<DataModel>(components.betterAuth, {
     },
 });
 export const { onCreate, onUpdate, onDelete } = authComponent.triggersApi();
+const productionOrigins = ["https://app.culio.co", "https://culio.co", "https://www.culio.co"];
 export const createAuth = (ctx: GenericCtx<DataModel>) => betterAuth({
     baseURL: process.env.SITE_URL!,
-    trustedOrigins: ["https://culio.co", "https://www.culio.co"].includes(new URL(process.env.SITE_URL!).origin)
-        ? ["https://culio.co", "https://www.culio.co"]
+    // SITE_URL is the app origin (https://app.culio.co in production). The marketing origins stay trusted
+    // so sign-in keeps working while SITE_URL moves from culio.co to app.culio.co.
+    trustedOrigins: productionOrigins.includes(new URL(process.env.SITE_URL!).origin)
+        ? productionOrigins
         : [new URL(process.env.SITE_URL!).origin],
     secret: process.env.BETTER_AUTH_SECRET!,
     database: authComponent.adapter(ctx),
