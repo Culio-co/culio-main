@@ -5,9 +5,17 @@ Repository: Culio-co/culio-waitlist, branch master.
 Development backend: maker-foundry/culio-waitlist/tremendous-corgi-22.
 Production backend: maker-foundry/culio-waitlist/useful-elk-304.
 
-Email/password signup and login, Google signup and login, auth sessions, protected /success and Telegram signup alerts are connected in development. Google login was confirmed working by the user. Google is the only social provider shown. Six-digit email verification and password recovery use Resend. Stored terms acceptance remains unfinished. Auth changes were tested with 37 passing backend checks and browser checks on November 5, 2026.
+Email/password signup and login, Google signup and login, auth sessions, protected /auth/success and Telegram signup alerts are connected in development. Google login was confirmed working by the user. Six-digit email verification and password recovery use Resend. Stored terms acceptance remains unfinished. Auth changes were tested with 37 passing backend checks and browser checks on November 5, 2026.
 
 Production BETTER_AUTH_SECRET was configured with a separately generated value on November 4, 2026. GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, SITE_URL and Telegram environment variable names also exist in production; their values and the complete production auth flow still need verification.
+
+## Microsoft sign-in
+
+1. In Microsoft Entra, register Culio for work and school accounts from any organization and personal Microsoft accounts. This matches the app’s `common` tenant. [Microsoft account types](https://learn.microsoft.com/en-us/entra/identity-platform/howto-modify-supported-accounts)
+2. Under **Authentication**, add a **Web** redirect URI of `<SITE_URL>/api/auth/callback/microsoft` for each environment. For example, use `http://localhost:3000/api/auth/callback/microsoft` when Convex `SITE_URL` is `http://localhost:3000`. Under **Token configuration**, add the optional `email` claim to the ID token so managed accounts can share an email address. [Better Auth Microsoft setup](https://better-auth.com/docs/authentication/microsoft)
+3. In the target Convex deployment’s environment variables, set `MICROSOFT_CLIENT_ID` to the **Application (client) ID** and `MICROSOFT_CLIENT_SECRET` to the client secret **Value**. Both values are required to enable the provider.
+
+Customers can choose **Continue with Microsoft** on either sign-in or sign-up. If Microsoft supplies an unverified email address for a new account, Culio sends its usual six-digit verification code.
 
 ## Automatic production deployment
 
