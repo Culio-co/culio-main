@@ -77,13 +77,13 @@ export default function AuthCard({ signup, lastLoginMethod, next }: { signup: bo
                 : await authClient.signIn.email({ email, password })
             if (error) {
                 if (!signup && error.code === "EMAIL_NOT_VERIFIED") {
-                    router.push(withInviteReturn("/auth/verify-email?email=" + encodeURIComponent(email), next))
+                    router.push(withInviteReturn("/verify-email?email=" + encodeURIComponent(email), next))
                     return
                 }
                 setNotice(error.message || "Unable to continue. Please try again."); return
             }
             if (data?.user) {
-                router.push(withInviteReturn(signup ? "/auth/verify-email?email=" + encodeURIComponent(email) : "/auth/success", next))
+                router.push(withInviteReturn(signup ? "/verify-email?email=" + encodeURIComponent(email) : "/success", next))
                 router.refresh()
             }
             else setNotice("Unable to confirm authentication. Please try again.")
@@ -93,7 +93,7 @@ export default function AuthCard({ signup, lastLoginMethod, next }: { signup: bo
     return (
         <section aria-label={signup ? "Create your Culio account" : "Log in to Culio"} className="w-full max-w-[360px] rounded-[24px] border border-[#e8e8e8] bg-[#f7f7f7] p-1 shadow-sm">
             <div className="rounded-[20px] border border-[#e8e8e8] bg-white px-7 pb-8 pt-8 shadow-sm">
-                <Link href="/" aria-label="Culio home"><Image src="/assets/culio-logo-icon.svg" width={44} height={44} alt="Culio" className="mx-auto mb-5" priority /></Link>
+                <Link href={marketingHref("/")} aria-label="Culio home"><Image src="/assets/culio-logo-icon.svg" width={44} height={44} alt="Culio" className="mx-auto mb-5" priority /></Link>
                 <h2 className="text-center text-xl font-medium tracking-tight">{signup ? "Welcome to Culio" : "Welcome back"}</h2>
                 <p className="mt-2 text-center text-sm text-[#888]">{signup ? "Better conversations start here." : "Log in to your account."}</p>
                 <div className="mt-7 grid gap-3">
@@ -118,17 +118,17 @@ export default function AuthCard({ signup, lastLoginMethod, next }: { signup: bo
                     <form method="post" onSubmit={submit} className="space-y-2">
                         <label className="relative block rounded-xl border border-[#e8e8e8] px-3 py-2 focus-within:border-[#ff7633]">{!signup && lastLoginMethod === "email" && <LastLoginBadge />}<span className="block text-xs">Email</span><input name="email" required autoComplete="email" type="email" placeholder="example@culio.co" className="mt-0.5 w-full select-text bg-transparent text-sm outline-none placeholder:text-[#999]" /></label>
                         <label className="block rounded-xl border border-[#e8e8e8] px-3 py-2 focus-within:border-[#ff7633]"><span className="block text-xs">Password</span><span className="flex items-center gap-2"><input name="password" required minLength={signup ? 8 : undefined} maxLength={128} autoComplete={signup ? "new-password" : "current-password"} type={showPassword ? "text" : "password"} placeholder="Enter your password" className="mt-0.5 min-w-0 flex-1 select-text bg-transparent text-sm outline-none placeholder:text-[#999]" /><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} aria-pressed={showPassword} onClick={() => setShowPassword(!showPassword)} className="cursor-pointer rounded p-1 text-[#888] focus-visible:outline-2 focus-visible:outline-primary">{showPassword ? <IconEyeOff size={16} /> : <IconEye size={16} />}</button></span></label>
-                        {!signup && <p className="pt-2 text-right text-[11px] text-[#777]">Forgot password? <Link href="/auth/forgot-password" className="text-[#333] hover:underline">Reset</Link></p>}
+                        {!signup && <p className="pt-2 text-right text-[11px] text-[#777]">Forgot password? <Link href="/forgot-password" className="text-[#333] hover:underline">Reset</Link></p>}
                         <Button type="submit" disabled={Boolean(pending)} loading={pending === "email"} variant="bevel" className="mt-4 h-11 w-full text-sm">{signup ? "Create account" : "Log in"}</Button>
                     </form>
                 ) : <div className="relative">
                     {!signup && lastLoginMethod === "email" && <LastLoginBadge />}
                     <Button type="button" variant="bevel" disabled={Boolean(pending)} onClick={() => setEmailOpen(true)} className="h-11 w-full text-sm">Use Email &amp; Password</Button>
                 </div>}
-                <p className="mt-5 text-center text-[11px] leading-relaxed text-[#999]">By continuing, you agree to Culio&apos;s <Link href="/terms" target="_blank" rel="noopener noreferrer" className="text-[#555] hover:underline">Terms of Service</Link> and acknowledge the <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="text-[#555] hover:underline">Privacy Policy</Link>.</p>
+                <p className="mt-5 text-center text-[11px] leading-relaxed text-[#999]">By continuing, you agree to Culio&apos;s <Link href={marketingHref("/terms")} target="_blank" rel="noopener noreferrer" className="text-[#555] hover:underline">Terms of Service</Link> and acknowledge the <Link href={marketingHref("/privacy")} target="_blank" rel="noopener noreferrer" className="text-[#555] hover:underline">Privacy Policy</Link>.</p>
                 {notice && <p role="alert" className="mt-4 text-center text-xs font-medium leading-relaxed text-red-600">{notice}</p>}
             </div>
-            <p className="py-4 text-center text-xs text-[#888]">{signup ? "Already have an account?" : "Don’t have an account?"} <Link href={withInviteReturn(signup ? "/auth/signin" : "/auth/signup", next)} className="text-[#ff651f] hover:underline">{signup ? "Log in" : "Sign up"}</Link></p>
+            <p className="py-4 text-center text-xs text-[#888]">{signup ? "Already have an account?" : "Don’t have an account?"} <Link href={withInviteReturn(signup ? "/sign-in" : "/sign-up", next)} className="text-[#ff651f] hover:underline">{signup ? "Log in" : "Sign up"}</Link></p>
         </section>
     )
 }

@@ -35,7 +35,7 @@ Signup counters and Telegram alerts are enabled only when SIGNUP_ALERTS_ENABLED=
 
 Password recovery uses RESEND_API_KEY and RESEND_FROM in Convex, not browser or Vercel public variables. Development and production email credentials are configured. Links expire in 30 minutes, may be used once, and revoke sessions after reset. Resend sending-domain verification is required; no mailbox hosting or MX changes are needed just to send mail.
 
-Email signup verification: new password accounts receive a six-digit OTP through Resend, with hashed storage, ten-minute expiry, five attempts, and server-side resend limits. Only the latest code is retained. Verification signs the user in; the temporary dashboard at /auth/success additionally checks the database emailVerified field and provides logout. Google-verified emails skip this additional email-code step. Existing unverified email/password users must verify on their next login. Cookie-based last-login badges remember successful authentication and appear only on sign-in. These additions are included in the November 5, 2026 production release.
+Email signup verification: new password accounts receive a six-digit OTP through Resend, with hashed storage, ten-minute expiry, five attempts, and server-side resend limits. Only the latest code is retained. Verification signs the user in; the temporary dashboard at /success additionally checks the database emailVerified field and provides logout. Google-verified emails skip this additional email-code step. Existing unverified email/password users must verify on their next login. Cookie-based last-login badges remember successful authentication and appear only on sign-in. These additions are included in the November 5, 2026 production release.
 
 ## Dashboard messaging: public routes and WhatsApp
 
@@ -53,3 +53,18 @@ Convex environment variables for WhatsApp. None is set yet; without them, real W
 - `META_GRAPH_VERSION`: optional, defaults to `v21.0`.
 - Later, for embedded signup (A4.2): `META_APP_ID` and `META_CONFIG_ID`, plus `NEXT_PUBLIC_META_APP_ID` and `NEXT_PUBLIC_META_CONFIG_ID` in Vercel.
 - Optional send-rate overrides: `SEND_RATE_WHATSAPP` and `SEND_RATE_SMS`.
+
+## Domains: culio.co and app.culio.co
+
+culio.co serves the marketing site (home, blog, roadmap, contact, terms, privacy). app.culio.co serves sign-in, sign-up, password recovery, email verification, onboarding, the dashboard, activation, billing return, team invites (/invite) and /admin. Capture links (/l, /o) and /widget.js work on both hosts so printed QR codes keep working. `src/proxy.ts` sends each path to its host (rules in `src/lib/host-routing.ts`); old /auth/* links redirect to the new paths. Both hosts are the same Vercel project.
+
+The split is off until NEXT_PUBLIC_SITE_URL and NEXT_PUBLIC_APP_URL are both set and different. With it off (local dev, previews) every page is served from one host.
+
+Turning it on in production:
+1. Vercel: add app.culio.co to the project and create its DNS record.
+2. Vercel Production env: NEXT_PUBLIC_SITE_URL=https://culio.co and NEXT_PUBLIC_APP_URL=https://app.culio.co, then redeploy.
+3. Convex production: set SITE_URL=https://app.culio.co (auth base URL, Bachs return URLs, invite and email links all use it; new capture links will also use app.culio.co).
+4. Google OAuth client: add https://app.culio.co/api/auth/callback/google as an authorized redirect URI and https://app.culio.co as a JavaScript origin.
+5. Sessions are per host, so existing users sign in once more on app.culio.co.
+
+Local testing of the split: use NEXT_PUBLIC_SITE_URL=http://culio.localhost:3000 and NEXT_PUBLIC_APP_URL=http://app.culio.localhost:3000 with Convex dev SITE_URL=http://app.culio.localhost:3000. Do not use plain localhost for the marketing host: Next dev turns redirects to it into relative ones, which loops.
