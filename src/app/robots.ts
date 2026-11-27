@@ -5,6 +5,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
+      disallow: ["/studio"],
     },
     sitemap: "https://culio.co/sitemap.xml",
   };

@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default async function AdminSectionPage({ params }: { params: Promise<{ section: string }> }) {
   const { section } = await params;
-  if (section !== "blog" && section !== "customers") notFound();
+  if (section !== "customers") notFound();
   const session = await getAdminSession();
   if (!session.allowed) redirect("/admin/login");
   return <AdminWorkspace initialModule={section} />;

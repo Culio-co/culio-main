@@ -1,6 +1,5 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
-import { blogFields } from "./lib/blog";
 import { analyticsTables } from "./schema/analytics";
 import { automationsTables } from "./schema/automations";
 import { campaignsTables } from "./schema/campaigns";
@@ -13,15 +12,6 @@ import { templatesTables } from "./schema/templates";
 import { tenancyTables } from "./schema/tenancy";
 
 export default defineSchema({
-    blogAiUsage: defineTable({ userId: v.string(), requests: v.array(v.number()), coverRequests: v.optional(v.array(v.number())) }).index("by_user", ["userId"]),
-    blogPosts: defineTable({
-        slug: v.string(), draft: blogFields, publishedSnapshot: v.optional(blogFields),
-        published: v.boolean(), firstPublishedAt: v.optional(v.number()), publishedAt: v.optional(v.number()),
-        version: v.number(), publishedVersion: v.optional(v.number()),
-        createdAt: v.number(), updatedAt: v.number(), createdBy: v.string(), updatedBy: v.string(), legacyKey: v.optional(v.string()),
-    }).index("by_slug", ["slug"]).index("by_updated", ["updatedAt"]).index("by_published", ["published", "firstPublishedAt"]).index("by_legacy", ["legacyKey"]),
-    blogAssets: defineTable({ storageId: v.id("_storage"), url: v.string(), uploadedBy: v.string(), createdAt: v.number() })
-        .index("by_storage", ["storageId"]).index("by_url", ["url"]),
     billing: defineTable({
         userId: v.string(),
         plan: v.union(v.literal("free"), v.literal("culio"), v.literal("enterprise"), v.literal("starter"), v.literal("pro")),

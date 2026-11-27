@@ -5,7 +5,7 @@ import { getAdminSession } from "@/lib/admin-session";
 
 export const metadata: Metadata = {
   title: "Culio Admin",
-  description: "Culio's internal workspace for blog content and customers.",
+  description: "Culio's internal workspace for customers.",
   robots: { index: false, follow: false },
 };
 

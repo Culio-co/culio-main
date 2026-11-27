@@ -1,32 +1,20 @@
 import type { Metadata } from "next"
 import Image from "next/image"
+import Link from "next/link"
 import { IconArrowRight } from "@tabler/icons-react"
 import { SlashSeparator } from "@/components/common/slash-separator"
-import Link from "next/link"
-import { getPublishedPosts } from "@/lib/public-blog"
-import styles from "@/components/blog/blog-index.module.css"
-
-export const dynamic = "force-dynamic"
+import { PostByline } from "@/components/blog/post-byline"
+import { getPosts } from "@/sanity/posts"
+import { urlFor } from "@/sanity/image"
 
 export const metadata: Metadata = {
     title: "Blog | Culio",
     description: "News, ideas, and practical advice on customer conversations and business automation from Culio.",
-}
-
-type BlogListPost = Awaited<ReturnType<typeof getPublishedPosts>>[number]
-
-function PostByline({ post }: { post: BlogListPost }) {
-    const published = new Date(post.publishedAt)
-    const date = published.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Africa/Accra" })
-    return <div className={styles.meta}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        {post.authorImageUrl && <img className={styles.authorAvatar} src={post.authorImageUrl} alt="" width={28} height={28} loading="lazy" />}
-        <span>{post.author} · <time dateTime={published.toISOString()}>{date}</time></span>
-    </div>
+    alternates: { canonical: "https://culio.co/blog" },
 }
 
 export default async function BlogPage() {
-    const [latest, ...posts] = await getPublishedPosts()
+    const [latest, ...posts] = await getPosts()
     return (
         <div className="w-full overflow-x-hidden">
             <SlashSeparator />
@@ -38,33 +26,46 @@ export default async function BlogPage() {
                     <h2 className="text-xl font-medium tracking-tight">Our first posts are on the way.</h2>
                     <p className="mt-2 text-sm text-muted-foreground">Check back soon for the latest from Culio.</p>
                 </div>}
-                {latest && <Link href={`/blog/${latest.slug}`} className={styles.featured}>
-                    <div className={styles.featuredBody}>
-                        <p className={styles.featuredLabel}>Latest article{latest.category && <span> · {latest.category}</span>}</p>
-                        <h2>{latest.title}</h2>
-                        <p className={styles.excerpt}>{latest.excerpt}</p>
-                        <PostByline post={latest} />
-                        <span className={styles.readArticle}>Read article <IconArrowRight size={16} aria-hidden="true" /></span>
+                {latest && <Link href={`/blog/${latest.slug}`} className="group mt-8 grid grid-cols-1 overflow-hidden rounded-2xl border border-edge bg-card focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary md:mt-11 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+                    <div className="self-center p-[clamp(24px,3.5vw,48px)] [overflow-wrap:anywhere]">
+                        <p className="font-mono text-xs font-semibold uppercase tracking-[.08em] text-foreground">Latest article{latest.category && <span className="text-muted-foreground"> · {latest.category}</span>}</p>
+                        <h2 className="my-3 text-[clamp(1.8rem,3vw,2.75rem)] font-[550] leading-[1.08] tracking-[-.045em]">{latest.title}</h2>
+                        <p className="text-base leading-[1.65] text-muted-foreground">{latest.excerpt}</p>
+                        <PostByline author={latest.author} publishedAt={latest.publishedAt} />
+                        <span className="mt-6 inline-flex items-center gap-2.5 bg-primary px-3.5 py-2.5 font-mono text-xs font-semibold uppercase text-primary-foreground group-hover:bg-[color-mix(in_oklab,var(--primary)_90%,#000)]">Read article <IconArrowRight size={16} aria-hidden="true" /></span>
                     </div>
-                    <div className={styles.featuredMedia}>
-                        {latest.coverUrl ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img className={styles.featuredCover} src={latest.coverUrl} alt={latest.coverAlt} fetchPriority="high" />
+                    {/* The ::before box sets a 16:9 / 16:10 minimum height while letting the cell stretch with the text. */}
+                    <div className="relative row-start-1 grid bg-muted before:aspect-video before:w-full md:row-auto md:before:aspect-[16/10]">
+                        {latest.mainImage?.asset ? (
+                            <Image
+                                className="object-cover"
+                                src={urlFor(latest.mainImage).width(1400).url()}
+                                alt={latest.mainImage.alt ?? ""}
+                                fill
+                                priority
+                                sizes="(min-width: 768px) 55vw, 100vw"
+                            />
                         ) : (
-                            <div className={styles.featuredFallback} aria-hidden="true">
+                            <div className="absolute inset-0 grid place-items-center [background:repeating-linear-gradient(135deg,transparent_0_8px,var(--edge)_8px_9px),color-mix(in_oklab,var(--primary)_8%,var(--background))]" aria-hidden="true">
                                 <Image src="/assets/culio-logo-icon.svg" alt="" width={92} height={92} />
                             </div>
                         )}
                     </div>
                 </Link>}
-                {posts.length > 0 && <div className={styles.grid}>{posts.map(post => <Link className={styles.card} href={`/blog/${post.slug}`} key={post.slug}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {post.coverUrl && <img src={post.coverUrl} alt={post.coverAlt} loading="lazy" />}
-                    <div className={styles.cardBody}>
-                      <p className={styles.category}>{post.category || "Culio"}</p>
-                      <h2>{post.title}</h2><p className={styles.excerpt}>{post.excerpt}</p>
-                      <PostByline post={post} />
-                    </div>
+                {posts.length > 0 && <div className="mt-12 grid grid-cols-1 gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">{posts.map(post => <Link className="group block border-t border-edge pt-6" href={`/blog/${post.slug}`} key={post._id}>
+                    {post.mainImage?.asset && <div className="relative mb-4 aspect-[16/10] overflow-hidden rounded-xl">
+                        <Image
+                            className="object-cover"
+                            src={urlFor(post.mainImage).width(800).url()}
+                            alt={post.mainImage.alt ?? ""}
+                            fill
+                            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+                        />
+                    </div>}
+                    <p className="text-[.8125rem] uppercase tracking-[.08em] text-primary">{post.category || "Culio"}</p>
+                    <h2 className="mt-2.5 mb-3.5 text-[1.375rem] font-medium leading-tight tracking-[-.04em] group-hover:text-primary">{post.title}</h2>
+                    <p className="text-base leading-[1.65] text-muted-foreground">{post.excerpt}</p>
+                    <PostByline author={post.author} publishedAt={post.publishedAt} />
                 </Link>)}</div>}
             </section>
         </div>
