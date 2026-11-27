@@ -53,10 +53,13 @@ export const authComponent = createClient<DataModel>(components.betterAuth, {
     },
 });
 export const { onCreate, onUpdate, onDelete } = authComponent.triggersApi();
+const productionOrigins = ["https://app.culio.co", "https://culio.co", "https://www.culio.co"];
 export const createAuth = (ctx: GenericCtx<DataModel>) => betterAuth({
     baseURL: process.env.SITE_URL!,
-    trustedOrigins: ["https://culio.co", "https://www.culio.co"].includes(new URL(process.env.SITE_URL!).origin)
-        ? ["https://culio.co", "https://www.culio.co"]
+    // SITE_URL is the app origin (https://app.culio.co in production). The marketing origins stay trusted
+    // so sign-in keeps working while SITE_URL moves from culio.co to app.culio.co.
+    trustedOrigins: productionOrigins.includes(new URL(process.env.SITE_URL!).origin)
+        ? productionOrigins
         : [new URL(process.env.SITE_URL!).origin],
     secret: process.env.BETTER_AUTH_SECRET!,
     database: authComponent.adapter(ctx),
@@ -80,7 +83,7 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => betterAuth({
             await requireActionCtx(ctx).scheduler.runAfter(0, internal.authEmails.sendPasswordReset, { email: user.email, url });
         },
     },
-    emailVerification: { autoSignInAfterVerification: true, sendOnSignIn: true },
+    emailVerification: { autoSignInAfterVerification: true, sendOnSignIn: true, sendOnSignUp: true },
     rateLimit: { enabled: true, storage: "database", customRules: {
         "/email-otp/send-verification-otp": { window: 60, max: 3 },
         "/email-otp/verify-email": { window: 60, max: 5 },
@@ -94,6 +97,8 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => betterAuth({
                 clientId: process.env.MICROSOFT_CLIENT_ID,
                 clientSecret: process.env.MICROSOFT_CLIENT_SECRET,
                 tenantId: "common",
+                disableDefaultScope: true,
+                scope: ["openid", "profile", "email"],
                 prompt: "select_account" as const,
                 disableProfilePhoto: true,
             },

@@ -44,7 +44,7 @@ export default function EmailVerificationCard({ email, next, purpose, onBackToLo
                 }
                 return
             }
-            router.push(withInviteReturn("/auth/success", next)); router.refresh()
+            router.push(withInviteReturn("/success", next)); router.refresh()
         } catch { setError("Unable to connect. Please try again.") }
         finally { setPending(false) }
     }
@@ -86,7 +86,7 @@ export default function EmailVerificationCard({ email, next, purpose, onBackToLo
                 {error && <p id="otp-error" role="alert" className="mt-4 text-center text-xs leading-relaxed text-red-600">{error}</p>}
                 {notice && <p role="status" className="mt-4 text-center text-xs leading-relaxed text-[#777]">{notice}</p>}
                 {signingIn && <button type="button" onClick={onBackToLogin} disabled={pending || resending} className="mx-auto mt-4 block w-fit cursor-pointer rounded text-xs text-[#555] hover:underline focus-visible:outline-2 focus-visible:outline-primary">Back to login</button>}
-                {!email && !signingIn && <Link href={withInviteReturn("/auth/signup", next)} className="button-bevel mt-6 flex h-11 items-center justify-center text-xs">Back to signup</Link>}
+                {!email && !signingIn && <Link href={withInviteReturn("/sign-up", next)} className="button-bevel mt-6 flex h-11 items-center justify-center text-xs">Back to signup</Link>}
             </div>
             {email && <p className="px-3 py-4 text-center text-xs text-[#888]">Didn&apos;t receive the code? <button type="button" onClick={resend} disabled={cooldown > 0 || resending || pending} className="cursor-pointer text-[#ff651f] hover:underline disabled:cursor-default disabled:text-[#aaa] disabled:no-underline">{resending ? "Sending…" : cooldown > 0 ? `Resend in ${cooldown}s` : "Resend Code"}</button></p>}
         </section>

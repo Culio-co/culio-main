@@ -4,10 +4,10 @@ import { api } from "../../../convex/_generated/api"
 import BusinessOnboarding from "@/components/onboarding/business-onboarding"
 
 export default async function OnboardingPage({ searchParams }: { searchParams: Promise<{ step?: string }> }) {
-    if (!(await isAuthenticated())) redirect("/auth/signin")
+    if (!(await isAuthenticated())) redirect("/sign-in")
     const user = await fetchAuthQuery(api.auth.getCurrentUser)
-    if (!user) redirect("/auth/signin")
-    if (!user.emailVerified) redirect(`/auth/verify-email?email=${encodeURIComponent(user.email)}`)
+    if (!user) redirect("/sign-in")
+    if (!user.emailVerified) redirect(`/verify-email?email=${encodeURIComponent(user.email)}`)
     const progress = await fetchAuthQuery(api.onboarding.getMine)
     const { step } = await searchParams
     if (step === "5") redirect("/onboarding?step=4")

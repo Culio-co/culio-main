@@ -3,7 +3,7 @@ function escapeHtml(value: string) {
 }
 
 export function verificationEmail(otp: string, siteUrl: string, type: "email-verification" | "sign-in" = "email-verification") {
-    const resetUrl = new URL("/auth/forgot-password", siteUrl).href;
+    const resetUrl = new URL("/forgot-password", siteUrl).href;
     const subject = type === "sign-in" ? "Your Culio sign-in code" : "Your Culio verification code";
     const instruction = type === "sign-in" ? "Enter this code to sign in to Culio." : "Enter this temporary verification code to continue:";
     return {

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
+import { marketingHref } from "@/lib/site-urls"
 import Image from "next/image"
 import { IconCheck, IconX } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
@@ -116,6 +117,6 @@ export default function ActivationPage({ pricing, canStartFreeCheckout }: { pric
             </div>
         </section>
 
-        <footer className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 px-6 pb-5 text-[10px] text-[#aaa]"><span>© {new Date().getFullYear()} Culio</span><Link href="/terms" className="hover:text-[#666]">Terms of Service</Link><Link href="/privacy" className="hover:text-[#666]">Privacy Policy</Link></footer>
+        <footer className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 px-6 pb-5 text-[10px] text-[#aaa]"><span>© {new Date().getFullYear()} Culio</span><Link href={marketingHref("/terms")} className="hover:text-[#666]">Terms of Service</Link><Link href={marketingHref("/privacy")} className="hover:text-[#666]">Privacy Policy</Link></footer>
     </main>
 }

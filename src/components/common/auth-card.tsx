@@ -2,7 +2,8 @@
 
 import Image from "next/image"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
+import { marketingHref } from "@/lib/site-urls"
 import { withInviteReturn } from "@/lib/invite-return"
 import { authClient } from "@/lib/auth-client"
 import type { FormEvent } from "react"
@@ -12,26 +13,59 @@ import { IconEye, IconEyeOff } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import EmailVerificationCard from "./email-verification-card"
 
+const providerNames = { google: "Google", microsoft: "Microsoft" } as const
+type SocialProvider = keyof typeof providerNames
+type LoginMethod = SocialProvider | "email" | "email-code"
+
+function callbackNotice(provider: string | null, error: string | null) {
+    if (!error || (provider !== "google" && provider !== "microsoft")) return ""
+    if (error === "account_not_linked") return "An account with this email already exists. Use your original sign-in method."
+    if (error === "email_not_found") return `${providerNames[provider]} didn’t share an email address. Use another account or sign in with email.`
+    return `${providerNames[provider]} sign-in wasn’t completed. Try again or use another sign-in method.`
+}
+
+function MicrosoftLogo() {
+    return (
+        <svg aria-hidden="true" viewBox="0 0 23 23" className="size-5 shrink-0">
+            <path className="fill-[#f25022]" d="M0 0h11v11H0z" />
+            <path className="fill-[#7fba00]" d="M12 0h11v11H12z" />
+            <path className="fill-[#00a4ef]" d="M0 12h11v11H0z" />
+            <path className="fill-[#ffb900]" d="M12 12h11v11H12z" />
+        </svg>
+    )
+}
+
 function LastLoginBadge() {
     return <span className="pointer-events-none absolute -top-2.5 right-3 z-10 rounded-md border border-orange-200 bg-orange-50 px-2 py-0.5 text-[10px] font-medium leading-none text-orange-700">Last logged in with</span>
 }
 
-export default function AuthCard({ signup, lastLoginMethod, next }: { signup: boolean; next?: string; lastLoginMethod?: "google" | "email" | "email-code" | null }) {
+export default function AuthCard({ signup, lastLoginMethod, next }: { signup: boolean; next?: string; lastLoginMethod?: LoginMethod | null }) {
     const [emailOpen, setEmailOpen] = useState(!signup)
     const [emailMethod, setEmailMethod] = useState<"email-code" | "email">("email-code")
     const [codeRequest, setCodeRequest] = useState({ email: "", sent: false })
     const usingCode = !signup && emailMethod === "email-code"
     const router = useRouter()
     const [showPassword, setShowPassword] = useState(false)
-    const [pending, setPending] = useState<"google" | "email" | null>(null)
-    const [notice, setNotice] = useState("")
-    const googleSignin = async () => {
+    const [pending, setPending] = useState<LoginMethod | null>(null)
+    const params = useSearchParams()
+    const [notice, setNotice] = useState(() => callbackNotice(params.get("provider"), params.get("error")))
+    const socialSignIn = async (provider: SocialProvider) => {
         if (pending) return
         setNotice("")
-        setPending("google")
+        setPending(provider)
         try {
-            const { error } = await authClient.signIn.social({ provider: "google", callbackURL: withInviteReturn("/auth/success", next), errorCallbackURL: withInviteReturn(signup ? "/auth/signup?error=google" : "/auth/signin?error=google", next) })
-            if (error) { setNotice(error.message || "Unable to start Google sign-in."); setPending(null) }
+            const path = signup ? "/sign-up" : "/sign-in"
+            const { error } = await authClient.signIn.social({
+                provider,
+                callbackURL: withInviteReturn("/success", next),
+                errorCallbackURL: withInviteReturn(`${path}?provider=${provider}`, next),
+            })
+            if (error) {
+                setNotice(error.code === "PROVIDER_NOT_FOUND"
+                    ? `${providerNames[provider]} sign-in is unavailable. Please use another sign-in method.`
+                    : `Unable to start ${providerNames[provider]} sign-in. Please try again.`)
+                setPending(null)
+            }
         } catch { setNotice("Unable to connect. Please try again."); setPending(null) }
     }
     const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -57,13 +91,13 @@ export default function AuthCard({ signup, lastLoginMethod, next }: { signup: bo
                 : await authClient.signIn.email({ email, password })
             if (error) {
                 if (!signup && error.code === "EMAIL_NOT_VERIFIED") {
-                    router.push(withInviteReturn("/auth/verify-email?email=" + encodeURIComponent(email), next))
+                    router.push(withInviteReturn("/verify-email?email=" + encodeURIComponent(email), next))
                     return
                 }
                 setNotice(error.message || "Unable to continue. Please try again."); return
             }
             if (data?.user) {
-                router.push(withInviteReturn(signup ? "/auth/verify-email?email=" + encodeURIComponent(email) : "/auth/success", next))
+                router.push(withInviteReturn(signup ? "/verify-email?email=" + encodeURIComponent(email) : "/success", next))
                 router.refresh()
             }
             else setNotice("Unable to confirm authentication. Please try again.")
@@ -77,12 +111,25 @@ export default function AuthCard({ signup, lastLoginMethod, next }: { signup: bo
     return (
         <section aria-label={signup ? "Create your Culio account" : "Log in to Culio"} className="w-full max-w-[360px] rounded-[24px] border border-[#e8e8e8] bg-[#f7f7f7] p-1 shadow-sm">
             <div className="rounded-[20px] border border-[#e8e8e8] bg-white px-7 pb-8 pt-8 shadow-sm">
-                <Link href="/" aria-label="Culio home"><Image src="/assets/culio-logo-icon.svg" width={44} height={44} alt="Culio" className="mx-auto mb-5" priority /></Link>
+                <Link href={marketingHref("/")} aria-label="Culio home"><Image src="/assets/culio-logo-icon.svg" width={44} height={44} alt="Culio" className="mx-auto mb-5" priority /></Link>
                 <h2 className="text-center text-xl font-medium tracking-tight">{signup ? "Welcome to Culio" : "Welcome back"}</h2>
                 <p className="mt-2 text-center text-sm text-[#888]">{signup ? "Better conversations start here." : usingCode ? "We’ll email you a one-time sign-in code." : "Log in with your email and password."}</p>
-                <div className="relative mt-7">
-                    {!signup && lastLoginMethod === "google" && <LastLoginBadge />}
-                <button type="button" onClick={googleSignin} disabled={Boolean(pending)} aria-busy={pending === "google"} className="disabled:opacity-60 flex h-11 w-full cursor-pointer items-center justify-center gap-3 rounded-xl border border-[#e8e8e8] bg-white text-sm transition-colors hover:bg-[#f6f6f6]"><FcGoogle className="size-5" />Continue with Google</button>
+                <div className="mt-7 grid gap-3">
+                    {(["google", "microsoft"] as const).map(provider => (
+                        <div key={provider} className="relative">
+                            {!signup && lastLoginMethod === provider && <LastLoginBadge />}
+                            <button
+                                type="button"
+                                onClick={() => socialSignIn(provider)}
+                                disabled={Boolean(pending)}
+                                aria-busy={pending === provider}
+                                className="flex h-11 w-full cursor-pointer items-center justify-center gap-3 rounded-xl border border-[#e8e8e8] bg-white text-sm transition-colors hover:bg-[#f6f6f6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60"
+                            >
+                                {provider === "google" ? <FcGoogle aria-hidden="true" className="size-5 shrink-0" /> : <MicrosoftLogo />}
+                                {pending === provider ? `Connecting to ${providerNames[provider]}…` : `Continue with ${providerNames[provider]}`}
+                            </button>
+                        </div>
+                    ))}
                 </div>
                 <div className="my-6 flex items-center gap-3 text-[11px] text-[#aaa]"><span className="flex-1 border-t border-dashed border-[#ddd]" />or<span className="flex-1 border-t border-dashed border-[#ddd]" /></div>
                 {emailOpen ? (
@@ -101,7 +148,7 @@ export default function AuthCard({ signup, lastLoginMethod, next }: { signup: bo
                                 </span>
                             </label>
                         )}
-                        {!signup && !usingCode && <p className="pt-2 text-right text-[11px] text-[#777]">Forgot password? <Link href="/auth/forgot-password" className="text-[#333] hover:underline">Reset</Link></p>}
+                        {!signup && !usingCode && <p className="pt-2 text-right text-[11px] text-[#777]">Forgot password? <Link href="/forgot-password" className="text-[#333] hover:underline">Reset</Link></p>}
                         <Button type="submit" disabled={Boolean(pending)} loading={pending === "email"} variant="bevel" className="mt-4 h-11 w-full text-sm">{usingCode ? "Continue with email" : signup ? "Create account" : "Log in"}</Button>
                         {!signup && (
                             <button type="button" disabled={Boolean(pending)}
@@ -119,10 +166,10 @@ export default function AuthCard({ signup, lastLoginMethod, next }: { signup: bo
                     {!signup && lastLoginMethod === "email" && <LastLoginBadge />}
                     <Button type="button" variant="bevel" disabled={Boolean(pending)} onClick={() => setEmailOpen(true)} className="h-11 w-full text-sm">Use Email &amp; Password</Button>
                 </div>}
-                <p className="mt-5 text-center text-[11px] leading-relaxed text-[#999]">By continuing, you agree to Culio&apos;s <Link href="/terms" target="_blank" rel="noopener noreferrer" className="text-[#555] hover:underline">Terms of Service</Link> and acknowledge the <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="text-[#555] hover:underline">Privacy Policy</Link>.</p>
+                <p className="mt-5 text-center text-[11px] leading-relaxed text-[#999]">By continuing, you agree to Culio&apos;s <Link href={marketingHref("/terms")} target="_blank" rel="noopener noreferrer" className="text-[#555] hover:underline">Terms of Service</Link> and acknowledge the <Link href={marketingHref("/privacy")} target="_blank" rel="noopener noreferrer" className="text-[#555] hover:underline">Privacy Policy</Link>.</p>
                 {notice && <p role="alert" className="mt-4 text-center text-xs font-medium leading-relaxed text-red-600">{notice}</p>}
             </div>
-            <p className="py-4 text-center text-xs text-[#888]">{signup ? "Already have an account?" : "Don’t have an account?"} <Link href={withInviteReturn(signup ? "/auth/signin" : "/auth/signup", next)} className="text-[#ff651f] hover:underline">{signup ? "Log in" : "Sign up"}</Link></p>
+            <p className="py-4 text-center text-xs text-[#888]">{signup ? "Already have an account?" : "Don’t have an account?"} <Link href={withInviteReturn(signup ? "/sign-in" : "/sign-up", next)} className="text-[#ff651f] hover:underline">{signup ? "Log in" : "Sign up"}</Link></p>
         </section>
     )
 }
