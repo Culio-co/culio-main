@@ -55,3 +55,4 @@ A post is public once it is **published** in Studio **and** its publish date has
 - Until `NEXT_PUBLIC_SANITY_PROJECT_ID` is set, `/blog` shows its "first posts are on the way" empty state and `/studio` explains what to configure, so builds never fail because Sanity is missing.
 - Images are served from `cdn.sanity.io` through `next/image`, which uses the editor's crop and hotspot.
 - `/studio` is excluded in `robots.txt` and marked `noindex`.
+- With the culio.co / app.culio.co split on, `/studio` is a marketing-host path: app.culio.co/studio redirects to culio.co/studio, and the admin's Blog link points there directly. The webhook is under `/api`, which the host proxy skips.

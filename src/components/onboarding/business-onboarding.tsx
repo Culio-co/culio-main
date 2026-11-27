@@ -2,6 +2,7 @@
 
 import Image from "next/image"
 import Link from "next/link"
+import { marketingHref } from "@/lib/site-urls"
 import { useEffect, useState, type FormEvent } from "react"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -256,7 +257,7 @@ export default function BusinessOnboarding({ userId, initial, name, step: initia
         try {
             const result = await authClient.signOut()
             if (result.error) throw new Error("Logout failed")
-            router.replace("/auth/signin"); router.refresh()
+            router.replace("/sign-in"); router.refresh()
         } catch { setError("Unable to log out. Please try again."); setLoggingOut(false) }
     }
 
@@ -267,7 +268,7 @@ export default function BusinessOnboarding({ userId, initial, name, step: initia
         <main className={`relative isolate min-h-dvh overflow-hidden bg-white text-[#171717] ${workspaceActive ? "h-dvh" : ""}`}>
             <motion.div aria-hidden="true" animate={{ opacity: workspaceActive ? 0 : 1 }} className="pointer-events-none absolute inset-y-0 left-[43.7%] right-0 hidden border-l border-[#e6e6e6] bg-[#fafafa] sm:block" />
             <header className="absolute inset-x-0 top-0 z-40 flex h-[64px] items-center justify-between px-5 sm:h-[clamp(36px,4.8vw,64px)]">
-                <Link href="/" aria-label="Culio home" className="flex items-center gap-1"><Image src="/assets/culio-logo-icon.svg" width={25} height={25} alt="" priority /><span className="text-lg sm:text-[clamp(12px,1.4vw,18px)] font-semibold tracking-[-0.8px]">Culio</span></Link>
+                <Link href={marketingHref("/")} aria-label="Culio home" className="flex items-center gap-1"><Image src="/assets/culio-logo-icon.svg" width={25} height={25} alt="" priority /><span className="text-lg sm:text-[clamp(12px,1.4vw,18px)] font-semibold tracking-[-0.8px]">Culio</span></Link>
                 {!workspaceActive && <nav aria-label={`Onboarding steps, step ${step} of 4`} className="absolute left-1/2 flex -translate-x-1/2 items-center sm:left-[21.85%]">
                     {["Business Details", "Contact & Industry", "Social Profiles", "Configure Your Agent"].map((label, index) => {
                         const item = (index + 1) as 1 | 2 | 3 | 4
@@ -349,7 +350,7 @@ export default function BusinessOnboarding({ userId, initial, name, step: initia
                             </div>
                         </fieldset>
                         <Button type="submit" variant="bevel" disabled={!valid || pending} loading={pending} className="mt-7 h-9 w-full rounded-[8px]! text-xs sm:mt-[clamp(18px,2vw,28px)] sm:h-[clamp(26px,2.7vw,36px)] sm:text-[clamp(9px,0.9vw,12px)]">Continue</Button>
-                        {error && <p role="alert" className="mt-3 text-xs leading-relaxed text-red-600">{error}{sessionExpired && <> <Link href="/auth/signin" className="font-medium underline">Sign in</Link></>}</p>}
+                        {error && <p role="alert" className="mt-3 text-xs leading-relaxed text-red-600">{error}{sessionExpired && <> <Link href="/sign-in" className="font-medium underline">Sign in</Link></>}</p>}
                     </form> : step === 2 ? <form onSubmit={submitContact} className="mt-7 sm:mt-[clamp(18px,2vw,28px)]">
                         <div className="space-y-1.5">
                             <div>

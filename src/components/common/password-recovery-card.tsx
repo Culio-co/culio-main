@@ -2,6 +2,7 @@
 
 import Image from "next/image"
 import Link from "next/link"
+import { marketingHref } from "@/lib/site-urls"
 import { useState, type FormEvent } from "react"
 import { IconEye, IconEyeOff } from "@tabler/icons-react"
 import { authClient } from "@/lib/auth-client"
@@ -25,7 +26,7 @@ export default function PasswordRecoveryCard({ reset = false, token, invalid = f
         try {
             const { error } = reset
                 ? await authClient.resetPassword({ token: token!, newPassword: String(form.get("password")) })
-                : await authClient.requestPasswordReset({ email: email.trim(), redirectTo: `${window.location.origin}/auth/reset-password` })
+                : await authClient.requestPasswordReset({ email: email.trim(), redirectTo: `${window.location.origin}/reset-password` })
             if (error) { setNotice(reset ? "This reset link is invalid or has expired. Please request a new one." : "Unable to send the request. Please try again shortly."); return }
             setComplete(true)
         } catch { setNotice("Unable to connect. Please try again.") }
@@ -38,7 +39,7 @@ export default function PasswordRecoveryCard({ reset = false, token, invalid = f
             <HalftoneBackground />
             <section className="w-full max-w-[360px] rounded-[24px] border border-[#e8e8e8] bg-[#f7f7f7] p-1 shadow-sm">
                 <div className="rounded-[20px] border border-[#e8e8e8] bg-white px-7 pb-8 pt-8 shadow-sm">
-                    <Link href="/" aria-label="Culio home"><Image src="/assets/culio-logo-icon.svg" width={44} height={44} alt="Culio" className="mx-auto mb-5" priority /></Link>
+                    <Link href={marketingHref("/")} aria-label="Culio home"><Image src="/assets/culio-logo-icon.svg" width={44} height={44} alt="Culio" className="mx-auto mb-5" priority /></Link>
                     <h1 className="text-center text-xl font-medium tracking-tight">{complete ? reset ? "Password updated" : "Check your inbox" : unusable ? "Link unavailable" : reset ? "Set a new password" : "Forgot your password?"}</h1>
                     <p className="mt-2 text-center text-sm leading-relaxed text-[#888]">{complete ? reset ? "Your password has been changed. Log in with your new password." : "If an account exists for this email, you’ll receive a password-reset link. Check your spam folder too." : unusable ? "This reset link is missing, invalid, or expired. Request a new link to continue." : reset ? "Choose a new password for your Culio account." : "Enter your email and we’ll send you a link to reset your password."}</p>
                     {!complete && !unusable && <form onSubmit={submit} className="mt-7 space-y-3">
@@ -54,12 +55,12 @@ export default function PasswordRecoveryCard({ reset = false, token, invalid = f
                         </> : <label className={field}><span className="block text-xs">Email</span><input name="email" type="email" required autoComplete="email" value={email} onChange={event => setEmail(event.target.value)} className={input} placeholder="example@culio.co" /></label>}
                         <Button type="submit" variant="bevel" loading={pending} className="mt-4 h-11 w-full text-sm">{reset ? "Reset password" : "Send reset link"}</Button>
                     </form>}
-                    {notice && <p role="alert" className="mt-4 text-center text-xs font-medium leading-relaxed text-red-600">{notice} {reset && <Link href="/auth/forgot-password" className="underline">Request a new link</Link>}</p>}
-                    {complete && reset && <Link href="/auth/signin" className="button-bevel mt-7 flex h-11 items-center justify-center text-sm">Back to login</Link>}
-                    {unusable && <Link href="/auth/forgot-password" className="button-bevel mt-7 flex h-11 items-center justify-center text-sm">Request a new link</Link>}
+                    {notice && <p role="alert" className="mt-4 text-center text-xs font-medium leading-relaxed text-red-600">{notice} {reset && <Link href="/forgot-password" className="underline">Request a new link</Link>}</p>}
+                    {complete && reset && <Link href="/sign-in" className="button-bevel mt-7 flex h-11 items-center justify-center text-sm">Back to login</Link>}
+                    {unusable && <Link href="/forgot-password" className="button-bevel mt-7 flex h-11 items-center justify-center text-sm">Request a new link</Link>}
                     {complete && !reset && <button type="button" onClick={() => { setComplete(false); setNotice("") }} className="mt-6 w-full cursor-pointer text-center text-xs text-[#777] hover:underline">Try another email</button>}
                 </div>
-                <p className="py-4 text-center text-xs text-[#888]">Remember your password? <Link href="/auth/signin" className="text-[#ff651f] hover:underline">Log in</Link></p>
+                <p className="py-4 text-center text-xs text-[#888]">Remember your password? <Link href="/sign-in" className="text-[#ff651f] hover:underline">Log in</Link></p>
             </section>
         </div>
     )
