@@ -18,7 +18,7 @@ function LastLoginBadge() {
 
 export default function AuthCard({ signup, lastLoginMethod, next }: { signup: boolean; next?: string; lastLoginMethod?: "google" | "email" | "email-code" | null }) {
     const [emailOpen, setEmailOpen] = useState(!signup)
-    const [emailMethod, setEmailMethod] = useState(lastLoginMethod === "email-code" ? "email-code" : "email")
+    const [emailMethod, setEmailMethod] = useState<"email-code" | "email">("email-code")
     const [codeRequest, setCodeRequest] = useState({ email: "", sent: false })
     const usingCode = !signup && emailMethod === "email-code"
     const router = useRouter()
@@ -79,7 +79,7 @@ export default function AuthCard({ signup, lastLoginMethod, next }: { signup: bo
             <div className="rounded-[20px] border border-[#e8e8e8] bg-white px-7 pb-8 pt-8 shadow-sm">
                 <Link href="/" aria-label="Culio home"><Image src="/assets/culio-logo-icon.svg" width={44} height={44} alt="Culio" className="mx-auto mb-5" priority /></Link>
                 <h2 className="text-center text-xl font-medium tracking-tight">{signup ? "Welcome to Culio" : "Welcome back"}</h2>
-                <p className="mt-2 text-center text-sm text-[#888]">{signup ? "Better conversations start here." : "Log in to your account."}</p>
+                <p className="mt-2 text-center text-sm text-[#888]">{signup ? "Better conversations start here." : usingCode ? "We’ll email you a one-time sign-in code." : "Log in with your email and password."}</p>
                 <div className="relative mt-7">
                     {!signup && lastLoginMethod === "google" && <LastLoginBadge />}
                 <button type="button" onClick={googleSignin} disabled={Boolean(pending)} aria-busy={pending === "google"} className="disabled:opacity-60 flex h-11 w-full cursor-pointer items-center justify-center gap-3 rounded-xl border border-[#e8e8e8] bg-white text-sm transition-colors hover:bg-[#f6f6f6]"><FcGoogle className="size-5" />Continue with Google</button>
@@ -87,18 +87,6 @@ export default function AuthCard({ signup, lastLoginMethod, next }: { signup: bo
                 <div className="my-6 flex items-center gap-3 text-[11px] text-[#aaa]"><span className="flex-1 border-t border-dashed border-[#ddd]" />or<span className="flex-1 border-t border-dashed border-[#ddd]" /></div>
                 {emailOpen ? (
                     <form method="post" onSubmit={submit} className="space-y-2">
-                        {!signup && (
-                            <fieldset disabled={Boolean(pending)} className="mb-4 flex rounded-xl bg-[#f3f3f3] p-1">
-                                <legend className="sr-only">Email sign-in method</legend>
-                                {(["email", "email-code"] as const).map(method => (
-                                    <label key={method} className="flex min-h-9 flex-1 cursor-pointer items-center justify-center rounded-lg text-sm text-[#666] has-checked:bg-white has-checked:font-medium has-checked:text-[#222] has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-primary">
-                                        <input type="radio" name="method" value={method} checked={emailMethod === method}
-                                            onChange={() => { setEmailMethod(method); setNotice("") }} className="sr-only" />
-                                        {method === "email" ? "Password" : "Email code"}
-                                    </label>
-                                ))}
-                            </fieldset>
-                        )}
                         <label className="relative block rounded-xl border border-[#e8e8e8] px-3 py-2 focus-within:border-[#ff7633]">
                             {!signup && lastLoginMethod === emailMethod && <LastLoginBadge />}
                             <span className="block text-xs">Email</span>
@@ -114,7 +102,18 @@ export default function AuthCard({ signup, lastLoginMethod, next }: { signup: bo
                             </label>
                         )}
                         {!signup && !usingCode && <p className="pt-2 text-right text-[11px] text-[#777]">Forgot password? <Link href="/auth/forgot-password" className="text-[#333] hover:underline">Reset</Link></p>}
-                        <Button type="submit" disabled={Boolean(pending)} loading={pending === "email"} variant="bevel" className="mt-4 h-11 w-full text-sm">{usingCode ? "Send sign-in code" : signup ? "Create account" : "Log in"}</Button>
+                        <Button type="submit" disabled={Boolean(pending)} loading={pending === "email"} variant="bevel" className="mt-4 h-11 w-full text-sm">{usingCode ? "Continue with email" : signup ? "Create account" : "Log in"}</Button>
+                        {!signup && (
+                            <button type="button" disabled={Boolean(pending)}
+                                onClick={() => {
+                                    setEmailMethod(usingCode ? "email" : "email-code")
+                                    setShowPassword(false)
+                                    setNotice("")
+                                }}
+                                className="h-11 w-full cursor-pointer rounded-xl border border-[#e8e8e8] bg-white text-sm font-medium text-[#333] hover:bg-[#f6f6f6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-60">
+                                {usingCode ? "Use password instead" : "Use email code instead"}
+                            </button>
+                        )}
                     </form>
                 ) : <div className="relative">
                     {!signup && lastLoginMethod === "email" && <LastLoginBadge />}
