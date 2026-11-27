@@ -16,12 +16,13 @@ export default async function AdminLoginPage({
 }) {
   const [session, params] = await Promise.all([getAdminSession(), searchParams]);
   if (session.allowed) redirect("/admin");
-  const notice = params.error === "google"
-    ? "Google sign-in didn't finish. Please try again."
-    : session.signedIn
-      ? session.configured
-        ? "This account doesn't have admin access. Use your approved Google account."
-        : "Admin access is being set up. Your account hasn't been approved yet."
-      : "";
+  const notice =
+    params.error === "google"
+      ? "Google sign-in didn't finish. Please try again."
+      : session.signedIn
+        ? session.configured
+          ? "This account doesn't have admin access. Use your approved Google account."
+          : "Admin access is being set up. Your account hasn't been approved yet."
+        : "";
   return <AdminLogin signedIn={session.signedIn} initialNotice={notice} />;
 }

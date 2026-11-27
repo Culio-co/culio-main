@@ -60,7 +60,13 @@ export const LegalPage = ({ badge, title, lastUpdated, intro, sections }: LegalP
                             </div>
                         </nav>
 
-                        <article className="legal-prose max-w-3xl px-4 py-10 md:px-8">
+                        <article
+                            className="max-w-3xl px-4 py-10 md:px-8
+                                       [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-4
+                                       [&_li]:marker:text-primary
+                                       [&_strong]:font-medium [&_strong]:text-foreground
+                                       [&_ul]:flex [&_ul]:list-[square] [&_ul]:flex-col [&_ul]:gap-2 [&_ul]:pl-5"
+                        >
                             <div className="text-base tracking-tight text-muted-foreground">
                                 {intro}
                             </div>

@@ -37,31 +37,30 @@ export const sendPasswordReset = internalAction({
 });
 
 export const sendVerificationCode = internalAction({
-    args: { email: v.string(), otp: v.string(), attempt: v.optional(v.number()) },
-    handler: async (ctx, { email, otp, attempt = 0 }) => {
+    args: { email: v.string(), otp: v.string(), type: v.optional(v.union(v.literal("email-verification"), v.literal("sign-in"))), attempt: v.optional(v.number()) },
+    handler: async (ctx, { email, otp, type = "email-verification", attempt = 0 }) => {
         const apiKey = process.env.RESEND_API_KEY;
         const from = process.env.RESEND_FROM;
         if (!apiKey || !from) throw new Error("Verification email delivery requires RESEND_API_KEY and RESEND_FROM.");
         const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(email + ":" + otp));
-        const idempotencyKey = "email-verification-" + Array.from(new Uint8Array(digest)).map(x => x.toString(16).padStart(2, "0")).join("");
+        const idempotencyKey = type + "-" + Array.from(new Uint8Array(digest)).map(x => x.toString(16).padStart(2, "0")).join("");
         try {
             const response = await fetch("https://api.resend.com/emails", {
                 method: "POST",
                 headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
-                body: JSON.stringify({ from, to: [email], subject: "Your Culio verification code",
-                    ...verificationEmail(otp, process.env.SITE_URL!) }),
+                body: JSON.stringify({ from, to: [email], ...verificationEmail(otp, process.env.SITE_URL!, type) }),
                 signal: AbortSignal.timeout(15000),
             });
             if (!response.ok) {
                 if ((response.status === 429 || response.status >= 500) && attempt < 3) {
-                    await ctx.scheduler.runAfter(30000 * 2 ** attempt, internal.authEmails.sendVerificationCode, { email, otp, attempt: attempt + 1 });
+                    await ctx.scheduler.runAfter(30000 * 2 ** attempt, internal.authEmails.sendVerificationCode, { email, otp, type, attempt: attempt + 1 });
                     return;
                 }
                 throw new Error(`Verification email provider rejected request (${response.status}).`);
             }
         } catch (error) {
             if (error instanceof Error && error.message.startsWith("Verification email provider")) throw error;
-            if (attempt < 3) await ctx.scheduler.runAfter(30000 * 2 ** attempt, internal.authEmails.sendVerificationCode, { email, otp, attempt: attempt + 1 });
+            if (attempt < 3) await ctx.scheduler.runAfter(30000 * 2 ** attempt, internal.authEmails.sendVerificationCode, { email, otp, type, attempt: attempt + 1 });
             else throw new Error("Verification email delivery failed after retries.");
         }
     },

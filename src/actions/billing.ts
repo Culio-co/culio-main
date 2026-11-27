@@ -1,7 +1,7 @@
 "use server"
 
 import { ConvexError } from "convex/values"
-import { api } from "../../../convex/_generated/api"
+import { api } from "../../convex/_generated/api"
 import { fetchAuthAction, fetchAuthMutation, fetchAuthQuery, isAuthenticated } from "@/lib/auth-server"
 
 export async function startCheckout(frequency: "monthly" | "annual", paidTest = false) {

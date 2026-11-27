@@ -3,11 +3,10 @@
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
-import { cn } from "@/lib/utils"
 import { IconMail, IconUser } from "@tabler/icons-react"
 import { useState } from "react"
-import PhoneInput, { isValidPhoneNumber } from "react-phone-number-input"
-import "react-phone-number-input/style.css"
+import { isValidPhoneNumber } from "react-phone-number-input"
+import { PhoneField } from "./phone-field"
 
 const iconClass =
     "pointer-events-none absolute left-3 top-1/2 size-4.5 -translate-y-1/2 text-muted-foreground"
@@ -203,17 +202,10 @@ export const ContactForm = () => {
             </div>
 
             <div>
-                <PhoneInput
+                <PhoneField
                     id={FIELD_IDS.phone}
-                    name="phone"
-                    defaultCountry="GH"
-                    addInternationalOption={false}
-                    limitMaxLength
-                    autoComplete="tel"
-                    placeholder="Phone number"
                     value={form.phone}
                     onChange={(value) => update("phone", value ?? "")}
-                    className={cn("lead-phone-input", errors.phone && "lead-phone-input-invalid")}
                     {...errorProps("phone")}
                 />
                 <FieldError id={`${FIELD_IDS.phone}-error`} message={errors.phone} />

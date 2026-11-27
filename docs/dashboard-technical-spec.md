@@ -21,7 +21,7 @@ This document is the single source of truth for two AI coding agents (**Agent A*
 2. **The contracts in §4–§5 are frozen.** Table names, field names, helper signatures, error codes, route paths and deep links may only change through a logged contract change (§8.5).
 3. **Every Convex function that touches tenant data takes `businessId` and calls `requireMember` / `requirePermission` first.** No exceptions; a tenant-isolation test accompanies every public function module (§9).
 4. **All outbound customer messages go through `enqueueMessage`** (§5.6). Nothing else may call a provider.
-5. **Do not touch**: `convex/betterAuth/**` (packaged schema), `src/app/(routes)/**`, `src/app/admin/**`, `src/app/auth/**`, `src/sections/**`, blog and admin code, and the existing onboarding screens (except the one additive handoff task B0.6).
+5. **Do not touch**: `convex/betterAuth/**` (packaged schema), `src/app/(routes)/**`, `src/app/admin/**`, `src/app/(auth)/**`, `src/sections/**`, blog and admin code, and the existing onboarding screens (except the one additive handoff task B0.6).
 6. **Never deploy to production, never merge to `master`** during the build. `master` auto-deploys the frontend *and* the Convex backend (see `DEPLOYMENT.md`). Work lands on the integration branch `dashboard-v1`.
 7. **Schema changes are additive only.** Existing tables (`billing*`, `onboarding`, `blog*`, `signup*`, `agentPreviewUsage`) keep their current shape; new fields on them must be `v.optional`.
 8. **The product must be fully usable without real provider credentials** through the demo channel (§5.7). Real WhatsApp/SMS adapters are Phase 4.

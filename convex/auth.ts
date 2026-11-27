@@ -2,6 +2,7 @@ import { createClient, type AuthFunctions, type GenericCtx } from "@convex-dev/b
 import { requireActionCtx } from "@convex-dev/better-auth/utils";
 import { convex } from "@convex-dev/better-auth/plugins";
 import { betterAuth } from "better-auth/minimal";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { emailOTP, lastLoginMethod } from "better-auth/plugins";
 import { components, internal } from "./_generated/api";
 import type { DataModel } from "./_generated/dataModel";
@@ -15,7 +16,7 @@ export const authComponent = createClient<DataModel>(components.betterAuth, {
     authFunctions,
     triggers: {
         verification: { onCreate: async (ctx, record) => {
-            if (!record.identifier.startsWith("email-verification-otp-")) return;
+            if (!record.identifier.startsWith("email-verification-otp-") && !record.identifier.startsWith("sign-in-otp-")) return;
             // Convex indexes are not unique. Keep only the latest OTP for an email.
             let cursor: string | null = null;
             for (;;) {
@@ -52,13 +53,28 @@ export const authComponent = createClient<DataModel>(components.betterAuth, {
     },
 });
 export const { onCreate, onUpdate, onDelete } = authComponent.triggersApi();
+const productionOrigins = ["https://app.culio.co", "https://culio.co", "https://www.culio.co"];
 export const createAuth = (ctx: GenericCtx<DataModel>) => betterAuth({
     baseURL: process.env.SITE_URL!,
-    trustedOrigins: ["https://culio.co", "https://www.culio.co"].includes(new URL(process.env.SITE_URL!).origin)
-        ? ["https://culio.co", "https://www.culio.co"]
+    // SITE_URL is the app origin (https://app.culio.co in production). The marketing origins stay trusted
+    // so sign-in keeps working while SITE_URL moves from culio.co to app.culio.co.
+    trustedOrigins: productionOrigins.includes(new URL(process.env.SITE_URL!).origin)
+        ? productionOrigins
         : [new URL(process.env.SITE_URL!).origin],
     secret: process.env.BETTER_AUTH_SECRET!,
     database: authComponent.adapter(ctx),
+    hooks: {
+        before: createAuthMiddleware(async request => {
+            const sending = request.path === "/email-otp/send-verification-otp" && request.body?.type === "sign-in";
+            if (!sending && request.path !== "/sign-in/email-otp") return;
+            if (typeof request.body?.email !== "string") return;
+            // Signup verification establishes ownership of the account's original password.
+            const account = await request.context.internalAdapter.findUserByEmail(request.body.email.toLowerCase());
+            if (account?.user.emailVerified) return;
+            if (sending) return request.json({ success: true });
+            throw new APIError("BAD_REQUEST", { code: "INVALID_OTP", message: "Invalid OTP" });
+        }),
+    },
     emailAndPassword: {
         enabled: true, requireEmailVerification: true, minPasswordLength: 8, maxPasswordLength: 128,
         resetPasswordTokenExpiresIn: 1800,
@@ -67,7 +83,7 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => betterAuth({
             await requireActionCtx(ctx).scheduler.runAfter(0, internal.authEmails.sendPasswordReset, { email: user.email, url });
         },
     },
-    emailVerification: { autoSignInAfterVerification: true, sendOnSignIn: true },
+    emailVerification: { autoSignInAfterVerification: true, sendOnSignIn: true, sendOnSignUp: true },
     rateLimit: { enabled: true, storage: "database", customRules: {
         "/email-otp/send-verification-otp": { window: 60, max: 3 },
         "/email-otp/verify-email": { window: 60, max: 5 },
@@ -81,12 +97,17 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => betterAuth({
                 clientId: process.env.MICROSOFT_CLIENT_ID,
                 clientSecret: process.env.MICROSOFT_CLIENT_SECRET,
                 tenantId: "common",
+                disableDefaultScope: true,
+                scope: ["openid", "profile", "email"],
                 prompt: "select_account" as const,
                 disableProfilePhoto: true,
             },
         } : {}),
     },
-    plugins: [convex({ authConfig }), lastLoginMethod({ customResolveMethod: ctx => ctx.path === "/email-otp/verify-email" ? "email" : null }), emailOTP({
+    plugins: [convex({ authConfig }), lastLoginMethod({ customResolveMethod: ctx => {
+        if (ctx.path === "/sign-in/email-otp") return "email-code";
+        return ctx.path === "/email-otp/verify-email" ? "email" : null;
+    } }), emailOTP({
         otpLength: 6,
         expiresIn: 600,
         allowedAttempts: 5,
@@ -95,9 +116,8 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => betterAuth({
         disableSignUp: true,
         rateLimit: { window: 60, max: 5 },
         sendVerificationOTP: async ({ email, otp, type }) => {
-            // This product uses OTP only for email ownership verification.
-            if (type !== "email-verification") throw new Error("This OTP flow is not enabled.");
-            await requireActionCtx(ctx).scheduler.runAfter(0, internal.authEmails.sendVerificationCode, { email, otp });
+            if (type !== "email-verification" && type !== "sign-in") throw new Error("This OTP flow is not enabled.");
+            await requireActionCtx(ctx).scheduler.runAfter(0, internal.authEmails.sendVerificationCode, { email, otp, type });
         },
     })],
 });

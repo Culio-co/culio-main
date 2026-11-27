@@ -1,0 +1,6 @@
+---
+description: Use inline Tailwind class names for all UI styling
+alwaysApply: true
+---
+
+Follow the [UI styling rule](../../AGENTS.md#ui-styling) for all project UI work.

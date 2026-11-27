@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { readCheckoutConfirmation } from "@/app/activate/actions"
+import { readCheckoutConfirmation } from "@/actions/billing"
 
 export default function BillingReturn({ reference }: { reference: string }) {
     const router = useRouter()
@@ -20,21 +20,37 @@ export default function BillingReturn({ reference }: { reference: string }) {
                     router.replace(`/dashboard?welcome=${reference}`)
                     return
                 }
-            } catch { /* The next poll retries temporary connection failures. */ }
+            } catch {
+                /* The next poll retries temporary connection failures. */
+            }
             if (stopped) return
-            if (++attempts >= 20) { setWaiting(false); return }
+            if (++attempts >= 20) {
+                setWaiting(false)
+                return
+            }
             timer = setTimeout(refresh, 3000)
         }
         void refresh()
-        return () => { stopped = true; clearTimeout(timer) }
+        return () => {
+            stopped = true
+            clearTimeout(timer)
+        }
     }, [reference, router])
 
     return (
-        <main className="flex min-h-dvh items-center justify-center bg-[#faf9f7] px-6 text-center">
-            <section className="max-w-sm rounded-3xl border border-[#eee] bg-white p-8">
-                <h1 className="text-xl font-medium">{waiting ? "Confirming your checkout…" : "We’re still waiting for confirmation"}</h1>
-                <p role="status" className="mt-3 text-sm leading-relaxed text-[#777]">Your plan updates automatically once Bachs confirms your checkout.</p>
-                <Link href="/dashboard" className="mt-6 inline-block text-sm text-[#e65f1e]">Open dashboard</Link>
+        <main className="flex min-h-dvh items-center justify-center bg-surface px-6 text-center">
+            <section className="max-w-sm rounded-3xl border border-border bg-card p-8">
+                <h1 className="text-xl font-medium">
+                    {waiting
+                        ? "Confirming your checkout…"
+                        : "We’re still waiting for confirmation"}
+                </h1>
+                <p role="status" className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                    Your plan updates automatically once Bachs confirms your checkout.
+                </p>
+                <Link href="/dashboard" className="mt-6 inline-block text-sm text-primary">
+                    Open dashboard
+                </Link>
             </section>
         </main>
     )

@@ -18,8 +18,8 @@ import {
 } from "@tabler/icons-react"
 import Link from "next/link"
 import { useState } from "react"
-import PhoneInput, { isValidPhoneNumber } from "react-phone-number-input"
-import "react-phone-number-input/style.css"
+import { isValidPhoneNumber } from "react-phone-number-input"
+import { PhoneField } from "./phone-field"
 
 export interface LeadSubmission {
     firstName: string
@@ -275,8 +275,7 @@ export const LeadForm = ({ onSuccess, className }: LeadFormProps) => {
                         align="start"
                         alignItemWithTrigger={false}
                         data-lenis-prevent=""
-                        className="max-h-[252px]! overflow-y-auto overscroll-contain"
-                        style={{ maxHeight: 252, overflowY: "auto" }}
+                        className="max-h-63! overflow-y-auto! overscroll-contain"
                     >
                         {BUSINESS_CATEGORIES.map((category) => (
                             <SelectItem key={category} value={category} className="text-sm">
@@ -308,17 +307,10 @@ export const LeadForm = ({ onSuccess, className }: LeadFormProps) => {
             </div>
 
             <div>
-                <PhoneInput
+                <PhoneField
                     id={FIELD_IDS.phone}
-                    name="phone"
-                    defaultCountry="GH"
-                    addInternationalOption={false}
-                    limitMaxLength
-                    autoComplete="tel"
-                    placeholder="Phone number"
                     value={form.phone}
                     onChange={(value) => update("phone", value ?? "")}
-                    className={cn("lead-phone-input", errors.phone && "lead-phone-input-invalid")}
                     {...errorProps("phone")}
                 />
                 <FieldError id={`${FIELD_IDS.phone}-error`} message={errors.phone} />
