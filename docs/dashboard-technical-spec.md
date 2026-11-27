@@ -22,7 +22,7 @@ This document is the single source of truth for two AI coding agents (**Agent A*
 3. **Every Convex function that touches tenant data takes `businessId` and calls `requireMember` / `requirePermission` first.** No exceptions; a tenant-isolation test accompanies every public function module (§9).
 4. **All outbound customer messages go through `enqueueMessage`** (§5.6). Nothing else may call a provider.
 5. **Do not touch**: `convex/betterAuth/**` (packaged schema), `src/app/(routes)/**`, `src/app/admin/**`, `src/app/(auth)/**`, `src/sections/**`, blog and admin code, and the existing onboarding screens (except the one additive handoff task B0.6).
-6. **Never deploy to production, never merge to `master`** during the build. `master` auto-deploys the frontend *and* the Convex backend (see `DEPLOYMENT.md`). Work lands on the integration branch `dashboard-v1`.
+6. **Never deploy to production and never merge to `master` yourself.** Each piece of work goes on its own branch cut from `master` and lands through a pull request into `master`, which the user reviews and merges (§8.5). Merging to `master` auto-deploys the frontend *and* the Convex schema and functions to production (see `DEPLOYMENT.md`), so every pull request must be production-safe: additive schema only, no crons that do work and no public endpoints before their feature is ready, and every new public Convex function behind `requireMember` / `requirePermission`.
 7. **Schema changes are additive only.** Existing tables (`billing*`, `onboarding`, `blog*`, `signup*`, `agentPreviewUsage`) keep their current shape; new fields on them must be `v.optional`.
 8. **The product must be fully usable without real provider credentials** through the demo channel (§5.7). Real WhatsApp/SMS adapters are Phase 4.
 9. Follow the existing code conventions: TypeScript strict, Tailwind v4 tokens from `src/app/globals.css`, shadcn "base-lyra" components in `src/components/ui`, Tabler icons, `variant="bevel"` for primary CTAs (`DESIGN.md`), `ConvexError` for user-facing failures.
@@ -314,6 +314,7 @@ contacts: defineTable({
   customFields: v.record(v.string(), fieldValue),
   isSample: v.boolean(), deletedAt: v.optional(v.number()), createdAt: v.number(), updatedAt: v.number(),
 }).index("by_business_phone", ["businessId", "phone"])
+  .index("by_business_setup", ["businessId", "isSample", "deletedAt"])
   .index("by_business_created", ["businessId", "createdAt"])
   .index("by_business_interaction", ["businessId", "lastInteractionAt"])
   .index("by_business_lifecycle", ["businessId", "lifecycleStage"])
@@ -609,6 +610,8 @@ notifications: defineTable({
   href: v.string(), severity: lit("info", "warning", "critical"), readAt: v.optional(v.number()), createdAt: v.number(),
 }).index("by_user", ["userId", "businessId", "createdAt"]),
 notificationPrefs: defineTable({ businessId: v.id("businesses"), userId,
+  readThrough: v.optional(v.number()),
+  emailDigest: v.optional(v.object({ titles: v.array(v.string()), count: v.number() })),
   prefs: v.record(v.string(), v.object({ inApp: v.boolean(), email: v.boolean(), whatsapp: v.boolean() })) })
   .index("by_user", ["userId", "businessId"]),
 
@@ -643,6 +646,8 @@ audit(ctx, { businessId, actorType, actorUserId?, action, entityType, entityId?,
 ```
 
 Non-members get `NOT_FOUND` (never reveal that a business exists). Internal functions take `businessId` and trust the caller.
+
+`can`, `ROLES`, `PERMISSIONS`, `permissionsFor` and `ROLE_LABELS` live in `convex/core/permissions.ts`, which has no server imports; the client imports them from there (`tenancy.ts` re-exports `can` but also imports the auth component). `tenancy.ts` also exports `findActiveMember(ctx, businessId, userId)`, the `Actor` type (`{ type: "user" | "system" | "automation" | "api" | "customer" | "import"; userId? }`, taken by every kernel write helper) and `auditActor(actor)`.
 
 ### 5.2 Permissions — `convex/core/permissions.ts` (A)
 
@@ -697,7 +702,7 @@ requireCanSendLive(ctx, business): Promise<void>                       // trial_
 | businesses | 1 | 1 | 1 | 1 | null |
 | live_channels | – | ✓ | ✓ | ✓ | ✓ |
 | campaign_builder, saved_replies | ✓ (demo) | ✓ | ✓ | ✓ | ✓ |
-| segment_builder | basic (≤ 2 rules) | basic | ✓ | ✓ | ✓ |
+| segment_builder (full builder; basic creation allows ≤ 2 rules without this flag) | basic (≤ 2 rules) | basic | ✓ | ✓ | ✓ |
 | automations, qr_capture, review_referral_flows | demo only | 1 automation, no QR | ✓ | ✓ | ✓ |
 | standard_analytics (inbox, lead sources, automations) | ✓ (demo) | – | ✓ | ✓ | ✓ |
 | advanced_analytics, integrations, role_permissions, custom_fields, api_webhooks, multi_branch, sla_tools, advanced_automations | – | – | – | ✓ | ✓ |
@@ -715,12 +720,14 @@ readStats(ctx, { businessId, metric, dim, fromDay, toDay }): Promise<Array<{ day
 readEntityStats(ctx, entityType, entityId): Promise<Record<string, number>>
 ```
 
-`recordEvent` inserts the `events` row, applies the rollups below, calls automation trigger matching (`automations/lib.matchTriggers`) and enqueues outbound webhook deliveries. `NUM_SHARDS = 4`; a write picks `Math.floor(Math.random() * NUM_SHARDS)`; reads sum shards. Every rollup writes dim `all` plus the listed dims.
+`recordEvent` inserts the `events` row (and returns its id), applies the rollups below, calls automation trigger matching (`automations/lib.matchTriggers`, from A3.1) and enqueues outbound webhook deliveries (from A3.6). `NUM_SHARDS = 4`; a write picks `Math.floor(Math.random() * NUM_SHARDS)`; reads sum shards. Every rollup writes dim `all` plus the listed dims (`bumpStat` always adds `all`); a dim whose value is missing is skipped. Days are in the business time zone. `readStats` returns one entry per day in the range, zeros included, and refuses ranges over 400 days.
+
+Rollup inputs without an `events` column come from `metadata` (type `EventMetadata`): `lifecycleStage` (contact.created), `isReply` and `segmentId` (message.inbound), `reason` (message.failed), `strategy` and `goal` (campaign.launched), `assigneeUserId` (first_response, closed, conversion), `conversionType`, `reactivation`, `goal`, `segmentId` (conversion.recorded), `kind` (capture.scanned). `value` carries cost/revenue in minor units and durations in ms. `cost` is rolled up once per message, on `message.sent` when `value > 0`; `campaigns_sent` is bumped by `campaign.launched` only; `reactivated` writes dim `all` only.
 
 | Event type | Emitted by | Metrics (dims beyond `all`) |
 | --- | --- | --- |
 | `contact.created` | kernel | `contacts_new` (`source:<s>`); if lifecycle `new_lead`/`lead`: `leads_new` (`source:<s>`) |
-| `enquiry.created` | kernel, on an inbound message that opens a conversation or arrives with no outbound in the previous 7 days | `enquiries_new` (`channel:<c>`, `source:<s>`) |
+| `enquiry.created` | messaging (inbound pipeline), on an inbound message with no other customer message (inbound or outbound, failed sends excluded) in the conversation during the previous 7 days, so a customer's burst of messages is one enquiry | `enquiries_new` (`channel:<c>`, `source:<s>`) |
 | `message.inbound` | messaging | `messages_inbound` (`channel:<c>`); if an outbound exists in the previous 7 days: `replies` (`channel:<c>`, `campaign:<id>`, `automation:<id>`, `segment:<id>`) |
 | `message.sent` / `.delivered` / `.read` / `.failed` | messaging | `messages_sent`, `messages_delivered`, `messages_read`, `messages_failed` (`channel:<c>`, `campaign:<id>`, `automation:<id>`, and for failed `reason:<r>`); `cost` (sum = minor units, `channel:<c>`, `campaign:<id>`) |
 | `campaign.launched` / `.completed` / `.failed` | campaigns | `campaigns_sent` (`channel:<strategy>`, `goal:<g>`) |
@@ -741,24 +748,42 @@ Definitions: a contact is **dormant** when `lastInteractionAt` (or `lastVisitAt`
 // convex/core/contacts.ts
 upsertContactByPhone(ctx, { businessId, phone, defaults?: Partial<ContactInput>, source, sourceDetail?, actor })
   : Promise<{ contactId; created: boolean }>            // normalises phone, enforces uniqueness + contact limit, emits contact.created
+                                                         // an existing contact is returned unchanged; a soft-deleted one is restored (created: true)
 patchContact(ctx, contactId, patch, actor): Promise<void>   // maintains searchText, updatedAt, lifecycle transitions
 setConsent(ctx, { contactId, status, source, actor }): Promise<void>      // writes consentEvents
-optOutContact(ctx, { contactId, channel: "all" | channelType, reason, sourceMessageId?, actor }): Promise<void>
+optOutContact(ctx, { contactId, channel: "all" | channelType, reason, sourceMessageId?, campaignId?, actor }): Promise<void>
                                                          // suppressions + contact.optOut + stops automation runs + event
+                                                         // "all" also sets consent to do_not_message; idempotent
 optInContact(ctx, { contactId, channel, source, actor }): Promise<void>
 setTags(ctx, { businessId, contactIds, add?: Id<"tags">[], remove?: Id<"tags">[], actor }): Promise<void>   // ≤ 200 contacts per call
 softDeleteContact(ctx, contactId, actor): Promise<void>  // sets deletedAt, clears name/email/custom fields, keeps suppressions
 
 // convex/core/conversations.ts
 getOrCreateConversation(ctx, { businessId, contactId, channelType }): Promise<Id<"conversations">>
-appendMessage(ctx, message: MessageInput): Promise<Id<"messages">>   // only called by messaging/* and inbox notes
+appendMessage(ctx, message: MessageInput, options?: { preservePreview?: boolean }): Promise<Id<"messages">>
+                                                         // Inbox system lines can preserve the conversation preview
                                                          // updates last*, unread, window, needsReply, slaDueAt
 
 // convex/core/usage.ts
-getUsage(ctx, businessId): Promise<Doc<"businessUsage">>
+getUsage(ctx: MutationCtx, businessId): Promise<Doc<"businessUsage">>   // creates the row lazily, rolls the "YYYY-MM" period
+readUsage(ctx: QueryCtx, businessId): Promise<UsageView>                // queries: stored row or zeroed defaults
 adjustContactCount(ctx, businessId, delta): Promise<void>
-grantSmsCredits / debitSmsCredits / reserveSmsCredits / releaseSmsCredits(ctx, { businessId, amount, ... }): Promise<void>
+addPeriodUsage(ctx, businessId, { smsSegments?, whatsappMessages? }): Promise<void>
+grantSmsCredits(ctx, { businessId, amount, reason?, paymentRef?, createdBy? }): Promise<void>
+debitSmsCredits(ctx, { businessId, amount, messageId?, campaignId?, allowOverdraft?, createdBy? }): Promise<void>
+                                                         // allowOverdraft: the provider already accepted the message, record the charge
+reserveSmsCredits(ctx, { businessId, amount, campaignId?, createdBy? }): Promise<void>
+settleReservation(ctx, { businessId, campaignId, reserved, used }): Promise<number>        // at campaign end; amount released
+releaseSmsCredits(ctx, { businessId, amount, campaignId?, createdBy? }): Promise<number>   // amount actually released
+// available = smsCreditBalance − smsCreditsReserved; ledger deltas track available credits,
+// so a send paid from a reservation writes no ledger row. INSUFFICIENT_CREDITS when short.
 ```
+
+**Implementation notes (CC-A-18, A4.4: no hot `businessUsage` writes, K9).**
+- **Live sends never write `businessUsage`.**
+  - `addPeriodUsage` bumps the sharded `statsDaily` metrics `live_whatsapp_messages` (count) and `live_sms_segments` (sum). `readUsage` adds this month's rollups to the row's own period counters, which now only hold usage recorded before this change in the current period.
+  - `readUsage(ctx, businessId, { period: false })` skips the rollups. Engine paths that only need credits or `contactCount` use it, so they never read rows that concurrent sends write.
+- **Running campaigns.** An SMS send counts `credits_used` on the campaign's sharded stats and nothing else. When the campaign ends (completed, cancelled or failed), `settleReservation` charges what was used and releases the rest in one write. Use beyond the reservation is recorded as a `send` ledger row. Sends that report after the campaign ended are debited from available credits as single sends.
 
 ### 5.6 Messaging engine — `convex/messaging/lib.ts` (A)
 
@@ -795,6 +820,8 @@ estimateCost(ctx, { businessId, whatsappCount, smsBodies: string[] | { count: nu
 
 Test sends (`isTest`) to a team member's own phone skip steps 2–3.
 
+Implementation notes (CC-A-7). `checkSendability` also takes `hasTemplate?`, `conversation?`, `smsBody?`, `fromReservation?`, `compliance?` and `now?`, and on success returns the chosen `channel`. Step 4 applies only when a channel of that type exists, so a business without one gets `channel_disconnected`, not `plan_limit`. Until `plans/lib.requireCanSendLive` lands, step 4 fails closed through `core/hooks.canSendLive`: every non-demo send is `plan_limit`. A supplied WhatsApp template that is not approved is `template_not_approved` even inside the window. Quiet hours use the business time zone (`timezoneMode: "contact"` falls back to it; contacts have no time zone yet). When a business has no `businessSettings` row, the engine reads a restrictive fallback (explicit consent, quiet hours on). `enqueueMessage({ compliance: true })` is used only for the opt-out confirmation: it skips suppression, consent, credits and quiet hours. Blocked campaign and automation sends are inserted as `failed` messages directly, without changing the conversation. The opt-out keyword opts the contact out of the channel the message arrived on. `renderMessage` and `extractVariables` live in `convex/lib/render.ts` (client-safe); `messaging/lib.ts` re-exports them.
+
 **Delivery pipeline**: `enqueueMessage` inserts the message (`queued`) through `appendMessage` and schedules `internal.messaging.internal.deliver({ messageId })` at `scheduledFor ?? now`. `deliver` (action): compare-and-set `queued → sending` in a mutation (abort if not `queued`), call the provider adapter, then `internal.messaging.internal.report` writes `sent` + `providerMessageId`, debits credits, emits `message.sent`. Retries: only on HTTP 429 or a connection that never reached the provider — exponential backoff, max 3 attempts. Timeouts and 5xx are ambiguous: mark `failed / provider_error` and expose a manual **Retry** (`api.messaging.mutations.retry`). Status callbacks (`delivered`, `read`, `failed`) go through `messaging/status.ts` → message, `campaignRecipients`, entity stats, events. Statuses only move forward (`queued < sending < sent < delivered < read`; `failed` is terminal unless retried).
 
 **Inbound pipeline** (`messaging/inbound.ts`, internal mutation `receive`): dedupe on `webhookEvents` → resolve channel → `upsertContactByPhone` (source `inbound`, or the capture link's kind when a `refToken` is found in the text) → `getOrCreateConversation` → `appendMessage` (`received`) → set `contact.whatsapp = "yes"` for WhatsApp → opt-out keyword check (exact match after trim/upper-case against `consent.optOutKeywords`) → `optOutContact` + confirmation message → capture-link effects (tags, assignee, `sourceCaptureLinkId`) → attribute reply to campaign/automation → resume an automation run waiting for a reply, else `matchTriggers` → auto-assign per settings when unassigned (`inbox/lib.assignConversation`) → `message.inbound` / `enquiry.created` events → notifications.
@@ -819,11 +846,13 @@ Adapters: `demo` (A1.3), `meta_cloud` (A4.1), `sms:<provider>` (A4.3). Selection
 Bootstrap creates two connected channels with provider `demo` (WhatsApp "Culio Demo" and SMS "CULIO"), `capabilities.twoWay = true`. The demo adapter:
 
 - returns a fake `providerMessageId`, then schedules status events: `delivered` after 2–5 s (95%), `read` after 5–20 s (60% of WhatsApp), `failed / invalid_number` (5%);
-- for campaign and automation messages to **sample contacts**, schedules a simulated inbound reply with probability 20% after 10–60 s, chosen from canned replies per campaign goal (including one `STOP` in ~2% of cases to exercise opt-out);
-- auto-approves submitted templates after 20 s (10% rejected with a reason when the body contains the word "guarantee", to exercise the rejected state);
+- for campaign and automation messages to **sample contacts**, schedules a simulated inbound reply with probability 20% after 10–60 s, chosen from canned replies per campaign goal (one reply in ten is `STOP`, about 2% of messages, to exercise opt-out);
+- decides submitted templates after 20 s: rejected with a reason when the body or footer contains the word "guarantee" (deterministic, to exercise the rejected state), otherwise approved (CC-A-9);
 - exposes `api.channels.mutations.simulateInbound({ businessId, contactId | phone, body, channelType, refToken? })` — available only for demo channels — used by the Inbox "Simulate customer message" dev control and by tests.
 
 Messages on demo channels are visibly labelled "Demo" in the UI and never count against credits.
+
+**Sender resolution (CC-A-19, REQ-B-8).** For a non-sample contact, `checkSendability` picks the channel in this order: the contact's branch sender (`branches.defaultWhatsappChannelId` / `defaultSmsChannelId`, via `channels/lib.findBranchChannel`), used only when the branch is active and the channel belongs to the business, has the right type and is connected; then the workspace default (`findSendChannel`: the default connected channel, else the first connected one). Campaign fan-out keeps its prefetched workspace channels as the fallback. Sample contacts always use the demo channel. Templates are not tied to a channel; per-number template approval is part of D4.
 
 ### 5.8 Helpers provided by Agent B to Agent A
 
@@ -1002,6 +1031,8 @@ Each module lists its owner, backend surface, UI, rules and acceptance criteria.
 - Index choice: Unassigned/Mine → `by_business_assignee_last`; status filters → `by_business_status_last`; Follow-up due → `by_business_follow_up`; otherwise `by_business_last`; chips are applied as post-index filters.
 - Row: name or phone, last message preview, channel icon, relative time, assignee avatar, up to 2 tags (+n), unread count, SLA warning (amber when 75% of the SLA has elapsed, red when breached; recomputed client-side every 30 s).
 
+**B1.5 backend (CC-B-4).** The Inbox badge query uses `conversations.by_business_assignee_status_unread` and `by_business_status_sla`. It caps badge values at 100 (display as 99+). The follow-up queue uses the due-date index, with the oldest due task first. Inbox system lines preserve the last message preview. The REQ-A-3 engine hooks delegate to the real Inbox assignment helper.
+
 **Thread.** Top bar: name, phone, channel, status badge, assignee picker, more actions (Close, Mark as converted, Mark as spam, Schedule follow-up, View contact, Opt out contact). Messages (`inbox.queries.messages`, paginated 40, reverse-chronological, virtualised): bubbles from A's `MessageBubble`, day separators, campaign and automation source labels, internal notes on a distinct tinted background with author, system lines (assigned, closed, converted, opted out), delivery state on outgoing messages, failed messages with reason and Retry.
 
 **Composer.** Text input (Enter sends, Shift+Enter newline), saved replies (`/` opens the picker), template picker, attachment (WhatsApp only: image/PDF ≤ 5 MB via Convex storage), emoji, "Add note" toggle (internal), "Send and schedule follow-up", channel switch WhatsApp/SMS where the contact is reachable. Rules surfaced inline before sending:
@@ -1031,6 +1062,8 @@ Each module lists its owner, backend surface, UI, rules and acceptance criteria.
 ### 7.3 Contacts — Owner B
 
 **List** (`contacts.queries.list`, paginated 50). Columns: Name, Phone, WhatsApp status, Tags, Last interaction, Last campaign, Consent, Lifecycle stage, Owner (column visibility persisted in `localStorage`). Filters: tags, segment, consent status, last interaction date range, industry-specific preference (preferred service), source, channel availability, lifecycle stage, owner, custom fields (feature `custom_fields`). Search uses the `search` index. Index strategy: pick the most selective available source — search → search index; tag → `contactTags.by_tag`; static segment → `segmentMembers.by_segment`; dynamic segment → page through `by_business_created` evaluating `segments/lib.evaluateContact`; lifecycle/owner/source → their indexes; else `by_business_created` — then apply remaining filters to each page. Soft-deleted contacts are always excluded.
+
+`optOutContact` accepts an optional consent source for a manual consent change and records it in the consent event. Scheduled Contacts bulk jobs recheck workspace permissions. They share `segments/mutations.addContactBatch`, `segments/mutations.clearContactMemberships` and `campaigns/mutations.draftForContacts` with the segment and campaign domains. A queued CSV export uses `contactExports` to record the requesting member, workspace, status and five-minute file expiry.
 
 **Bulk actions** (selection of loaded rows, or "Select all N matching this filter"): Add tag, Remove tag, Add to segment (static), Send campaign, Export, Mark opt-out, Delete. Selections ≤ 200 run in one mutation; larger ones start `contacts.internal.bulkJob` (a scheduled chain over the filter, 200 per step) and report completion through a notification. Every bulk dialog states the affected count and consequence.
 
@@ -1083,6 +1116,8 @@ Other entry points: Add manually (dialog), Capture new leads with a QR code (dee
 
 `segments/lib.ts`: `evaluateContact(ctx, contact, rules, now): Promise<boolean>` (pure for field rules; indexed lookups for `campaignReply` and `conversion`), `validateRules`, `describeRules` (human-readable sentence), `iterateSegment(ctx, segment, cursor, pageSize)` → `{ contactIds, cursor, done }` used by campaigns and bulk actions.
 
+Value shapes (CC-A-10): day counts are whole numbers 0–3650; dates are epoch ms or `"YYYY-MM-DD"` in the business time zone (`before` = earlier than that day, `after` = later than that day); enum `is`/`is_not` accept one value or a list; `reply_contains` takes `{ campaignId, text }`; `has_whatsapp` means `whatsapp === "yes"` (unknown does not count). Custom fields support `is`, `is_not`, `contains`, `is_set`, `is_not_set`, `gt`, `gte`, `lt`, `lte`, `before`, `after`, `is_true`, `is_false`. At most 20 rules per group. Until `plans/lib.requireFeature` lands, more than 2 rules fails closed with `PLAN_LIMIT` (`core/hooks.requireSegmentRuleAllowance`). A replied/reply-contains rule reads `campaignRecipients.repliedAt` and the conversation's inbound messages after the campaign message.
+
 **Backend.** `segments.queries.list / get / listForPicker / members` (paginated) q `[contacts.view]`; `segments.queries.preview` q `{ businessId, rules }` → scans up to 1,000 most recent contacts and returns `{ scanned, matched, estimatedCount, channel: { whatsapp, smsOnly }, sample: Contact[5], warnings[] }` (exact when `contactCount ≤ 1,000`); `segments.mutations.create / update / archive / duplicate / addContacts / removeContacts / recount` m `[campaigns.manage]`; `segments.internal.recount` chain (500 contacts per step) sets `contactCount` and `countStatus`. Cron (A): nightly recount of dynamic segments used in the last 30 days; a segment edit marks it `stale` and schedules a recount.
 
 **List** `/dashboard/segments`: cards or table (toggle) — name, description, contact count (with "updating…" state), last used, conversion rate (entity stats), created by, Dynamic/Static badge; actions: Use in campaign, Edit, Duplicate, Archive.
@@ -1095,7 +1130,7 @@ Other entry points: Add manually (dialog), Capture new leads with a QR code (dee
 
 Preview refreshes 400 ms after the last change. Trial/Starter are limited to 2 rules (`segment_builder` = basic); adding a third opens the Upgrade modal.
 
-**System segments** (seeded at bootstrap, `systemKey`, editable copies): Inactive 60 days, Birthday this month, First-time customers, High spenders (conversion value in the top quartile; hidden until ≥ 20 conversions), New WhatsApp leads; plus by industry: Open house prospects (real estate), Course enquiries not applied (education), AC service due (HVAC/home services).
+**System segments** (seeded at bootstrap with `segments/lib.seedSystemSegments(ctx, businessId)`, `systemKey`, editable copies): Inactive 60 days, Birthday this month, First-time customers, High spenders (conversion value in the top quartile; hidden until ≥ 20 conversions; needs a conversion-value rule and lands with A2.3), New WhatsApp leads; plus by industry: Open house prospects (real estate), Course enquiries not applied (education), AC service due (HVAC/home services).
 
 **Acceptance.** `evaluateContact` has unit tests for every field/operator pair; preview count equals the exact recount for businesses ≤ 1,000 contacts; a dynamic segment's membership changes when a contact's data changes (next recount) without editing the segment; archived segments cannot be selected for new campaigns but keep history.
 
@@ -1128,6 +1163,19 @@ Preview refreshes 400 ms after the last change. Trial/Starter are limited to 2 r
 **Detail** `/dashboard/campaigns/[campaignId]`: summary metrics; funnel (queued, sent, delivered, read where available, replied, converted, opted out); Replies list (links to conversations); Conversion list; message preview; audience breakdown (channel, exclusions by reason); timeline (campaign events); cost breakdown. **Failed delivery panel**: failed count, reason categories (Invalid number, Opted out, WhatsApp unavailable, Template not approved, Insufficient SMS credits), Retry where possible (`provider_error`, `insufficient_credits` after top-up, `template_not_approved` after approval), Export affected contacts. **Recommended actions**: Create follow-up for people who replied, Send SMS fallback to WhatsApp non-deliveries, Save audience as segment, Duplicate campaign.
 
 **Backend summary.** Queries `[contacts.view]` + campaign read: `list`, `get`, `estimate`, `recipients` (paginated by status), `replies`, `conversions`, `funnel`, `timeline`, `listForPicker`. Mutations: `create`, `update`, `sendTest`, `submitForApproval`, `approve`, `reject`, `launch`, `schedule`, `cancel`, `duplicate`, `remove`, `createDraftForContacts`, `saveAudienceAsSegment`, `createFollowUp`, `sendFallbackNow`, `retryFailed`. `seedDemo` helper creates two completed sample campaigns with realistic stats.
+
+**Implementation notes (CC-A-12).**
+- **No crons.** Scheduled launches use `scheduler.runAt(scheduledAt, launchScheduled)`, which re-validates. Each dispatch batch schedules its own `fallbackSweep` at the batch's fallback deadline. `completeCheck` reschedules itself until nothing is pending, queued or awaiting a fallback.
+- **Fallback.** After a fallback the recipient's `channel` becomes the second channel and `fallbackMessageId` is the message it follows; receipts for the superseded first message are ignored. A first message still `queued` is cancelled. Additive indexes `campaignRecipients.by_fallback_message` and `by_campaign_fallback` support this.
+- **Launch requirements.**
+  - Any strategy that includes WhatsApp needs an approved template.
+  - The test send must come after the last message or channel edit; an edit clears `campaign.test`. The test is sent as an agent test message and is not counted in campaign stats.
+  - SMS marketing must contain opt-out language (STOP, unsubscribe or opt out).
+- **Estimate.** Plans up to 1,000 audience contacts. For larger audiences the total comes from the segment's fresh recount, else it is extrapolated.
+- **Approval.** `approve` sends immediately, or schedules when the requested time is still ahead. `reject` returns the campaign to draft with the reason in `failureDetail`.
+- **Contacts audience.** "Contacts" audiences are capped at 1,000 (`createDraftForContacts`, `update({ contactIds })`).
+- **Entity stat keys.** `queued`, `skipped`, `sent`, `delivered`, `read`, `failed`, `fallbacks`, `replies`, `opt_outs`, `conversions`, `credits_used`. Credits used are tracked so unused reservations are released at completion or cancellation.
+- **Deferred to A2.5 (detail-page actions).** `saveAudienceAsSegment`, `createFollowUp` (needs `tasks/lib`), `sendFallbackNow`, `retryFailed`. `convertedAt` comes with B's `recordConversion`.
 
 **Acceptance.** No contact receives the same campaign twice (unique `by_campaign_contact`, test with concurrent dispatch); opted-out, no-consent and invalid contacts are never messaged and are counted in exclusions; a 5,000-recipient demo campaign completes without transaction-limit errors; list and detail counters match `campaignRecipients` counts exactly at completion; cancelling mid-send stops further sends within one batch; estimate cost matches the final cost for SMS within the segments calculation.
 
@@ -1176,6 +1224,17 @@ Preview refreshes 400 ms after the last change. Trial/Starter are limited to 2 r
 - Stop rules: opt-out stops all runs; an agent reply pauses/stops the active run when `pauseAutomationOnAgentReply`; pausing or archiving an automation stops scheduling new runs and, on archive, stops active runs; "Stop" on a single run from the Inbox context panel.
 - Quiet hours: marketing sends are deferred by the engine; the run waits for the deferred time before continuing.
 - Cron (A): daily at 03:00 business time is approximated by an hourly sweep `automations.internal.dailyScan` that processes businesses whose local hour is 8, paging contacts 500 per step, for `inactivity` and `date_field` triggers.
+
+**Implementation notes (CC-A-16).**
+- **Versioning.** Runs execute the snapshot in the new `automationVersions` table for their `automationVersion` (additive table; `automations` gains the index `by_status_trigger`). `updateGraph` bumps `version`; `activate` publishes the current version. In-flight runs keep their version.
+- **Trigger events.** `recordEvent` calls `matchTriggers` for `message.inbound` (`inbound_message`, `capture_link`, `campaign_reply`), `contact.created`, `conversation.closed` and `conversion.recorded`. `message.inbound` carries `firstInbound` (for `firstMessageOnly`) and `resumedRun` (a reply consumed by a waiting question starts no trigger).
+- **Tag triggers.** `tag_added` comes from `setTags`; tags added by an automation don't trigger other automations, to prevent loops.
+- **Unmatched replies.** An unmatched reply to a choice question keeps the run waiting.
+- **Conditions.** They also support `gte` / `lte` on a saved answer, for ratings.
+- **Test runs.** They aren't attributed to the automation: no stats, no reply attribution.
+- **Blocks that depend on Agent B.** `assign_conversation`, `mark_converted` and `create_task` call B's helpers and log a skipped step when a helper refuses. `notify_team` uses the notification type `follow_up_due` until a dedicated type exists.
+- **Daily scan.** An hourly cron (`automation daily scan`) processes businesses at local 08:00. `date_field` runs start at that scan; a per-trigger time of day is not supported yet.
+- **For Agent B's Inbox `sendMessage`.** Call `automations/lib.pauseRunsOnAgentReply(ctx, conversationId)`.
 
 **Builder** `/dashboard/automations/[automationId]` (`@xyflow/react`, full height): canvas with the trigger at the top, "+" handles to add a block from a palette (grouped: Messages, Logic, Actions), drag to rearrange, edge labels for branches; right panel configures the selected block (forms with validation, variable picker, template picker); top bar: name, status, Save (draft autosave), Test, Activate/Pause, version indicator ("Draft has unpublished changes"). Mobile: read-only vertical step list with a notice that editing needs a larger screen.
 
@@ -1237,6 +1296,23 @@ Gated sections render a blurred preview with the Upgrade CTA (`FeatureGate`). Ba
 - Website widget, Instagram link, Google Business link are capture links of other kinds with their own copy and install instructions; `/widget.js?code=<code>` renders a floating click-to-chat button (no tracking beyond the redirect).
 - Feature gate: `qr_capture` (Growth+; allowed on demo channels during trial).
 
+**Implementation notes (CC-A-13).**
+- **Codes and markers.** `code` is 8 characters (`a–z`, `2–9`, no look-alikes), unique across businesses. `refToken` is `REF-XXXXX`, unique per business. Neither changes after creation, so printed QR codes keep working.
+- **Plan gates.** Links on demo channels are always allowed. Links on live channels need `qr_capture` and `live_channels`, so trials stay demo-only.
+- **Redirect target.** `redirectTarget` is null for demo channels, which have no number; the dashboard shows the prefilled text and "Simulate customer message" instead.
+- **Link stats.** Entity stats per link: `scans`, `messages`, `leads`.
+- **Scan recording.** `capture/lib.recordScan` records `capture.scanned`. `/l/[code]` reaches it through `capture.redirects.scan`, a public anonymous mutation (CC-A-14): it is the documented exception to `requireMember`, because a QR code is opened by anonymous customers. It takes only the code and returns only what the QR code already contains. Demo links render an explanation page. `/widget.js` builds the click-to-chat button without calling Convex.
+- **WhatsApp adapter.**
+  - Channel credentials are stored as encrypted JSON `{ accessToken }` in `channelSecrets` and decrypted only inside the `deliver` action.
+  - `/whatsapp/webhook` (Convex HTTP): GET handshake and POST events, limited to 256 KB. `messaging/webhooks.processMetaWebhook` verifies the signature and applies the events idempotently (CC-A-14).
+  - Inbound events carry the provider account (Meta `phone_number_id`), the sender's profile name (the first name of a new contact) and Click-to-WhatsApp ad referrals (source `ads`, `sourceDetail` = ad id).
+  - Submitting templates to Meta needs an action and stays with A4.2; `templates.mutations.submit` remains demo-only.
+
+**Channel management (CC-A-15).**
+- `channels.queries.list` and `overview` are readable by any member; credentials are never returned.
+- `channels.mutations.connectDemo` ("Continue with demo channel", which also reconnects a disconnected demo channel), `setDefault`, `disconnect` (emits `channel.status_changed`, audits, notifies `channels.manage` members) and `sendTest` are `[channels.manage]`. A WhatsApp test uses the first approved template.
+- `segments.queries.ruleOptions` (tags, members, branches, custom fields, sent campaigns) feeds A's pickers until Contacts (B1.1) publishes its own.
+
 **Acceptance.** Scanning a QR (opening `/l/<code>`) and sending the prefilled message creates a tagged, assigned lead with the right source; unknown codes return 404 without leaking business data; disconnecting a channel raises the disconnected banner and blocks sends with `channel_disconnected`.
 
 ### 7.10 Integrations and API — Owner A
@@ -1250,6 +1326,28 @@ Gated sections render a blurred preview with the Upgrade CTA (`FeatureGate`). Ba
 **API** `/dashboard/settings/api` (feature `api_webhooks`): create/revoke API keys (shown once, stored hashed, prefix `ck_live_`), scopes `contacts:write`, `messages:write`, `events:read`. Convex HTTP `/api/v1/contacts` (POST upsert), `/api/v1/messages` (POST → `enqueueMessage`, source `api`, full sendability rules), `/api/v1/automations/:id/enrol`. Bearer auth, 60 requests/min per key, JSON errors with the §5.9 codes.
 
 **Acceptance.** A form submission creates a lead visible in the Inbox within 2 s; replayed or oversized requests are rejected; outbound webhook signatures verify with the documented recipe; revoked keys fail immediately.
+
+**Implementation notes (CC-A-17).**
+- **Gating.** The website form needs `integrations`. API keys and webhooks need `api_webhooks`. Instagram and Google Business cards follow `qr_capture`. Setup is `[integrations.manage]`; "Notify me" is open to any member. A key stops working while the plan lacks `api_webhooks`, and deliveries stop too.
+- **Rate limits and replays.** The additive table `requestGuards` holds fixed one-minute windows: 30 per form, 60 per API key. A rate-limited request gets `429` with `Retry-After`. A website-form body identical to one in the last 10 minutes is a replay and gets `409`. The guard runs in its own mutation, so counters commit even when the request then fails. The hourly `integrations cleanup` cron deletes expired guard rows, and deliveries older than 30 days.
+- **Website form.**
+  - `POST /hooks/lead/wf_<key>` accepts JSON or URL-encoded fields, with CORS `*`.
+  - The honeypot field is `company_website`: when it is filled, the request returns `200` and is dropped.
+  - The contact's source is `website`; `source` from the body becomes `sourceDetail`. A tick grants consent, but never overrides an opt-out.
+  - A `system` line goes into the conversation, and the conversation is marked as needing a reply (unread, SLA).
+  - Emits `enquiry.created` and notifies `inbox.manage` members.
+- **Webhooks.**
+  - HTTPS only; loopback, private and single-label hosts are refused; redirects are not followed; 10 s timeout.
+  - Retries after 1 min, 5 min, 30 min, 2 h and 12 h (6 attempts in all). Each failed attempt increments `failureCount`; at 20 the endpoint is `paused` (audited); the first success resets it.
+  - Signature: `X-Culio-Signature: sha256=<hex HMAC-SHA256 of "<X-Culio-Timestamp>.<raw body>">`. The timestamp is signed so receivers can reject replays. Other headers: `X-Culio-Event` and `X-Culio-Delivery`.
+  - The secret (`whsec_…`) is shown once, encrypted with `MESSAGING_ENCRYPTION_KEY`, and can be rotated. Payload: `{ id, type, createdAt, data: { summary, contact?, conversationId?, campaign?, message?, channel?, source?, value?, conversionType? } }`.
+- **API.**
+  - Keys are `ck_live_` + 43 characters. Only the SHA-256 is stored. They are generated in actions, so the randomness is never replayed.
+  - `POST /contacts` returns `201` when created and `200` when updated. Tags are matched by name, and unknown names are returned rather than created.
+  - `POST /messages` returns `202` and requires `to` or `contactId`. `purpose` defaults to `marketing`. A blocked send returns `422 SEND_BLOCKED` with `reason`.
+  - `POST /automations/:id/enrol` uses `messages:write` and accepts at most 200 `contactIds` or `phones`.
+  - `GET /events?since=&limit=≤100&type=` (`events:read`) returns the webhook event types in the webhook payload shape.
+  - HTTP statuses: `UNAUTHENTICATED` 401, `FORBIDDEN` 403, `NOT_FOUND` 404, `VALIDATION` and `SEND_BLOCKED` 422, `CONFLICT` and `CHANNEL_NOT_READY` 409, `PLAN_LIMIT` and `INSUFFICIENT_CREDITS` 402, `RATE_LIMITED` 429. The JSON body is `{ error: { code, message, field?, reason?, retryAfter? } }`.
 
 ### 7.11 Settings — Owner B (API section: A)
 
@@ -1358,7 +1456,7 @@ When a dependency is not yet landed, code against the signature in §5 and merge
 
 ### 8.3 Phases and gates
 
-Both agents work in parallel inside a phase and stop at each gate for the sync ritual (§8.5). A gate passes only when all checks are green on `dashboard-v1` and the demo script works end to end.
+Both agents work in parallel inside a phase and stop at each gate for the sync ritual (§8.5). A gate passes only when the phase's pull requests are merged into `master`, all checks are green there, and the demo script works end to end.
 
 | Gate | Demo script |
 | --- | --- |
@@ -1370,13 +1468,13 @@ Both agents work in parallel inside a phase and stop at each gate for the sync r
 
 ### 8.4 Task tracks
 
-Each task: implement, test, update your sync file, merge to `dashboard-v1`. Sizes: S ≈ a few hours, M ≈ a day, L ≈ several days of agent work.
+Each task: implement, test, update your sync file, commit on your branch; the phase (or a reviewable slice of it) lands as a pull request into `master` (§8.5). Sizes: S ≈ a few hours, M ≈ a day, L ≈ several days of agent work.
 
 #### Agent A
 
 | ID | Task | Size | Depends on | Done when |
 | --- | --- | :-: | --- | --- |
-| **A0.0** | Create `dashboard-v1`; install the §2.3 dependencies in one commit; create `docs/dashboard/sync-a.md`; add `tests/helpers/workspace.ts` (create user, business, member with role, demo channels). | S | — | Both agents can branch from `dashboard-v1`. |
+| **A0.0** | Install the §2.3 dependencies in one commit; create `docs/dashboard/sync-a.md`; add `tests/helpers/workspace.ts` (create user, business, member with role, demo channels). | S | — | Both agents can branch from `master` once the Phase 0 pull request is merged. |
 | **A0.1** | Schema: all files in §4, composed in `convex/schema.ts`; regenerate `_generated`; existing tests still pass. | M | A0.0 | `tsc` clean; B notified in `sync-a.md`. **Do this first — it unblocks B.** |
 | **A0.2** | Shared libs: `errors`, `phone`, `time` (day keys, send windows), `ids` (codes, tokens), `sms` (segments), `crypto` (AES-GCM, HMAC, hashing), `rates` (cost table). Unit tests (`.test.mjs`). | S | A0.1 | Unit tests green. |
 | **A0.3** | Kernel: `core/tenancy`, `permissions`, `events` (rollups, shards, `readStats`), `usage`, `contacts`, `conversations`. Integration tests incl. tenant isolation and phone uniqueness. | L | A0.2 | §5.1, 5.2, 5.4, 5.5 implemented and tested. |
@@ -1408,7 +1506,7 @@ Each task: implement, test, update your sync file, merge to `dashboard-v1`. Size
 
 | ID | Task | Size | Depends on | Done when |
 | --- | --- | :-: | --- | --- |
-| **B0.1** | Worktree/branch from `dashboard-v1`; `docs/dashboard/sync-b.md`; add missing shadcn components. | S | A0.0 | — |
+| **B0.1** | Worktree/branch from `master`; `docs/dashboard/sync-b.md`; add missing shadcn components. | S | A0.0 | — |
 | **B0.2** | UI kit (§5.10) — pure UI, storyboard page at `/dashboard/kit-preview` (returns `notFound()` outside development). Entity pickers ship with mocked data first, wired in B1. | L | — | Components exported and documented in `sync-b.md`. |
 | **B0.3** | Shell: `dashboard/layout.tsx`, sidebar, top bar, mobile bottom nav, Create menu, banner region, `nav.ts`, `deep-links.ts`, `WorkspaceProvider`, placeholder pages for every B-owned route. | M | B0.2 | §7.0 acceptance (static). |
 | **B0.4** | Workspace backend: `bootstrap`, `current`, `setActiveBusiness`, default settings, `workspace/lib`, plan catalog + `plans/lib` (§5.3) incl. `CULIO_DEV_PLAN`. Tests. | M | A0.3 | A can import `getSettings` and entitlements. |
@@ -1441,7 +1539,7 @@ Agent A also runs a responsive/empty-state/a11y sweep on its own pages inside A4
 
 ### 8.5 Sync protocol
 
-**Branches.** Integration branch `dashboard-v1` (from `master`). Each agent works in its own git worktree on its own branch (`agent-a`, `agent-b`), commits with the prefix `[A0.3]` / `[B1.4]`, and merges into `dashboard-v1` after every completed task once checks pass. Before starting each task: merge `dashboard-v1` into your branch and read the other agent's sync file. `dashboard-v1` must never be left red; whoever breaks it fixes it before doing anything else.
+**Branches.** There is no integration branch. Each agent works in its own git worktree on a branch cut from the latest `master` for each phase (or reviewable slice of a phase), commits with the prefix `[A0.3]` / `[B1.4]`, pushes, and opens a pull request into `master` once the §9.1 checks pass. The user reviews and merges; agents never merge. Before starting each branch: update from `master` and read the other agent's sync file. Work that needs the other agent's unmerged pull request waits for that merge (code against the §5 signature meanwhile). Merging deploys to production (§0 rule 6), so each pull request must be production-safe on its own and its description says what it deploys. `master` must never be left red; whoever breaks it fixes it before doing anything else.
 
 **Sync files.** `docs/dashboard/sync-a.md` is written only by A; `sync-b.md` only by B (no merge conflicts). Fixed sections:
 
@@ -1463,7 +1561,7 @@ Agent A also runs a responsive/empty-state/a11y sweep on its own pages inside A4
 | --- | --- |
 | `package.json`, `package-lock.json` | Changed only in A0.0. Later additions: request, then a single dedicated commit by the requester after acceptance. |
 | `convex/schema.ts` | Composed once in A0.1. New tables go in the owner's `convex/schema/<domain>.ts`. |
-| `convex/_generated/**` | Never hand-merge. On conflict take either side, then regenerate with the Convex CLI and commit the result. |
+| `convex/_generated/**` | Never hand-merge. On conflict take either side, then regenerate and commit the result: `node scripts/convex-codegen-offline.mjs` rebuilds `api.d.ts` for app modules without contacting a deployment; use `npx convex codegen` against your own development deployment when a component changes. |
 | `convex/http.ts`, `convex/crons.ts` | A only. B registers crons in `convex/workspace/scheduled.ts`; A in `convex/messaging/scheduled.ts`. |
 | `src/app/dashboard/layout.tsx`, `src/lib/dashboard/nav.ts` | B only. A's routes are already listed in the nav from B0.3. |
 | `src/components/ui/**`, `src/app/globals.css` | B only; A requests additions. |
@@ -1476,7 +1574,7 @@ Agent A also runs a responsive/empty-state/a11y sweep on its own pages inside A4
 - **Two Convex development deployments.** Two agents pushing different branches to one dev deployment overwrite each other's functions. Agent B keeps the existing development deployment (it is the one the billing dev controls recognise); Agent A uses a second development deployment (or a local Convex backend — check the current Convex CLI docs for the option). Both need `SITE_URL`, `BETTER_AUTH_SECRET`, `MESSAGING_ENCRYPTION_KEY`; A sets `CULIO_DEV_PLAN=growth`.
 - **Two worktrees**, each with its own `.env.local` and its own dev port (for example 3000 and 3001; `SITE_URL` must match).
 - Most verification is through `convex-test`, which needs no deployment at all.
-- Production (`master`, Vercel, the production Convex deployment) is out of bounds until a human decides to release after G4.
+- Production (Vercel and the production Convex deployment) changes only when the user merges a pull request into `master`. Agents never deploy; anything not ready for customers stays unreachable (no nav entry, no cron, no public endpoint) until its phase completes.
 
 ---
 
@@ -1599,8 +1697,8 @@ Agents proceed with the stated default and flag the item in their sync file; non
 
 **Agent A**
 
-> You are Agent A (Engine and Outbound) building the Culio dashboard with a second agent working in parallel. Read `docs/dashboard-technical-spec.md` §0–§6 completely, then §7.4–7.7, §7.9–7.10 and §8. You own exactly the files listed for A in §3. Start with A0.0 and A0.1 immediately — Agent B is blocked until the schema lands — then continue down your track in order. After every task: run the four checks in §9.1, update `docs/dashboard/sync-a.md`, merge into `dashboard-v1`. Before every task: merge `dashboard-v1` and read `docs/dashboard/sync-b.md`. Never edit B's files, never touch `master` or production, and stop to ask the human for anything listed under "Stop and ask" in §8.5.
+> You are Agent A (Engine and Outbound) building the Culio dashboard with a second agent working in parallel. Read `docs/dashboard-technical-spec.md` §0–§6 completely, then §7.4–7.7, §7.9–7.10 and §8. You own exactly the files listed for A in §3. Start with A0.0 and A0.1 immediately — Agent B is blocked until the schema lands — then continue down your track in order. After every task: run the four checks in §9.1 and update `docs/dashboard/sync-a.md`; at the end of each phase push your branch and open a pull request into `master` for the user to merge. Before every branch: update from `master` and read `docs/dashboard/sync-b.md`. Never edit B's files, never merge to `master` or deploy, and stop to ask the human for anything listed under "Stop and ask" in §8.5.
 
 **Agent B**
 
-> You are Agent B (Workspace and Conversations) building the Culio dashboard with a second agent working in parallel. Read `docs/dashboard-technical-spec.md` §0–§6 completely, then §7.0–7.3, §7.8, §7.11–7.16 and §8. You own exactly the files listed for B in §3. Start with B0.1–B0.3 (UI kit and shell need no backend); when `docs/dashboard/sync-a.md` reports A0.3 landed, do B0.4–B0.7. Code against the §5 signatures when a dependency from A is not merged yet — never re-implement it. After every task: run the four checks in §9.1, update `docs/dashboard/sync-b.md`, merge into `dashboard-v1`. Before every task: merge `dashboard-v1` and read `docs/dashboard/sync-a.md`. Never edit A's files, never touch `master` or production, and stop to ask the human for anything listed under "Stop and ask" in §8.5.
+> You are Agent B (Workspace and Conversations) building the Culio dashboard with a second agent working in parallel. Read `docs/dashboard-technical-spec.md` §0–§6 completely, then §7.0–7.3, §7.8, §7.11–7.16 and §8. You own exactly the files listed for B in §3. Start with B0.1–B0.3 (UI kit and shell need no backend); when `docs/dashboard/sync-a.md` reports A0.3 landed, do B0.4–B0.7. Code against the §5 signatures when a dependency from A is not merged yet — never re-implement it. After every task: run the four checks in §9.1 and update `docs/dashboard/sync-b.md`; at the end of each phase push your branch and open a pull request into `master` for the user to merge. Before every branch: update from `master` and read `docs/dashboard/sync-a.md`. Never edit A's files, never merge to `master` or deploy, and stop to ask the human for anything listed under "Stop and ask" in §8.5.

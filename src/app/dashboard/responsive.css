@@ -1,0 +1,135 @@
+body:has([data-dashboard-shell]) {
+  --primary-foreground: #18120e;
+  --destructive: #a5261d;
+  --dashboard-accent-text: #a23c08;
+}
+
+.dark body:has([data-dashboard-shell]) {
+  --destructive: #ff8074;
+  --dashboard-accent-text: #ff9b6a;
+}
+
+body:has([data-dashboard-shell]) .text-primary {
+  color: var(--dashboard-accent-text);
+}
+
+[data-dashboard-shell] {
+  --dashboard-nav-height: 3.5rem;
+}
+
+@media (width < 48rem) {
+  /* Dashboard dialogs use a portal, so the shell marker lives on the body side of the selector. */
+  body:has([data-dashboard-shell]) :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    translate: none;
+    align-content: start;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    padding-block: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-bottom));
+  }
+
+  body:has([data-dashboard-shell]) [data-slot="dialog-title"] {
+    padding-inline-end: 2rem;
+  }
+
+  [data-responsive-table],
+  [data-responsive-table] tbody {
+    display: grid;
+    min-width: 0;
+  }
+
+  [data-responsive-table] thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  [data-responsive-table] tbody {
+    gap: 0.625rem;
+  }
+
+  [data-responsive-table] tbody > tr {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+    padding: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  [data-responsive-table] tbody > tr > :is(th, td) {
+    min-width: 0;
+    max-width: none;
+    padding: 0;
+    border: 0;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  [data-responsive-table] [data-label]::before {
+    content: attr(data-label) / "";
+    display: block;
+    margin-bottom: 0.125rem;
+    color: var(--muted-foreground);
+    font-size: 0.75rem;
+    font-weight: 400;
+  }
+
+  [data-responsive-table] :is([data-card-title], [data-card-wide]) {
+    grid-column: 1 / -1;
+  }
+
+  [data-responsive-table] [data-card-title] {
+    font-weight: 600;
+  }
+
+  [data-responsive-table] tr:has([data-card-select]) [data-card-title] {
+    padding-inline-end: 2.75rem;
+  }
+
+  [data-responsive-table] [data-card-select] {
+    position: absolute;
+    inset-block-start: 0.125rem;
+    inset-inline-end: 0.125rem;
+  }
+
+  [data-responsive-table] [data-card-select] label {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    cursor: pointer;
+    place-items: center;
+  }
+}
+
+/* Let the browser skip offscreen layout while keeping each loaded row in the tab order. */
+[data-defer-row] {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 3.5rem;
+}
+
+@media (width < 48rem) {
+  [data-defer-card] {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 13rem;
+  }
+}
+
+@layer components {
+  @media (width >= 48rem) {
+    body:has([data-dashboard-shell]) :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]) {
+      max-height: calc(100dvh - 2rem);
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+    }
+  }
+}

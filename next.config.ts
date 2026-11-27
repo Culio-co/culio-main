@@ -2,14 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   devIndicators: false,
-  outputFileTracingIncludes: {
-    "/api/admin/blog/cover": [
-      "./docs/blog-covers/culio-cover-style-prompt.md",
-      "./docs/blog-covers/culio-cover-style-reference.webp",
-    ],
-  },
   images: {
     qualities: [25, 35, 50, 75, 100],
+    // Blog images are served from Sanity's CDN.
+    remotePatterns: [{ protocol: "https", hostname: "cdn.sanity.io", pathname: "/images/**" }],
   },
   async rewrites() {
     if (!process.env.NEXT_PUBLIC_C15T_URL) return [];

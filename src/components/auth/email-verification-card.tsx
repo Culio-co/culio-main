@@ -5,17 +5,18 @@ import { useEffect, useState, type FormEvent } from "react"
 import { useRouter } from "next/navigation"
 import { IconClipboard, IconMailOpened } from "@tabler/icons-react"
 import { authClient } from "@/lib/auth-client"
+import { withInviteReturn } from "@/lib/invite-return"
 import { Button, bevelSurface, buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { AuthField } from "./auth-field"
 import { AuthPanel } from "./auth-shell"
 
-type CodeCardProps = { email: string } & (
+type CodeCardProps = { email: string; next?: string } & (
     | { purpose: "sign-in"; onBackToLogin: () => void }
     | { purpose?: "email-verification"; onBackToLogin?: never }
 )
 
-export default function EmailVerificationCard({ email, purpose = "email-verification", onBackToLogin }: CodeCardProps) {
+export default function EmailVerificationCard({ email, purpose = "email-verification", onBackToLogin, next }: CodeCardProps) {
     const router = useRouter()
     const signingIn = purpose === "sign-in"
     const [code, setCode] = useState("")
@@ -52,7 +53,7 @@ export default function EmailVerificationCard({ email, purpose = "email-verifica
                 )
                 return
             }
-            router.push("/success")
+            router.push(withInviteReturn("/success", next))
             router.refresh()
         } catch {
             setError("Unable to connect. Please try again.")
@@ -187,7 +188,7 @@ export default function EmailVerificationCard({ email, purpose = "email-verifica
                 </>
             ) : (
                 <Link
-                    href="/sign-up"
+                    href={withInviteReturn("/sign-up", next)}
                     className={cn(
                         buttonVariants({ variant: "bevel" }),
                         "mt-6 flex h-11 text-xs",

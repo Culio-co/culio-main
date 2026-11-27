@@ -6,7 +6,7 @@ const split = { marketingOrigin: "https://culio.co", appOrigin: "https://app.cul
 const route = (host, pathname, origins = split) => resolveHostRoute({ host, pathname, ...origins });
 
 test("marketing host sends app pages to app.culio.co", () => {
-  for (const path of ["/sign-in", "/sign-up", "/forgot-password", "/reset-password", "/verify-email", "/success", "/onboarding", "/dashboard", "/dashboard/inbox", "/activate", "/billing/return", "/admin", "/admin/blog/1"]) {
+  for (const path of ["/sign-in", "/sign-up", "/forgot-password", "/reset-password", "/verify-email", "/success", "/onboarding", "/dashboard", "/dashboard/inbox", "/activate", "/billing/return", "/admin", "/admin/blog/1", "/invite/abc"]) {
     assert.deepEqual(route("culio.co", path), { type: "redirect", origin: "https://app.culio.co", pathname: path, permanent: false }, path);
   }
 });
@@ -42,4 +42,12 @@ test("ports are part of the host in local development", () => {
   const local = { marketingOrigin: "http://localhost:3000", appOrigin: "http://app.localhost:3000" };
   assert.deepEqual(route("localhost:3000", "/sign-up", local), { type: "redirect", origin: "http://app.localhost:3000", pathname: "/sign-up", permanent: false });
   assert.deepEqual(route("app.localhost:3000", "/sign-up", local), { type: "next" });
+});
+
+test("capture links work on both hosts", () => {
+  for (const host of ["culio.co", "app.culio.co"]) {
+    assert.deepEqual(route(host, "/l/abc123"), { type: "next" }, host);
+    assert.deepEqual(route(host, "/o/token"), { type: "next" }, host);
+  }
+  assert.deepEqual(route("culio.co", "/legal"), { type: "next" });
 });

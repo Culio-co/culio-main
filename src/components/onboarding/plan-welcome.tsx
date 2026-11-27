@@ -1,7 +1,6 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
 import { IconCheck } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -19,12 +18,13 @@ export default function PlanWelcome({
     freeTest: boolean
     paidTest: boolean
 }) {
-    const router = useRouter()
     const [open, setOpen] = useState(true)
 
     function close() {
         setOpen(false)
-        router.replace("/dashboard", { scroll: false })
+        const url = new URL(window.location.href)
+        url.searchParams.delete("welcome")
+        window.history.replaceState(null, "", url.pathname + url.search + url.hash)
     }
 
     return (

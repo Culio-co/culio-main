@@ -1,0 +1,23 @@
+{
+  "object": "whatsapp_business_account",
+  "entry": [{
+    "id": "209000000000001",
+    "changes": [{
+      "field": "messages",
+      "value": {
+        "messaging_product": "whatsapp",
+        "metadata": { "display_phone_number": "233200000000", "phone_number_id": "109000000000001" },
+        "contacts": [{ "profile": { "name": "Kofi" }, "wa_id": "233201234567" }, { "profile": { "name": "Esi" }, "wa_id": "233551234567" }],
+        "messages": [
+          { "from": "233201234567", "id": "wamid.INBOUND2", "timestamp": "1795608060", "type": "interactive",
+            "interactive": { "type": "button_reply", "button_reply": { "id": "book", "title": "Book now" } } },
+          { "from": "233201234567", "id": "wamid.INBOUND3", "timestamp": "1795608070", "type": "image",
+            "image": { "id": "media-123", "mime_type": "image/jpeg", "caption": "This style please" } },
+          { "from": "233551234567", "id": "wamid.INBOUND4", "timestamp": "1795608080", "type": "text", "text": { "body": "I saw your ad" },
+            "referral": { "source_url": "https://fb.me/ad", "source_type": "ad", "source_id": "120200000000001", "headline": "Holiday braids offer" } },
+          { "from": "233551234567", "id": "wamid.INBOUND5", "timestamp": "1795608090", "type": "location", "location": { "latitude": 5.6, "longitude": -0.2 } }
+        ]
+      }
+    }]
+  }]
+}

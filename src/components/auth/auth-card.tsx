@@ -7,6 +7,7 @@ import { FcGoogle } from "react-icons/fc"
 
 import { Button } from "@/components/ui/button"
 import { authClient } from "@/lib/auth-client"
+import { withInviteReturn } from "@/lib/invite-return"
 import { marketingHref } from "@/lib/site-urls"
 import { AuthField, PasswordToggle } from "./auth-field"
 import { AuthLogo, AuthPanel } from "./auth-shell"
@@ -56,11 +57,13 @@ export default function AuthCard({
     lastLoginMethod,
     callbackProvider,
     callbackError,
+    next,
 }: {
     signup: boolean
     lastLoginMethod?: LoginMethod | null
     callbackProvider?: string | string[]
     callbackError?: string | string[]
+    next?: string
 }) {
     const [emailOpen, setEmailOpen] = useState(!signup)
     const [emailMethod, setEmailMethod] = useState<"email-code" | "email">("email-code")
@@ -79,8 +82,8 @@ export default function AuthCard({
             const authPath = signup ? "/sign-up" : "/sign-in"
             const { error } = await authClient.signIn.social({
                 provider: id,
-                callbackURL: "/success",
-                errorCallbackURL: `${authPath}?provider=${id}`,
+                callbackURL: withInviteReturn("/success", next),
+                errorCallbackURL: withInviteReturn(`${authPath}?provider=${id}`, next),
             })
             if (error) {
                 setNotice(error.code === "PROVIDER_NOT_FOUND"
@@ -117,7 +120,7 @@ export default function AuthCard({
                 : await authClient.signIn.email({ email, password })
             if (error) {
                 if (!signup && error.code === "EMAIL_NOT_VERIFIED") {
-                    router.push(`/verify-email?email=${encodeURIComponent(email)}`)
+                    router.push(withInviteReturn(`/verify-email?email=${encodeURIComponent(email)}`, next))
                     return
                 }
                 setNotice(error.message || "Unable to continue. Please try again.")
@@ -125,7 +128,7 @@ export default function AuthCard({
             }
             if (data?.user) {
                 router.push(
-                    signup ? `/verify-email?email=${encodeURIComponent(email)}` : "/success",
+                    withInviteReturn(signup ? `/verify-email?email=${encodeURIComponent(email)}` : "/success", next),
                 )
                 router.refresh()
             } else {
@@ -140,7 +143,7 @@ export default function AuthCard({
     const Heading = signup ? "h2" : "h1"
 
     if (codeRequest.sent) {
-        return <EmailVerificationCard email={codeRequest.email} purpose="sign-in"
+        return <EmailVerificationCard email={codeRequest.email} purpose="sign-in" next={next}
             onBackToLogin={() => setCodeRequest({ ...codeRequest, sent: false })} />
     }
 
@@ -150,7 +153,7 @@ export default function AuthCard({
                 <>
                     {signup ? "Already have an account?" : "Don’t have an account?"}{" "}
                     <Link
-                        href={signup ? "/sign-in" : "/sign-up"}
+                        href={withInviteReturn(signup ? "/sign-in" : "/sign-up", next)}
                         className="text-primary hover:underline"
                     >
                         {signup ? "Log in" : "Sign up"}

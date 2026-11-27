@@ -22,7 +22,7 @@ import {
     type CountryCode,
 } from "libphonenumber-js/min"
 import flags from "react-phone-number-input/flags"
-import { saveBusinessContact, saveBusinessDetails } from "@/actions/onboarding"
+import { saveBusinessContact, saveBusinessDetails, saveBusinessSocials } from "@/actions/onboarding"
 import { countryCodes } from "../../../convex/lib/countries"
 import { cn } from "@/lib/utils"
 import { authClient } from "@/lib/auth-client"
@@ -72,6 +72,10 @@ type BusinessDetails = {
     country: string
     city: string
     phone?: string
+    industry?: string
+    subcategory?: string
+    website?: string
+    socials?: Record<string, string>
 }
 
 const businessCategories = [
@@ -145,11 +149,11 @@ export default function BusinessOnboarding({
         }
     })
     const [phoneError, setPhoneError] = useState("")
-    const [website, setWebsite] = useState("")
-    const [noWebsite, setNoWebsite] = useState(false)
-    const [category, setCategory] = useState("")
-    const [subcategory, setSubcategory] = useState("")
-    const [socials, setSocials] = useState<Record<string, string>>({})
+    const [website, setWebsite] = useState(initial?.website?.replace(/^https?:\/\//i, "") ?? "")
+    const [noWebsite, setNoWebsite] = useState(Boolean(initial?.industry && !initial.website))
+    const [category, setCategory] = useState(initial?.industry ?? "")
+    const [subcategory, setSubcategory] = useState(initial?.subcategory ?? "")
+    const [socials, setSocials] = useState<Record<string, string>>(initial?.socials ?? {})
     const [pending, setPending] = useState(false)
     const [error, setError] = useState("")
     const [sessionExpired, setSessionExpired] = useState(false)
@@ -347,7 +351,12 @@ export default function BusinessOnboarding({
         setPending(true)
         setError("")
         try {
-            const result = await saveBusinessContact(phone)
+            const result = await saveBusinessContact(phone, {
+                industry: category,
+                subcategory,
+                website: noWebsite ? "" : `https://${website.trim()}`,
+                timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+            })
             if (!result.ok) {
                 setError(result.error)
                 return
@@ -355,6 +364,25 @@ export default function BusinessOnboarding({
             navigateStep(3)
         } catch {
             setError("We couldn’t save your details. Please try again.")
+        } finally {
+            setPending(false)
+        }
+    }
+
+    async function submitSocials(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault()
+        if (pending) return
+        setPending(true)
+        setError("")
+        try {
+            const result = await saveBusinessSocials(socials)
+            if (!result.ok) {
+                setError(result.error)
+                return
+            }
+            navigateStep(4)
+        } catch {
+            setError("Unable to save your social profiles. Please try again.")
         } finally {
             setPending(false)
         }
@@ -751,7 +779,7 @@ export default function BusinessOnboarding({
         if (step === 3) {
             return (
                 <form
-                    onSubmit={(event) => event.preventDefault()}
+                    onSubmit={submitSocials}
                     className="mt-7 sm:mt-[clamp(18px,2vw,28px)]"
                 >
                     <div className="space-y-3">
@@ -803,22 +831,15 @@ export default function BusinessOnboarding({
                         </div>
                     </div>
                     <Button
-                        type="button"
+                        type="submit"
                         variant="bevel"
-                        nativeButton={false}
-                        render={
-                            <Link
-                                href="/onboarding?step=4"
-                                onClick={(event) => {
-                                    event.preventDefault()
-                                    navigateStep(4)
-                                }}
-                            />
-                        }
+                        disabled={pending}
+                        loading={pending}
                         className="mt-6 h-9 w-full rounded-lg! text-xs"
                     >
                         Continue
                     </Button>
+                    {error && <p role="alert" className="mt-3 text-xs text-destructive">{error}</p>}
                 </form>
             )
         }

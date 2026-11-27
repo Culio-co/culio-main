@@ -13,7 +13,11 @@ export const APP_PATH_PREFIXES = [
     "/activate",
     "/billing",
     "/admin",
+    "/invite",
 ] as const
+
+/** Public links that may be printed or embedded (QR codes, capture links), so they work on both hosts. */
+export const SHARED_PATH_PREFIXES = ["/l", "/o"] as const
 
 const LEGACY_AUTH_PATHS: Record<string, string> = {
     "/auth/signin": "/sign-in",
@@ -24,8 +28,11 @@ const LEGACY_AUTH_PATHS: Record<string, string> = {
     "/auth/reset-password": "/reset-password",
 }
 
-export const isAppPath = (pathname: string) =>
-    APP_PATH_PREFIXES.some(prefix => pathname === prefix || pathname.startsWith(`${prefix}/`))
+const matches = (prefixes: readonly string[], pathname: string) =>
+    prefixes.some(prefix => pathname === prefix || pathname.startsWith(`${prefix}/`))
+
+export const isAppPath = (pathname: string) => matches(APP_PATH_PREFIXES, pathname)
+export const isSharedPath = (pathname: string) => matches(SHARED_PATH_PREFIXES, pathname)
 
 export type HostRoute =
     | { type: "next" }
@@ -50,6 +57,7 @@ export function resolveHostRoute({ host, pathname, marketingOrigin, appOrigin }:
         // Old /auth/* links from emails and bookmarks.
         return { type: "redirect", origin: onMarketing ? appOrigin : "", pathname: legacy, permanent: true }
     }
+    if (isSharedPath(pathname)) return { type: "next" }
     if (onApp) {
         if (pathname === "/") return { type: "rewrite", pathname: "/success" }
         if (isAppPath(pathname)) return { type: "next" }
