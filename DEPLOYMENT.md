@@ -67,4 +67,4 @@ Turning it on in production:
 4. Google OAuth client: add https://app.culio.co/api/auth/callback/google as an authorized redirect URI and https://app.culio.co as a JavaScript origin.
 5. Sessions are per host, so existing users sign in once more on app.culio.co.
 
-Local testing of the split: use NEXT_PUBLIC_SITE_URL=http://culio.localhost:3000 and NEXT_PUBLIC_APP_URL=http://app.culio.localhost:3000 with Convex dev SITE_URL=http://app.culio.localhost:3000. Do not use plain localhost for the marketing host: Next dev turns redirects to it into relative ones, which loops.
+Local development: set NEXT_PUBLIC_SITE_URL=http://localhost:3000 and NEXT_PUBLIC_APP_URL=http://app.localhost:3000 in .env.local, and Convex dev SITE_URL=http://app.localhost:3000. Open http://localhost:3000 for marketing and http://app.localhost:3000 for the app. `skipProxyUrlNormalize` is on in development only, because Next otherwise treats app.localhost and localhost as one host and the proxy's redirects loop.

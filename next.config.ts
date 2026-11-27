@@ -2,6 +2,9 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   devIndicators: false,
+  // Dev only: Next rewrites "localhost" proxy redirects into same-host relative ones, so
+  // app.localhost:3000 -> localhost:3000 redirects loop. Production hosts are unaffected.
+  skipProxyUrlNormalize: process.env.NODE_ENV === "development",
   images: {
     qualities: [25, 35, 50, 75, 100],
     // Blog images are served from Sanity's CDN.
