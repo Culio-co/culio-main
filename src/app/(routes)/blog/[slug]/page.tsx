@@ -5,13 +5,15 @@ import { notFound } from "next/navigation";
 import { ArticleBody, articleHeadings } from "@/components/blog/article-body";
 import { PostByline } from "@/components/blog/post-byline";
 import { urlFor } from "@/sanity/image";
-import { getPost, getPostSlugs } from "@/sanity/posts";
+import { getPost } from "@/sanity/posts";
 
 type Props = { params: Promise<{ slug: string }> };
 
-export async function generateStaticParams() {
-  return (await getPostSlugs()).map(({ slug }) => ({ slug }));
-}
+// Rendered per request: the (routes) layout reads request data, so prerendering
+// with generateStaticParams fails at runtime (DYNAMIC_SERVER_USAGE) whenever a
+// slug wasn't known at build time. Sanity responses are still cached by
+// sanityFetch and refreshed by the publish webhook.
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const post = await getPost((await params).slug);
