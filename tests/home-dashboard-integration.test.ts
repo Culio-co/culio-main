@@ -44,12 +44,58 @@ test("Home cards use equal periods, channel and branch scope, and update after a
     expect.objectContaining({ metric: "campaigns_sent", current: 2, sms: 0, whatsapp: 2 }),
     expect.objectContaining({ metric: "revenue", current: 12_345, sms: 12_345, whatsapp: 0 }),
   ]));
+  expect(await owner.as.query(api.home.queries.grossVolume, args)).toMatchObject({ currentMinor: 12_345, hasData: true });
   const scoped = await owner.as.query(api.home.queries.summary, { ...args, branchId, channel: "sms" });
   expect(scoped.find(card => card.metric === "replies")).toMatchObject({ current: 1, prior: 0 });
   expect(scoped.find(card => card.metric === "revenue")?.current).toBe(12_345);
   expect((await owner.as.query(api.home.queries.summary, { ...args, channel: "whatsapp" })).find(card => card.metric === "replies")?.current).toBe(0);
   await expectAppError(agent.as.query(api.home.queries.summary, args), "FORBIDDEN");
   await expectAppError(owner.as.query(api.home.queries.summary, { ...args, from: addDays(args.to, -90) }), "VALIDATION");
+}, 15_000);
+
+test("Gross volume uses workspace-currency rollups and distinguishes zero amounts from missing data", async () => {
+  const { t, owner, analyst, agent, businessId, args } = await setup();
+  const from = addDays(args.to, -3);
+  const middle = addDays(args.to, -2);
+  const to = addDays(args.to, -1);
+  const range = { businessId, from, to };
+  const other = await createWorkspace(t, owner);
+
+  expect(await analyst.as.query(api.home.queries.grossVolume, range)).toEqual({
+    currency: "GHS",
+    points: [from, middle, to].map(day => ({ day, valueMinor: 0 })),
+    currentMinor: 0, previousMinor: 0, hasData: false, hasPreviousData: false,
+  });
+
+  await t.run(async ctx => {
+    for (const [day, currency, sum] of [
+      [from, "GHS", 12_345],
+      [to, "GHS", 0],
+      [to, "USD", 999_999],
+      [middle, undefined, 999_999],
+      [addDays(from, -3), "GHS", 2_000],
+      [addDays(from, -1), "GHS", 3_000],
+      [addDays(from, -4), "GHS", 999_999],
+    ] as const) {
+      await bumpStat(ctx, { businessId, day, metric: "revenue", dims: currency ? [`currency:${currency}`] : [], sum });
+    }
+    await bumpStat(ctx, { businessId: other.businessId, day: from, metric: "revenue", dims: ["currency:GHS"], sum: 999_999 });
+  });
+
+  expect(await analyst.as.query(api.home.queries.grossVolume, range)).toEqual({
+    currency: "GHS",
+    points: [{ day: from, valueMinor: 12_345 }, { day: middle, valueMinor: 0 }, { day: to, valueMinor: 0 }],
+    currentMinor: 12_345, previousMinor: 5_000, hasData: true, hasPreviousData: true,
+  });
+  expect(await analyst.as.query(api.home.queries.grossVolume, { businessId, from: to, to })).toMatchObject({
+    currentMinor: 0, previousMinor: 0, hasData: true, hasPreviousData: false,
+  });
+  expect(await analyst.as.query(api.home.queries.grossVolume, args)).toMatchObject({
+    currentMinor: 0, previousMinor: 0, hasData: false, hasPreviousData: true,
+  });
+  await expectAppError(agent.as.query(api.home.queries.grossVolume, range), "FORBIDDEN");
+  await expectAppError(analyst.as.query(api.home.queries.grossVolume, { ...range, businessId: other.businessId }), "NOT_FOUND");
+  await expectAppError(analyst.as.query(api.home.queries.grossVolume, { ...range, from: addDays(to, -90) }), "VALIDATION");
 }, 15_000);
 
 test("attention rules are tenant-scoped, deeply linked and permission filtered", async () => {
@@ -68,7 +114,7 @@ test("attention rules are tenant-scoped, deeply linked and permission filtered",
     });
     const [campaign] = await seedCampaigns(ctx, businessId);
     await ctx.db.patch(campaign, { status: "pending_approval" });
-    await recordEvent(ctx, { businessId, contactId, conversationId, channel: "sms", type: "enquiry.created",
+    await recordEvent(ctx, { businessId, contactId, conversationId, channel: "sms", source: "qr", type: "enquiry.created",
       at: now, summary: "New enquiry from a hot lead.", showInFeed: true });
   });
   const rows = await owner.as.query(api.home.queries.attention, { businessId, branchId, channel: "sms", now });
@@ -86,7 +132,10 @@ test("attention rules are tenant-scoped, deeply linked and permission filtered",
   const activity = await analyst.as.query(api.home.queries.activity, {
     ...args, branchId, channel: "sms", paginationOpts: { numItems: 1, cursor: null },
   });
-  expect(activity.page).toMatchObject([{ summary: "New enquiry from a hot lead.", href: `/dashboard/contacts/${contactId}` }]);
+  expect(activity.page).toMatchObject([{
+    summary: "New enquiry from a hot lead.", href: `/dashboard/contacts/${contactId}`,
+    type: "enquiry.created", channel: "sms", isQr: true,
+  }]);
   expect((await analyst.as.query(api.home.queries.summary, args))).toHaveLength(7);
 }, 15_000);
 

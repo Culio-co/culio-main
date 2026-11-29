@@ -54,8 +54,12 @@ function cardTotal(ctx: QueryCtx, args: HomeRange, metric: Metric) {
   return total(ctx, args, metric, ALL_DIM, metric === "revenue" ? "sum" : "count");
 }
 
+function previousPeriod(args: HomeRange, days: number): HomeRange {
+  return { ...args, from: addDays(args.from, -days), to: addDays(args.from, -1) };
+}
+
 export function summaryCards(ctx: QueryCtx, args: HomeRange, days: number) {
-  const previous = { ...args, from: addDays(args.from, -days), to: addDays(args.from, -1) };
+  const previous = previousPeriod(args, days);
   return Promise.all(HOME_METRICS.map(async metric => {
     const [current, prior, whatsapp, sms] = await Promise.all([
       cardTotal(ctx, args, metric),
@@ -65,6 +69,22 @@ export function summaryCards(ctx: QueryCtx, args: HomeRange, days: number) {
     ]);
     return { metric, current, prior, whatsapp, sms };
   }));
+}
+
+export async function grossVolumeStats(ctx: QueryCtx, args: HomeRange, days: number, currency: string) {
+  const dimension = `currency:${currency}`;
+  const [current, previous] = await Promise.all([
+    series(ctx, args, "revenue", dimension),
+    series(ctx, previousPeriod(args, days), "revenue", dimension),
+  ]);
+  return {
+    currency,
+    points: current.map(({ day, sum }) => ({ day, valueMinor: sum })),
+    currentMinor: current.reduce((sum, row) => sum + row.sum, 0),
+    previousMinor: previous.reduce((sum, row) => sum + row.sum, 0),
+    hasData: current.some(row => row.count > 0),
+    hasPreviousData: previous.some(row => row.count > 0),
+  };
 }
 
 async function bySource(ctx: QueryCtx, args: HomeRange) {

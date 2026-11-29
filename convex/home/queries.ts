@@ -7,7 +7,7 @@ import { can, type Role } from "../core/permissions";
 import { channelType } from "../schema/_shared";
 import { addDays, startOfDay } from "../lib/time";
 import { needsAttention } from "./attention";
-import { checkBranch, checkRange, performanceCharts, performanceInsights, summaryCards } from "./stats";
+import { checkBranch, checkRange, grossVolumeStats, performanceCharts, performanceInsights, summaryCards } from "./stats";
 
 const scope = { businessId: v.id("businesses"), branchId: v.optional(v.id("branches")), channel: v.optional(channelType) };
 const range = { ...scope, from: v.string(), to: v.string() };
@@ -95,6 +95,15 @@ export const summary = query({
   },
 });
 
+export const grossVolume = query({
+  args: range,
+  handler: async (ctx, args) => {
+    const { business } = await requirePermission(ctx, args.businessId, "analytics.view");
+    const days = await checkRange(ctx, args, business.timezone);
+    return grossVolumeStats(ctx, args, days, business.currency);
+  },
+});
+
 export const charts = query({
   args: range,
   handler: async (ctx, args) => {
@@ -157,7 +166,16 @@ export const activity = query({
     const page = await filtered.order("desc").paginate({ ...args.paginationOpts, numItems: Math.min(args.paginationOpts.numItems, 40) });
     return {
       ...page,
-      page: page.page.map(event => ({ id: event._id, at: event.at, summary: event.summary, sample: event.source === "sample", href: eventHref(event, member.role) })),
+      page: page.page.map(event => ({
+        id: event._id,
+        at: event.at,
+        summary: event.summary,
+        sample: event.source === "sample",
+        href: eventHref(event, member.role),
+        type: event.type,
+        channel: event.channel ?? null,
+        isQr: event.source === "qr",
+      })),
     };
   },
 });
