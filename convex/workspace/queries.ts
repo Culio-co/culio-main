@@ -1,8 +1,10 @@
 import { v } from "convex/values";
 import { query } from "../_generated/server";
 import { requireUser, requireMember } from "../core/tenancy";
+import { can } from "../core/permissions";
 import { readUsage } from "../core/usage";
 import { getEntitlements } from "../plans/lib";
+import { coreBillingPeriod } from "../lib/billing";
 import { getSettings, userWorkspaces } from "./lib";
 import { tenancyTables } from "../schema/tenancy";
 import { platformTables } from "../schema/platform";
@@ -25,6 +27,7 @@ const active = v.object({
     plan: lit("trial", "starter", "growth", "pro", "business"),
     status: lit("trialing", "trial_expired", "active", "past_due"),
     trialEndsAt: v.optional(v.number()),
+    billingFrequency: v.optional(coreBillingPeriod),
     features: v.record(v.string(), v.boolean()),
     limits: v.record(v.string(), v.union(v.number(), v.null())),
   }),
@@ -45,7 +48,7 @@ export const current = query({
     const { businesses, activeId } = await userWorkspaces(ctx, user._id);
     if (!activeId) return { businesses, active: null };
     const { business, member } = await requireMember(ctx, activeId);
-    const [entitlements, usage, settings, channels] = await Promise.all([
+    const [{ billingFrequency, ...entitlements }, usage, settings, channels] = await Promise.all([
       getEntitlements(ctx, business),
       readUsage(ctx, activeId),
       getSettings(ctx, activeId),
@@ -59,7 +62,10 @@ export const current = query({
       active: {
         business,
         member,
-        entitlements,
+        entitlements: {
+          ...entitlements,
+          ...(billingFrequency && can(member.role, "billing.view") ? { billingFrequency } : {}),
+        },
         usage: {
           _id: usage._id,
           businessId: usage.businessId,

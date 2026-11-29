@@ -148,9 +148,17 @@ describe("workspace foundation", () => {
     await addMember(t, businessId, viewer, "analyst");
     const id = await t.run(ctx => ctx.db.insert("billing", {
       userId: owner.id, plan: "culio", status: "active", currentPeriodEnd: Date.now() + 86400000,
-      cancelAtPeriodEnd: false, eventCreatedAt: Date.now(), updatedAt: Date.now(),
+      frequency: "monthly", cancelAtPeriodEnd: false, eventCreatedAt: Date.now(), updatedAt: Date.now(),
     }));
-    expect((await viewer.as.query(api.workspace.queries.current, {})).active?.entitlements.plan).toBe("growth");
+    const viewerPlan = (await viewer.as.query(api.workspace.queries.current, {})).active?.entitlements;
+    expect(viewerPlan?.plan).toBe("growth");
+    expect(viewerPlan).not.toHaveProperty("billingFrequency");
+    for (const frequency of ["monthly", "annual", "five-year"] as const) {
+      await t.run(ctx => ctx.db.patch(id, { frequency }));
+      expect((await owner.as.query(api.workspace.queries.current, {})).active?.entitlements).toMatchObject({
+        plan: "growth", billingFrequency: frequency,
+      });
+    }
     await t.run(async ctx => {
       const business = (await ctx.db.get(businessId))!;
       expect(await canSendLive(ctx, business)).toBe(true);
