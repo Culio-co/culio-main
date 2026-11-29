@@ -6,6 +6,7 @@ import {
 
 import AuthCard from "@/components/auth/auth-card"
 import { AuthScreen } from "@/components/auth/auth-shell"
+import { redirectSignedInUser } from "@/lib/auth-page-redirect"
 import { inviteReturn } from "@/lib/invite-return"
 
 const benefits = [
@@ -34,7 +35,9 @@ export default async function SignUpPage({
 }: {
     searchParams: Promise<{ provider?: string | string[]; error?: string | string[]; next?: string }>
 }) {
-    const { provider, error, next } = await searchParams
+    const params = await searchParams
+    const next = inviteReturn(params.next)
+    await redirectSignedInUser({ next })
 
     return (
         <AuthScreen className="py-10 sm:px-10">
@@ -63,7 +66,7 @@ export default async function SignUpPage({
                         ))}
                     </div>
                 </section>
-                <AuthCard signup callbackProvider={provider} callbackError={error} next={inviteReturn(next)} />
+                <AuthCard signup callbackProvider={params.provider} callbackError={params.error} next={next} />
             </div>
         </AuthScreen>
     )
