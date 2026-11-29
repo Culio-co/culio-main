@@ -44,6 +44,10 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
+  --color-chart-label: var(--muted-foreground);
+  --color-chart-tooltip-background: var(--popover);
+  --color-chart-tooltip-foreground: var(--popover-foreground);
+  --color-chart-tooltip-muted: var(--muted-foreground);
 
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
@@ -190,6 +194,20 @@
   --sidebar-accent-foreground: var(--accent-foreground);
   --sidebar-border: var(--border);
   --sidebar-ring: oklch(0.439 0 0);
+}
+
+:root, .dark {
+  --chart-background: var(--card);
+  --chart-foreground: var(--foreground);
+  --chart-foreground-muted: var(--muted-foreground);
+  --chart-label: var(--muted-foreground);
+  --chart-line-primary: var(--primary);
+  --chart-line-secondary: var(--chart-2);
+  --chart-grid: var(--border);
+  --chart-crosshair: var(--ring);
+  --chart-tooltip-background: var(--popover);
+  --chart-indicator-color: var(--foreground);
+  --chart-indicator-secondary-color: var(--background);
 }
 
 @layer base {
