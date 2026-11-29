@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation"
 import { useEffect, useState, useTransition } from "react"
 
 import { startCheckout, startFreeTestCheckout } from "@/actions/billing"
+import HalftoneBackground from "@/components/auth/halftone-background"
 import CalTrigger from "@/components/common/cal-trigger"
 import { Button } from "@/components/ui/button"
 import {
@@ -266,43 +267,50 @@ export default function ActivationPage({
         <MotionConfig reducedMotion="user">
             <div className="flex min-h-dvh flex-col bg-background text-foreground">
                 <BusinessOnboardingHeader userId={userId} image={image} step="complete" />
-                <main aria-labelledby="pricing-title" className="flex flex-1 flex-col">
+                <main aria-labelledby="pricing-title" className="relative isolate flex flex-1 flex-col">
+                    <HalftoneBackground subtle />
                     <div
                         aria-hidden="true"
                         className="mx-auto w-full max-w-240 grow border-x border-dashed"
                     />
                     <header className="mx-auto w-full max-w-240 border-x border-dashed px-6 pt-20 pb-8 text-center">
-                        <motion.h1
-                            id="pricing-title"
-                            initial={reduced ? false : { opacity: 0, y: 12, filter: "blur(8px)" }}
-                            whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                            viewport={{ once: true }}
-                            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-                            className="text-4xl font-medium tracking-tight text-balance"
+                        <div
+                            className="relative isolate mx-auto w-fit max-w-full before:pointer-events-none
+                                       before:absolute before:-inset-3 before:-z-10 before:rounded-2xl
+                                       before:bg-background before:shadow-[0_0_1rem_1rem_var(--background)]"
                         >
-                            Choose your plan
-                        </motion.h1>
-                        <motion.p
-                            initial={reduced ? false : { opacity: 0, y: 12 }}
-                            whileInView={{ opacity: 1, y: 0 }}
-                            viewport={{ once: true }}
-                            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
-                            className="mx-auto mt-2 max-w-sm text-sm md:text-base text-pretty text-muted-foreground"
-                        >
-                            Try your agent for {TRIAL_DAYS} days or go live with Core.
-                        </motion.p>
-                        {!pricing.paidTest && (
-                            <PricingBillingTabs
-                                period={period}
-                                disabled={busy}
-                                yearlyDiscount={Math.round(annualSavings / (12 * prices.monthlyPrice) * 100)}
-                                fiveYearDiscount={Math.round(fiveYearSavings / (60 * prices.monthlyPrice) * 100)}
-                                onChange={value => {
-                                    setPeriod(value)
-                                    setNotice(null)
-                                }}
-                            />
-                        )}
+                            <motion.h1
+                                id="pricing-title"
+                                initial={reduced ? false : { opacity: 0, y: 12, filter: "blur(8px)" }}
+                                whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+                                viewport={{ once: true }}
+                                transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+                                className="text-4xl font-medium tracking-tight text-balance"
+                            >
+                                Choose your plan
+                            </motion.h1>
+                            <motion.p
+                                initial={reduced ? false : { opacity: 0, y: 12 }}
+                                whileInView={{ opacity: 1, y: 0 }}
+                                viewport={{ once: true }}
+                                transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
+                                className="mx-auto mt-2 max-w-sm text-sm md:text-base text-pretty text-muted-foreground"
+                            >
+                                Try your agent for {TRIAL_DAYS} days or go live with Core.
+                            </motion.p>
+                            {!pricing.paidTest && (
+                                <PricingBillingTabs
+                                    period={period}
+                                    disabled={busy}
+                                    yearlyDiscount={Math.round(annualSavings / (12 * prices.monthlyPrice) * 100)}
+                                    fiveYearDiscount={Math.round(fiveYearSavings / (60 * prices.monthlyPrice) * 100)}
+                                    onChange={value => {
+                                        setPeriod(value)
+                                        setNotice(null)
+                                    }}
+                                />
+                            )}
+                        </div>
                     </header>
                     <div className="border-y border-dashed">
                         <div className="mx-auto grid w-full min-w-0 max-w-240 grid-cols-1 border-x border-dashed md:grid-cols-3">

@@ -75,7 +75,7 @@ test.each([true, false])("Microsoft signup respects email verification (%s) and 
 
   const response = await callback("code=test-code");
   expect(response.headers.get("location")).toBe(callbackURL);
-  expect(response.headers.getSetCookie().join(" ")).toContain("better-auth.last_used_login_method=microsoft");
+  expect(response.headers.getSetCookie()).toContainEqual(expect.stringMatching(/^__Secure-better-auth\.session_token=[^;]+;/));
   const user = await t.query(components.betterAuth.adapter.findOne, {
     model: "user", where: [{ field: "email", value: email }],
   });

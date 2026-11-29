@@ -35,7 +35,7 @@ Signup counters and Telegram alerts are enabled only when SIGNUP_ALERTS_ENABLED=
 
 Password recovery uses RESEND_API_KEY and RESEND_FROM in Convex, not browser or Vercel public variables. Development and production email credentials are configured. Links expire in 30 minutes, may be used once, and revoke sessions after reset. Resend sending-domain verification is required; no mailbox hosting or MX changes are needed just to send mail.
 
-Email signup verification: new password accounts receive a six-digit OTP through Resend, with hashed storage, ten-minute expiry, five attempts, and server-side resend limits. Only the latest code is retained. Verification signs the user in; the temporary dashboard at /success additionally checks the database emailVerified field and provides logout. Google-verified emails skip this additional email-code step. Existing unverified email/password users must verify on their next login. Cookie-based last-login badges remember successful authentication and appear only on sign-in. These additions are included in the November 5, 2026 production release.
+Email signup verification: new password accounts receive a six-digit OTP through Resend, with hashed storage, ten-minute expiry, five attempts, and server-side resend limits. Only the latest code is retained. Verification signs the user in; the temporary dashboard at /success additionally checks the database emailVerified field and provides logout. Google-verified emails skip this additional email-code step. Existing unverified email/password users must verify on their next login. These additions are included in the November 5, 2026 production release.
 
 ## Dashboard messaging: public routes and WhatsApp
 

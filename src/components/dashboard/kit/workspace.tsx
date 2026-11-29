@@ -21,6 +21,7 @@ import type { Doc, Id } from "../../../../convex/_generated/dataModel"
 import { can, type Permission } from "../../../../convex/core/permissions"
 import { api } from "../../../../convex/_generated/api"
 import { catalog, plans, type Feature } from "../../../../convex/lib/plans"
+import type { CoreBillingPeriod } from "../../../../convex/lib/billing"
 import { planBenefits, PlanCheckoutButton, planNames, priceLabel } from "../billing/plan-checkout"
 import type { UsageView } from "../../../../convex/core/usage"
 
@@ -35,6 +36,7 @@ type Workspace = {
     features: Record<string, boolean>
     limits: Record<string, number | null>
     trialEndsAt?: number
+    billingFrequency?: CoreBillingPeriod
   }
 }
 type UpgradeReason = { message: string; recommendedPlan?: string; feature?: string; label?: string; limit?: string; max?: number }

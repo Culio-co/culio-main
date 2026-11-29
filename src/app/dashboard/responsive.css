@@ -1,16 +1,9 @@
 body:has([data-dashboard-shell]) {
-  --primary-foreground: #18120e;
   --destructive: #a5261d;
-  --dashboard-accent-text: #a23c08;
 }
 
 .dark body:has([data-dashboard-shell]) {
   --destructive: #ff8074;
-  --dashboard-accent-text: #ff9b6a;
-}
-
-body:has([data-dashboard-shell]) .text-primary {
-  color: var(--dashboard-accent-text);
 }
 
 [data-dashboard-shell] {

@@ -55,7 +55,7 @@ test("a verified password account can use either its password or a single-use em
   const login = await post(t, "sign-in/email-otp", { email, otp });
   expect(login.ok).toBe(true);
   expect(await login.json()).toMatchObject({ user: { email, emailVerified: true } });
-  expect(login.headers.getSetCookie().join(" ")).toContain("last_used_login_method=email-code");
+  expect(login.headers.getSetCookie()).toContainEqual(expect.stringMatching(/^__Secure-better-auth\.session_token=[^;]+;/));
   expect((await post(t, "sign-in/email-otp", { email, otp })).ok).toBe(false);
 });
 

@@ -24,7 +24,14 @@ export async function getEntitlements(ctx: QueryCtx, business: Business) {
         : Date.now() < business.trialEndsAt
           ? ("trialing" as const)
           : ("trial_expired" as const);
-  return { plan, status, ...catalog(plan), ...(plan === "trial" ? { trialEndsAt: business.trialEndsAt } : {}) };
+  const billingFrequency = !override && !billing.devAccessOverride && !billing.testAccess && billing.hasAccess
+    ? billing.frequency
+    : undefined;
+  return {
+    plan, status, ...catalog(plan),
+    ...(plan === "trial" ? { trialEndsAt: business.trialEndsAt } : {}),
+    ...(billingFrequency ? { billingFrequency } : {}),
+  };
 }
 export async function requireFeature(ctx: QueryCtx, business: Business, feature: Feature) {
   const { plan, features } = await getEntitlements(ctx, business);

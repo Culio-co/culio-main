@@ -3,7 +3,7 @@ import { requireActionCtx } from "@convex-dev/better-auth/utils";
 import { convex } from "@convex-dev/better-auth/plugins";
 import { betterAuth } from "better-auth/minimal";
 import { APIError, createAuthMiddleware } from "better-auth/api";
-import { emailOTP, lastLoginMethod } from "better-auth/plugins";
+import { emailOTP } from "better-auth/plugins";
 import { components, internal } from "./_generated/api";
 import type { DataModel } from "./_generated/dataModel";
 import { query } from "./_generated/server";
@@ -104,10 +104,7 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => betterAuth({
             },
         } : {}),
     },
-    plugins: [convex({ authConfig }), lastLoginMethod({ customResolveMethod: ctx => {
-        if (ctx.path === "/sign-in/email-otp") return "email-code";
-        return ctx.path === "/email-otp/verify-email" ? "email" : null;
-    } }), emailOTP({
+    plugins: [convex({ authConfig }), emailOTP({
         otpLength: 6,
         expiresIn: 600,
         allowedAttempts: 5,

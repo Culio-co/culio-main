@@ -1,13 +1,14 @@
-import Link from "next/link"
-import type { ReactNode } from "react"
+import { ProfileAvatar } from "@/components/ui/avatar"
+import { Badge } from "@/components/ui/badge"
+import { cn } from "@/lib/utils"
 import { IconBrandWhatsapp, IconMessage } from "@tabler/icons-react"
 import { formatDistanceToNow } from "date-fns"
-import { Badge } from "@/components/ui/badge"
-import { ProfileAvatar } from "@/components/ui/avatar"
-import { cn } from "@/lib/utils"
+import Link from "next/link"
+import type { ReactNode } from "react"
+import { CardTitleHelp } from "./card-title-help"
 
 export function PageBody({ children }: { children: ReactNode }) {
-  return <div className="mx-auto grid w-full min-w-0 max-w-7xl grid-cols-[minmax(0,1fr)] content-start gap-5 p-4 md:gap-6 md:p-6 lg:p-8">{children}</div>
+  return <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-5 p-4 md:gap-6 md:p-6 lg:p-8">{children}</div>
 }
 
 export function PageHeader({
@@ -25,7 +26,7 @@ export function PageHeader({
     <header>
       {breadcrumb}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0 [overflow-wrap:anywhere]">
+        <div className="min-w-0 wrap-anywhere">
           <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{title}</h1>
           {description && <p className="mt-2 text-muted-foreground">{description}</p>}
         </div>
@@ -103,18 +104,24 @@ export function InsightHint({ children }: { children: ReactNode }) {
 }
 export function ChartCard({
   title,
+  titleDescription,
   children,
   insight,
 }: {
   title: string
+  titleDescription?: string
   children: ReactNode
   insight?: ReactNode
 }) {
   return (
-    <section className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 rounded-xl border bg-card p-4 md:p-5">
-      <h2 className="font-semibold">{title}</h2>
-      {children}
-      {insight && <InsightHint>{insight}</InsightHint>}
+    <section className="flex min-w-0 flex-col gap-2 rounded-[1.125rem] border bg-muted/65 p-1.5">
+      <h2 className="px-2 pt-1.5 text-base font-medium tracking-tight">
+        {titleDescription ? <CardTitleHelp description={titleDescription}>{title}</CardTitleHelp> : title}
+      </h2>
+      <div className="flex min-w-0 flex-1 flex-col gap-4 rounded-xl border border-edge bg-card p-4 sm:p-5">
+        {children}
+        {insight && <InsightHint>{insight}</InsightHint>}
+      </div>
     </section>
   )
 }

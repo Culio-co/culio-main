@@ -15,23 +15,36 @@ function PopoverTrigger({ ...props }: PopoverPrimitive.Trigger.Props) {
 
 function PopoverContent({
   className,
+  backdrop = false,
+  anchor,
   align = "center",
   alignOffset = 0,
   side = "bottom",
   sideOffset = 4,
+  collisionBoundary,
+  collisionAvoidance,
   ...props
-}: PopoverPrimitive.Popup.Props &
+}: PopoverPrimitive.Popup.Props & { backdrop?: boolean } &
   Pick<
     PopoverPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset"
+    "anchor" | "align" | "alignOffset" | "side" | "sideOffset" | "collisionBoundary" | "collisionAvoidance"
   >) {
   return (
     <PopoverPrimitive.Portal>
+      {backdrop && (
+        <PopoverPrimitive.Backdrop
+          data-slot="popover-backdrop"
+          className="fixed inset-0 z-35 bg-black/30 transition-opacity duration-150 data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:opacity-0 motion-reduce:transition-none"
+        />
+      )}
       <PopoverPrimitive.Positioner
+        anchor={anchor}
         align={align}
         alignOffset={alignOffset}
         side={side}
         sideOffset={sideOffset}
+        collisionBoundary={collisionBoundary}
+        collisionAvoidance={collisionAvoidance}
         className="isolate z-50"
       >
         <PopoverPrimitive.Popup

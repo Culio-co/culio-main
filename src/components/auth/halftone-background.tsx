@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react"
 
+import { cn } from "@/lib/utils"
+
 const PIXEL_SIZE = 4
 const MAX_CLICKS = 10
 const FRAME_INTERVAL = 1000 / 30
@@ -76,7 +78,7 @@ void main() {
     fragColor = vec4(paper);
 }`
 
-function startDither(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext) {
+function startDither(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext, interactive: boolean) {
     const program = gl.createProgram()
     if (!program) return
 
@@ -159,7 +161,7 @@ function startDither(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext) {
     const observer = new ResizeObserver(resize)
     observer.observe(canvas)
     // The background is pointer-transparent so the auth controls keep their normal hit targets.
-    window.addEventListener("pointerdown", ripple, { passive: true })
+    if (interactive) window.addEventListener("pointerdown", ripple, { passive: true })
     reducedMotion.addEventListener("change", syncMotion)
     document.addEventListener("visibilitychange", syncMotion)
 
@@ -175,7 +177,7 @@ function startDither(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext) {
     }
 }
 
-export default function HalftoneBackground() {
+export default function HalftoneBackground({ subtle = false }: { subtle?: boolean }) {
     const canvasRef = useRef<HTMLCanvasElement>(null)
 
     useEffect(() => {
@@ -183,14 +185,14 @@ export default function HalftoneBackground() {
         const gl = canvas?.getContext("webgl2", { antialias: false, depth: false })
         if (!canvas || !gl) return
 
-        let stop = startDither(canvas, gl)
+        let stop = startDither(canvas, gl, !subtle)
         const lost = (event: Event) => {
             event.preventDefault()
             stop?.()
             stop = undefined
         }
         const restore = () => {
-            stop = startDither(canvas, gl)
+            stop = startDither(canvas, gl, !subtle)
         }
         canvas.addEventListener("webglcontextlost", lost)
         canvas.addEventListener("webglcontextrestored", restore)
@@ -199,16 +201,35 @@ export default function HalftoneBackground() {
             canvas.removeEventListener("webglcontextrestored", restore)
             stop?.()
         }
+    }, [subtle])
+
+    useEffect(() => {
+        const canvas = canvasRef.current
+        if (!canvas) return
+
+        const reveal = window.setTimeout(() => {
+            canvas.dataset.visible = ""
+        }, 1000)
+
+        return () => {
+            window.clearTimeout(reveal)
+            delete canvas.dataset.visible
+        }
     }, [])
 
     return (
         <canvas
             ref={canvasRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[min(45vh,440px)] min-h-48 w-full
-                       bg-[repeating-conic-gradient(var(--primary)_0_25%,transparent_0_100%)] bg-size-[8px_8px]
-                       [image-rendering:pixelated] mask-[linear-gradient(to_bottom,transparent,black_90%)]
-                       data-rendered:bg-none data-rendered:bg-primary"
+            className={cn(
+                "pointer-events-none absolute inset-x-0 -z-10 w-full [image-rendering:pixelated]",
+                "bg-[repeating-conic-gradient(var(--primary)_0_25%,transparent_0_100%)] bg-size-[8px_8px]",
+                "data-rendered:bg-none data-rendered:bg-primary",
+                "opacity-0 data-visible:opacity-100 motion-safe:transition-opacity motion-safe:duration-300 motion-safe:ease-out",
+                subtle
+                    ? "top-0 h-56 mask-[linear-gradient(to_bottom,rgba(0,0,0,0.7),rgba(0,0,0,0.05))] sm:h-64"
+                    : "bottom-0 h-[min(45vh,440px)] min-h-48 mask-[linear-gradient(to_bottom,transparent,black_90%)]",
+            )}
         />
     )
 }

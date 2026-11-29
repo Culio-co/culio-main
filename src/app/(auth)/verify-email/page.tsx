@@ -2,6 +2,7 @@ import { AuthScreen } from "@/components/auth/auth-shell"
 import EmailVerificationCard from "@/components/auth/email-verification-card"
 import SignupVerification from "@/components/auth/signup-verification"
 import { termsSections, termsUpdated } from "@/components/common/terms-content"
+import { redirectSignedInUser } from "@/lib/auth-page-redirect"
 import { inviteReturn } from "@/lib/invite-return"
 
 export default async function VerifyEmailPage({
@@ -10,11 +11,13 @@ export default async function VerifyEmailPage({
     searchParams: Promise<{ email?: string; next?: string }>
 }) {
     const params = await searchParams
+    const next = inviteReturn(params.next)
+    await redirectSignedInUser({ next, verifyingEmail: true })
+
     const email =
         typeof params.email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(params.email)
             ? params.email.trim().toLowerCase()
             : ""
-    const next = inviteReturn(params.next)
     return (
         <AuthScreen>
             {email ? (

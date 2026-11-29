@@ -40,27 +40,13 @@ function getCallbackNotice(providerId: unknown, error: unknown) {
     return `${provider.name} sign-in wasn’t completed. Try again or use another sign-in method.`
 }
 
-function LastLoginBadge() {
-    return (
-        <span
-            className="pointer-events-none absolute -top-2.5 right-3 z-10 rounded-md border
-                       border-primary/25 bg-card px-2 py-0.5 text-[10px] leading-none
-                       font-medium text-foreground"
-        >
-            Last logged in with
-        </span>
-    )
-}
-
 export default function AuthCard({
     signup,
-    lastLoginMethod,
     callbackProvider,
     callbackError,
     next,
 }: {
     signup: boolean
-    lastLoginMethod?: LoginMethod | null
     callbackProvider?: string | string[]
     callbackError?: string | string[]
     next?: string
@@ -192,41 +178,36 @@ export default function AuthCard({
                     const { id, name, Icon } = provider
                     const connecting = pending === id
                     return (
-                        <div key={id} className="relative">
-                            {!signup && lastLoginMethod === id && <LastLoginBadge />}
-                            <Button
-                                type="button"
-                                variant="outline"
-                                onClick={() => socialSignIn(provider)}
-                                disabled={Boolean(pending)}
-                                loading={connecting}
-                                className={cn("w-full", emailOpen && "px-2")}
-                            >
-                                <span className={cn("flex items-center gap-1.5", !emailOpen && "w-46 text-left")}>
-                                    <Icon aria-hidden="true" className="size-5 shrink-0" />
-                                    <span>{emailOpen ? name : `Continue with ${name}`}</span>
-                                </span>
-                            </Button>
-                        </div>
+                        <Button
+                            key={id}
+                            type="button"
+                            variant="outline"
+                            onClick={() => socialSignIn(provider)}
+                            disabled={Boolean(pending)}
+                            loading={connecting}
+                            className={cn("w-full", emailOpen && "px-2")}
+                        >
+                            <span className={cn("flex items-center gap-1.5", !emailOpen && "w-46 text-left")}>
+                                <Icon aria-hidden="true" className="size-5 shrink-0" />
+                                <span>{emailOpen ? name : `Continue with ${name}`}</span>
+                            </span>
+                        </Button>
                     )
                 })}
             </div>
 
             {emailOpen ? (
                 <form method="post" onSubmit={submit} className="mt-4 space-y-2">
-                    <div className="relative">
-                        {!signup && lastLoginMethod === emailMethod && <LastLoginBadge />}
-                        <AuthField
-                            label="Email"
-                            name="email"
-                            type="email"
-                            defaultValue={codeRequest.email}
-                            autoFocus={Boolean(codeRequest.email)}
-                            autoComplete="email"
-                            placeholder="example@culio.co"
-                            required
-                        />
-                    </div>
+                    <AuthField
+                        label="Email"
+                        name="email"
+                        type="email"
+                        defaultValue={codeRequest.email}
+                        autoFocus={Boolean(codeRequest.email)}
+                        autoComplete="email"
+                        placeholder="example@culio.co"
+                        required
+                    />
                     {!usingCode && <AuthField
                         label="Password"
                         name="password"

@@ -1,37 +1,72 @@
 "use client"
 
-import { ListSkeleton } from "@/components/dashboard/kit/states"
-
-import Link from "next/link"
-import type { FunctionReturnType } from "convex/server"
-import { IconArrowUpRight, IconChevronRight } from "@tabler/icons-react"
-import { api } from "../../../../convex/_generated/api"
-import type { Id } from "../../../../convex/_generated/dataModel"
-import type { Permission } from "../../../../convex/core/permissions"
-import { Money, RelativeTime, StatCard, useWorkspace } from "@/components/dashboard/kit"
-import { Badge } from "@/components/ui/badge"
+import { useWorkspace } from "@/components/dashboard/kit"
+import { CardTitleHelp } from "@/components/dashboard/kit/card-title-help"
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 import { deepLinks } from "@/lib/dashboard/deep-links"
+import { cn } from "@/lib/utils"
+import { IconPlus, IconTrendingDown, IconTrendingUp } from "@tabler/icons-react"
+import type { FunctionReturnType } from "convex/server"
+import Image from "next/image"
+import Link from "next/link"
+import { api } from "../../../../convex/_generated/api"
+import { zonedParts } from "../../../../convex/lib/time"
+import type { HomeDateFilter } from "./date-toolbar"
 
-export type Scope = { branchId?: Id<"branches">; channel?: "whatsapp" | "sms" }
-export type HomeCards = FunctionReturnType<typeof api.home.queries.summary>
-type Metric = HomeCards[number]["metric"]
-type Destination = { href: string; permission: Permission }
-const revenue = { href: "/dashboard/analytics/revenue", permission: "analytics.view" } satisfies Destination
+type HomeCards = FunctionReturnType<typeof api.home.queries.summary>
 
-export function scopedInbox(scope: Scope, filter?: string) {
-  const params = new URLSearchParams()
-  if (filter) params.set("filter", filter)
-  if (scope.branchId) params.set("branchId", scope.branchId)
-  if (scope.channel) params.set("channel", scope.channel)
-  return "/dashboard/inbox" + (params.size ? `?${params}` : "")
+export function HomeGreeting() {
+  const { business, member, can, now } = useWorkspace()
+  const { hour } = zonedParts(now, business.timezone)
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening"
+
+  return (
+    <header className="@container">
+      <div className="flex flex-col items-start justify-between gap-3 @min-[32rem]:flex-row @min-[32rem]:items-center">
+        <div className="min-w-0 wrap-anywhere">
+          <h1 className="text-xl leading-tight font-medium tracking-tight">
+            {greeting}, <span className="capitalize">{member.name.split(" ")[0]}</span>
+          </h1>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Let&apos;s turn your customer conversations into your next booking.
+          </p>
+        </div>
+        {can("campaigns.manage") && (
+          <Button nativeButton={false} render={<Link href={deepLinks.campaign()} />}>
+            <IconPlus />
+            Create Campaign
+          </Button>
+        )}
+      </div>
+    </header>
+  )
 }
 
-const labels: Record<Metric, string> = {
-  enquiries_new: "New enquiries", replies: "Replies received", campaigns_sent: "Campaigns sent",
-  conversions: "Bookings or conversions", reactivated: "Dormant customers reactivated",
-  opt_outs: "Opt-outs", revenue: "Estimated revenue influenced",
-}
+const metricCards = [
+  {
+    metric: "enquiries_new", label: "New Enquiries", iconSrc: "/assets/icons/analytics/enquiries.png",
+    description: "New customer enquiries recorded during the selected date range.",
+    tint: "text-orange-500",
+  },
+  {
+    metric: "replies", label: "Replies Received", iconSrc: "/assets/icons/analytics/replies.png",
+    description: "Incoming replies received in the selected range within seven days of an outbound message.",
+    tint: "text-indigo-500",
+  },
+  {
+    metric: "campaigns_sent", label: "Campaigns", iconSrc: "/assets/icons/sidebar/campaigns.png",
+    description: "Campaigns launched during the selected date range.",
+    tint: "text-sky-500",
+  },
+  {
+    metric: "conversions", label: "Conversions", iconSrc: "/assets/icons/analytics/conversions.png",
+    description: "Recorded outcomes in the selected range, including bookings, sales, quotes, and visits.",
+    tint: "text-green-600",
+  },
+] as const
+
+const placeholderBars = ["h-[45%] bg-current/12", "h-[70%] bg-current/20", "h-1/2 bg-current/8", "h-[72%] bg-current/16", "h-full bg-current/25"]
 
 function comparison(current: number, prior: number) {
   if (prior === 0) return current > 0 ? "New" : "0% vs previous period"
@@ -40,119 +75,79 @@ function comparison(current: number, prior: number) {
   return `${number}% vs previous period`
 }
 
-export function MetricCards({ cards, scope }: { cards: HomeCards; scope: Scope }) {
-  const { business, can } = useWorkspace()
-  const routes: Record<Metric, Destination> = {
-    enquiries_new: { href: scopedInbox(scope, "open"), permission: "inbox.manage" },
-    replies: { href: scopedInbox(scope), permission: "inbox.manage" },
-    campaigns_sent: { href: "/dashboard/campaigns?tab=completed", permission: "campaigns.manage" },
-    conversions: revenue, reactivated: revenue, revenue,
-    opt_outs: { href: "/dashboard/settings/consent", permission: "settings.manage" },
-  }
+function EnquiryPerformance({ current, prior, filter }: { current: number; prior: number; filter: HomeDateFilter }) {
+  const delta = current - prior
+  const Trend = delta < 0 ? IconTrendingDown : IconTrendingUp
+  const period = typeof filter === "string"
+    ? { "1": "yesterday", "7": "last week", "30": "previous 30 days", "90": "previous 90 days" }[filter]
+    : "previous period"
+  const change = prior > 0
+    ? (delta / prior).toLocaleString(undefined, { style: "percent", maximumFractionDigits: 1 })
+    : current > 0 ? `+${current.toLocaleString()} ${current === 1 ? "enquiry" : "enquiries"}` : "No change"
+
   return (
-    <section aria-label="Summary metrics" className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2 lg:grid-cols-4">
-      {cards.map(card => {
-        const route = routes[card.metric]
-        const money = card.metric === "revenue"
-        const value = (number: number) => money ? <Money minor={number} currency={business.currency} /> : number.toLocaleString()
-        const body = <StatCard label={labels[card.metric]} value={value(card.current)}
-          split={<div className="space-y-2">
-            <p className="text-sm text-muted-foreground">{comparison(card.current, card.prior)}</p>
-            <p className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
-              {(!scope.channel || scope.channel === "whatsapp") && <span>WhatsApp {value(card.whatsapp)}</span>}
-              {(!scope.channel || scope.channel === "sms") && <span>SMS {value(card.sms)}</span>}
-            </p>
-            </div>} />
-        return can(route.permission)
-          ? <Link className="group relative min-w-0 rounded-xl transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary [&>section]:h-full [&>section]:transition-colors group-hover:[&>section]:border-primary/50"
-              key={card.metric} href={route.href}>{body}<IconArrowUpRight aria-hidden className="size-3.75 absolute top-3 right-3 text-muted-foreground" /></Link>
-          : <div key={card.metric} className="min-w-0 [&>section]:h-full">{body}</div>
-      })}
-    </section>
+    <p className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-muted-foreground">
+      <span className={cn("inline-flex items-center gap-1 font-medium tabular-nums", delta > 0 && "text-green-700 dark:text-green-400", delta < 0 && "text-destructive")}>
+        {delta !== 0 && <Trend aria-hidden className="size-4" />}
+        {delta > 0 && prior > 0 && <span className="sr-only">Up </span>}
+        {change}
+      </span>
+      <span>vs {period}</span>
+    </p>
   )
 }
 
-export function AttentionQueue({ rows }: { rows?: FunctionReturnType<typeof api.home.queries.attention> }) {
+export function MetricCards({ cards, filter }: { cards?: HomeCards; filter: HomeDateFilter }) {
   return (
-    <section aria-label="Needs attention" className="min-w-0 rounded-xl border bg-card p-5">
-      <h2 className="text-lg font-semibold">Needs attention</h2>
-      {!rows ? <p role="status" className="mt-2 text-sm text-muted-foreground">Checking your workspace…</p>
-        : !rows.length ? <p className="mt-2 text-sm text-muted-foreground">You’re all caught up.</p>
-          : <ul className="mt-2 divide-y">
-            {rows.map(row => (
-              <li key={row.kind} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                <div className="flex min-w-0 items-center gap-2">
-                  <Badge variant={row.severity === "critical" ? "destructive" : "outline"}
-                    className={row.severity === "warning" ? "border-amber-500/55 bg-amber-500/10 text-amber-800 dark:text-amber-300" : undefined}>
-                    <span className="sr-only">{row.severity} priority, </span>{row.count >= 100 ? "100+" : row.count}
-                  </Badge>
-                  <div className="min-w-0"><p className="text-sm font-medium">{row.title}</p><p className="text-xs text-muted-foreground">{row.ownerLabel}</p></div>
-                </div>
-                <Link href={row.href} className="text-sm underline-offset-4 hover:underline">{row.cta}<span className="sr-only">, {row.title}</span></Link>
-              </li>
-            ))}
-          </ul>}
-    </section>
-  )
-}
+    <section aria-label="Summary metrics" className="@container">
+      {!cards && <span role="status" className="sr-only">Loading metrics…</span>}
+      <div className="grid gap-3 @min-[28rem]:grid-cols-2 @min-[56rem]:grid-cols-4" aria-busy={!cards}>
+        {metricCards.map(({ metric, label, iconSrc, description, tint }) => {
+          const card = cards?.find(item => item.metric === metric)
 
-type Activity = FunctionReturnType<typeof api.home.queries.activity>["page"]
-export function RecentActivity({ entries, pending, more, loadMore, clearFilters }: {
-  entries: Activity; pending: boolean; more: boolean; loadMore: () => void; clearFilters?: () => void
-}) {
-  return (
-    <section aria-label="Recent activity" className="min-w-0 rounded-xl border bg-card p-5">
-      <h2 className="text-lg font-semibold">Recent activity</h2>
-      {!entries.length && (pending ? <ListSkeleton label="Loading activity…" className="mt-2" /> :
-        <div className="mt-2 space-y-2">
-          <p role="status" className="text-sm text-muted-foreground">No activity for this selection.</p>
-          {clearFilters && <Button size="sm" variant="outline" onClick={clearFilters}>Clear activity filters</Button>}
-        </div>)}
-      {entries.length > 0 && (
-        <ul className="mt-2 divide-y">
-          {entries.map(entry => (
-            <li className="flex flex-wrap items-start justify-between gap-2 py-3 text-sm" key={entry.id}
-              data-defer-row={entries.length > 25 ? true : undefined}>
-              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-                {entry.href ? <Link className="wrap-anywhere underline-offset-4 hover:underline" href={entry.href}>{entry.summary}</Link> : <span className="wrap-anywhere">{entry.summary}</span>}
-                {entry.sample && <Badge variant="outline">Sample</Badge>}
+          return (
+            <article key={metric} className="flex min-w-0 flex-col gap-2 rounded-[1.125rem] border bg-muted/65 p-1.5">
+              <div className="flex min-w-0 items-center gap-2.5 px-1 pt-0.5">
+                <Image src={iconSrc} alt="" width={32} height={32} unoptimized className="size-8 shrink-0" />
+                <h2 className="min-w-0 text-base leading-tight font-medium tracking-tight wrap-anywhere">
+                  <CardTitleHelp description={description}>{label}</CardTitleHelp>
+                </h2>
               </div>
-              <span className="shrink-0 text-xs text-muted-foreground"><RelativeTime at={entry.at} /></span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {more && <Button className="mt-2" size="sm" variant="outline" loading={pending} onClick={loadMore}>
-        Load more activity
-      </Button>}
-    </section>
-  )
-}
-
-const actions = [
-  { key: "promos", label: "Send a promo", href: deepLinks.campaign({ goal: "promo" }), permission: "campaigns.manage" },
-  { key: "leads", label: "Follow up new leads", href: deepLinks.campaign({ goal: "enquiry_follow_up" }), permission: "campaigns.manage" },
-  { key: "winback", label: "Bring back inactive customers", href: deepLinks.campaign({ goal: "winback" }), permission: "campaigns.manage" },
-  { key: "enquiries", label: "Create a QR code", href: deepLinks.qr, permission: "channels.manage" },
-  { key: "contacts", label: "Import contacts", href: deepLinks.importContacts, permission: "contacts.edit" },
-  { key: "performance", label: "Review campaign performance", href: "/dashboard/campaigns?tab=completed", permission: "campaigns.manage" },
-] as const satisfies ReadonlyArray<Destination & { key: string; label: string }>
-
-export function QuickActions() {
-  const { can, business } = useWorkspace()
-  const preferred = business.mainGoal === "reminders" || business.mainGoal === "reviews" ? "leads" : business.mainGoal
-  const allowed = actions.filter(action => can(action.permission))
-    .sort((a, b) => Number(b.key === preferred) - Number(a.key === preferred))
-  if (!allowed.length) return null
-  return (
-    <section aria-label="Quick actions" className="min-w-0 rounded-xl border bg-card p-5">
-      <h2 className="text-lg font-semibold">Quick actions</h2>
-      <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {allowed.map(action => (
-          <Link key={action.key} href={action.href} className="flex items-center justify-between gap-2 rounded-md border p-3 text-sm font-medium hover:bg-muted">
-            {action.label}<IconChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-          </Link>
-        ))}
+              <div className="flex min-h-30 min-w-0 flex-1 items-end justify-between gap-2 rounded-xl border border-edge bg-card px-4 py-4">
+                {!cards ? (
+                  <div aria-hidden className="w-full space-y-2.5">
+                    <Skeleton className="h-5 w-10 rounded-sm" />
+                    <Skeleton className="h-3 w-24 rounded-sm" />
+                  </div>
+                ) : metric === "enquiries_new" && card ? (
+                  <div className="min-w-0 wrap-anywhere">
+                    <p className="text-3xl leading-none font-semibold tracking-tight tabular-nums">{card.current.toLocaleString()}</p>
+                    <EnquiryPerformance current={card.current} prior={card.prior} filter={filter} />
+                  </div>
+                ) : card && (card.current !== 0 || card.prior !== 0) ? (
+                  <div className="min-w-0 wrap-anywhere">
+                    <p className="text-3xl leading-none font-semibold tracking-tight tabular-nums">{card.current.toLocaleString()}</p>
+                    <p className="mt-2 text-sm text-muted-foreground">{comparison(card.current, card.prior)}</p>
+                    <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+                      <span>WhatsApp {card.whatsapp.toLocaleString()}</span>
+                      <span>SMS {card.sms.toLocaleString()}</span>
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="min-w-0">
+                      <p aria-hidden className="mb-2 text-3xl leading-none font-semibold text-muted-foreground/45">—</p>
+                      <p className="max-w-28 text-sm leading-5 text-muted-foreground">No data yet</p>
+                    </div>
+                    <div aria-hidden className={cn("flex h-14 w-[38%] max-w-28 min-w-12 shrink-0 items-end gap-1", tint)}>
+                      {placeholderBars.map(bar => <div key={bar} className={cn("flex-1 rounded-xs ring-1 ring-current/5 ring-inset", bar)} />)}
+                    </div>
+                  </>
+                )}
+              </div>
+            </article>
+          )
+        })}
       </div>
     </section>
   )
@@ -160,12 +155,14 @@ export function QuickActions() {
 
 export function Insights({ insights }: { insights?: FunctionReturnType<typeof api.home.queries.insights> }) {
   const { can } = useWorkspace()
+  if (!insights?.length) return null
+
   return (
     <section aria-label="Insights" className="min-w-0 rounded-xl border bg-card p-5">
-      <h2 className="text-lg font-semibold">Insights</h2>
-      {!insights?.length ? <p className="mt-2 text-sm text-muted-foreground">
-        {insights ? "Insights appear when there’s enough activity to make a comparison." : "Looking for patterns…"}
-      </p> : <ul className="mt-2 divide-y text-sm">
+      <h2 className="text-lg font-semibold">
+        <CardTitleHelp description="Standout reply rates and lead sources for the selected date range.">Insights</CardTitleHelp>
+      </h2>
+      <ul className="mt-2 divide-y text-sm">
         {insights.map(insight => {
           const href = insight.kind === "segment" && insight.segmentId && can("campaigns.manage")
             ? deepLinks.campaign({ segmentId: insight.segmentId })
@@ -177,7 +174,7 @@ export function Insights({ insights }: { insights?: FunctionReturnType<typeof ap
             </Link>
           </li>
         })}
-      </ul>}
+      </ul>
     </section>
   )
 }
