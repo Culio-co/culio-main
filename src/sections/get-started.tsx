@@ -38,7 +38,9 @@ function PreviewStage({ playing }: { playing: boolean }) {
 
 export function GetStarted() {
     const root = useRef<HTMLDivElement>(null);
-    const inView = useInView(root, { amount: 0.3 });
+    // Start the threads the first time the section is seen and leave them running, so scrolling
+    // away and back doesn't reset them to the first message.
+    const inView = useInView(root, { amount: 0.3, once: true });
     const reduced = useReducedMotion();
     const playing = inView && !reduced;
 
