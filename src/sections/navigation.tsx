@@ -513,11 +513,11 @@ function MobileMenu({
                 <Link
                     href={signInHref}
                     onClick={onNavigate}
-                    className={buttonVariants({ variant: "ghost", className: "h-11 rounded-lg" })}
+                    className={buttonVariants({ variant: "secondary", className: "h-11 rounded-xl text-base" })}
                 >
                     Sign in
                 </Link>
-                <Button type="button" aria-haspopup="dialog" onClick={onBook} loading={bookingDemo} className="h-11 rounded-lg">
+                <Button type="button" aria-haspopup="dialog" onClick={onBook} loading={bookingDemo} className="h-11 rounded-xl text-base">
                     Book Demo
                 </Button>
             </div>
