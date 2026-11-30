@@ -200,7 +200,7 @@ export const resourceColumns: NavigationColumn[] = [
             {
                 title: "Culio for Business",
                 description: "Explore AI for your customer conversations",
-                href: "/#early-access",
+                href: "/#get-started",
                 icon: IconBuildingStore,
             },
             {

@@ -15,7 +15,7 @@ export default function StudioPage() {
       <div className="max-w-md">
         <h1 className="text-2xl font-medium tracking-tight">Sanity isn’t connected yet</h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-          Set <code className="font-mono">NEXT_PUBLIC_SANITY_PROJECT_ID</code> and <code className="font-mono">NEXT_PUBLIC_SANITY_DATASET</code>, then restart the server. See <code className="font-mono">docs/blog-sanity.md</code>.
+          Set <code>NEXT_PUBLIC_SANITY_PROJECT_ID</code> and <code>NEXT_PUBLIC_SANITY_DATASET</code>, then restart the server. See <code>docs/blog-sanity.md</code>.
         </p>
       </div>
     </main>;

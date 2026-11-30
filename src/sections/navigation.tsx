@@ -42,7 +42,7 @@ type NavigationFeatured = typeof featured;
 type NavigationResourceFeature = typeof resourceFeature;
 
 const signInHref = appHref("/sign-in");
-const frame = "mx-auto w-full max-w-[calc(100%-2rem)] md:max-w-[calc(100%-8rem)] xl:max-w-240 2xl:max-w-260";
+const frame = "mx-auto w-full max-w-[calc(100%-2rem)] md:max-w-[calc(100%-8rem)] xl:max-w-240 2xl:max-w-292 3xl:max-w-312";
 const focus = "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary";
 const panelScroll = "h-full overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 

@@ -50,7 +50,7 @@
   --color-chart-tooltip-muted: var(--muted-foreground);
 
   --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-mono: var(--font-geist-sans);
 
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -63,6 +63,9 @@
 }
 
 @theme {
+  /* Wide desktops, past Tailwind's 2xl breakpoint (1536px). */
+  --breakpoint-3xl: 112.5rem; /* 1800px */
+
   --animate-caret-blink: caret-blink 1s step-end infinite;
   --animate-shimmer: shimmer 2.6s ease-in-out infinite;
   --animate-dialog-shake: dialog-shake 340ms ease-out;
@@ -91,6 +94,12 @@
       transform: translateX(100%);
     }
   }
+}
+
+/* Testimonial rows scroll by one copy of themselves (src/sections/testimonials.tsx). */
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
 }
 
 /* Pixel loader beat (src/components/common/pixel-loader.tsx). */

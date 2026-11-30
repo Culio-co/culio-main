@@ -48,7 +48,7 @@ export function WebhooksPanel({ endpoints, events, locked }: { endpoints: Endpoi
                     {endpoints.map(endpoint => (
                         <li key={endpoint._id} className="grid gap-2 rounded-lg border p-3">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                                <span className="break-all font-mono text-sm">{endpoint.url}</span>
+                                <span className="break-all text-sm">{endpoint.url}</span>
                                 <StatusBadge status={endpoint.status} />
                             </div>
                             <p className="text-xs text-muted-foreground">

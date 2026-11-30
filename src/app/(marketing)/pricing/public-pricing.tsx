@@ -93,14 +93,14 @@ export default function PublicPricing() {
     return (
         <MotionConfig reducedMotion="user">
             <section aria-labelledby="pricing-title" className="relative isolate flex min-h-[calc(100dvh-8rem)] flex-col bg-background text-foreground">
-                <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 mx-auto h-56 w-full max-w-240 overflow-hidden sm:h-64 2xl:max-w-260">
+                <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 mx-auto h-56 w-full max-w-240 overflow-hidden sm:h-64 2xl:max-w-292 3xl:max-w-312">
                     <div className="absolute inset-0 dark:hidden">
                         <HalftoneBackground subtle />
                     </div>
                     <div className="absolute inset-0 hidden bg-[repeating-conic-gradient(var(--primary)_0_25%,transparent_0_100%)] bg-size-[8px_8px] opacity-20 mask-[linear-gradient(to_bottom,rgba(0,0,0,0.7),rgba(0,0,0,0.05))] dark:block" />
                 </div>
-                <div aria-hidden="true" className="mx-auto w-full max-w-240 grow border-x border-dashed 2xl:max-w-260" />
-                <header className="mx-auto w-full max-w-240 border-x border-dashed px-6 pt-20 pb-8 text-center 2xl:max-w-260">
+                <div aria-hidden="true" className="mx-auto w-full max-w-240 grow border-x border-dashed 2xl:max-w-292 3xl:max-w-312" />
+                <header className="mx-auto w-full max-w-240 border-x border-dashed px-6 pt-20 pb-8 text-center 2xl:max-w-292 3xl:max-w-312">
                     <div className="relative isolate mx-auto w-fit max-w-full before:pointer-events-none before:absolute before:-inset-3 before:-z-10 before:rounded-2xl before:bg-background before:shadow-[0_0_1rem_1rem_var(--background)]">
                         <motion.h1
                             id="pricing-title"
@@ -131,7 +131,7 @@ export default function PublicPricing() {
                     </div>
                 </header>
                 <div id="plans" className="scroll-mt-18 border-y border-dashed">
-                    <div className="mx-auto grid w-full min-w-0 max-w-240 grid-cols-1 border-x border-dashed md:grid-cols-3 2xl:max-w-260">
+                    <div className="mx-auto grid w-full min-w-0 max-w-240 grid-cols-1 border-x border-dashed md:grid-cols-3 2xl:max-w-292 3xl:max-w-312">
                         {activationPlans.map((plan, index) => (
                             <ActivationPlanCard
                                 key={plan.id}
@@ -143,7 +143,7 @@ export default function PublicPricing() {
                         ))}
                     </div>
                 </div>
-                <div aria-hidden="true" className="mx-auto w-full max-w-240 grow basis-4 border-x border-dashed 2xl:max-w-260" />
+                <div aria-hidden="true" className="mx-auto w-full max-w-240 grow basis-4 border-x border-dashed 2xl:max-w-292 3xl:max-w-312" />
             </section>
         </MotionConfig>
     )

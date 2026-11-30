@@ -65,7 +65,7 @@ const linkColumns: { title: string; links: FooterDestination[] }[] = [
             { label: "Email the team", href: emailHref },
             { label: "Follow Culio on X", href: xHref },
             { label: "Share feedback", href: `${emailHref}?subject=Culio%20feedback` },
-            { label: "Early access", href: "/#early-access" },
+            { label: "Early access", href: "/#get-started" },
             { label: "Data security", href: "/privacy#security" },
             { label: "Your privacy rights", href: "/privacy#your-rights" },
         ],
@@ -101,7 +101,7 @@ export default function Footer() {
     return (
         <footer aria-labelledby="footer-title" className="border-t border-dashed border-border bg-background">
             <h2 id="footer-title" className="sr-only">Footer</h2>
-            <div className="mx-auto w-full max-w-[calc(100%-2rem)] border-x border-dashed border-border md:max-w-[calc(100%-8rem)] xl:max-w-240 2xl:max-w-260">
+            <div className="mx-auto w-full max-w-[calc(100%-2rem)] border-x border-dashed border-border md:max-w-[calc(100%-8rem)] xl:max-w-240 2xl:max-w-292 3xl:max-w-312">
                 <Spacer className="h-12 md:h-14" />
 
                 <nav aria-label="Footer" className="grid grid-cols-2 border-b border-dashed border-border lg:grid-cols-4">

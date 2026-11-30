@@ -5,7 +5,7 @@ import { BorderBeam } from "@/components/ui/border-beam"
 const Contact = () => {
     return (
         <section className="flex min-h-[calc(100vh-96px)] flex-col px-2 md:min-h-[calc(100vh-112px)]">
-            <div className="screen-line-before screen-line-after relative mx-auto flex w-full flex-1 flex-col items-center border-x border-dashed border-edge px-4 py-16 after:z-1 md:max-w-3xl md:px-8 md:py-20 lg:max-w-5xl xl:max-w-6xl 2xl:max-w-260">
+            <div className="screen-line-before screen-line-after relative mx-auto flex w-full flex-1 flex-col items-center border-x border-dashed border-edge px-4 py-16 after:z-1 md:max-w-3xl md:px-8 md:py-20 lg:max-w-5xl xl:max-w-6xl 2xl:max-w-292 3xl:max-w-312">
                 <Badge className="relative overflow-hidden border-dashed">
                     <BorderBeam
                         size={40}

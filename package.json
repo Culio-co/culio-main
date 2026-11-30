@@ -17,6 +17,7 @@
     "@hookform/resolvers": "^7.0.9",
     "@mastra/core": "^1.83.0",
     "@number-flow/react": "^0.6.2",
+    "@phosphor-icons/react": "^2.1.10",
     "@portabletext/react": "^8.0.2",
     "@sanity/image-url": "^2.2.0",
     "@sanity/vision": "^6.25.0",

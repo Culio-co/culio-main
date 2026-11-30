@@ -33,7 +33,7 @@ const components: PortableTextComponents = {
     em: ({ children }) => <em>{children}</em>,
     underline: ({ children }) => <u>{children}</u>,
     "strike-through": ({ children }) => <s>{children}</s>,
-    code: ({ children }) => <code className="font-mono text-[.875em]">{children}</code>,
+    code: ({ children }) => <code className="text-[.875em]">{children}</code>,
     link: ({ children, value }) => {
       const href = typeof value?.href === "string" ? value.href : "#";
       const external = /^https?:\/\//.test(href) && !href.startsWith("https://culio.co");

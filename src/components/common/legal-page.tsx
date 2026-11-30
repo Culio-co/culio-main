@@ -22,7 +22,7 @@ export const LegalPage = ({ badge, title, lastUpdated, intro, sections }: LegalP
         <div className="w-screen overflow-x-hidden">
             <SlashSeparator />
             <section className="flex flex-col px-2">
-                <div className="screen-line-before screen-line-after relative mx-auto flex w-full flex-col border-x border-dashed border-edge md:max-w-3xl lg:max-w-5xl xl:max-w-6xl 2xl:max-w-260">
+                <div className="screen-line-before screen-line-after relative mx-auto flex w-full flex-col border-x border-dashed border-edge md:max-w-3xl lg:max-w-5xl xl:max-w-6xl 2xl:max-w-292 3xl:max-w-312">
                     <header className="flex flex-col items-start border-b border-dashed border-edge px-4 pt-16 pb-10 md:px-8 lg:pt-20">
                         <Badge>
                             <aside className="mr-1 aspect-square size-2 bg-primary md:size-2.5" />
@@ -31,7 +31,7 @@ export const LegalPage = ({ badge, title, lastUpdated, intro, sections }: LegalP
                         <h1 className="mt-4 text-[40px] leading-[1.1] tracking-tighter lg:text-6xl">
                             {title}
                         </h1>
-                        <p className="mt-3 font-mono text-xs uppercase text-muted-foreground">
+                        <p className="mt-3 text-xs uppercase text-muted-foreground">
                             Last updated: {lastUpdated}
                         </p>
                     </header>
@@ -42,7 +42,7 @@ export const LegalPage = ({ badge, title, lastUpdated, intro, sections }: LegalP
                             className="hidden border-r border-dashed border-edge px-4 py-10 lg:block"
                         >
                             <div className="sticky top-28">
-                                <p className="mb-3 font-mono text-xs uppercase text-muted-foreground">
+                                <p className="mb-3 text-xs uppercase text-muted-foreground">
                                     On this page
                                 </p>
                                 <ol className="flex flex-col gap-2 text-sm tracking-tight">

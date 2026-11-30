@@ -21,7 +21,7 @@ const FACE = rounded(0, 0, CARD_W, CARD_H, 13);
 const SHELL = `${line(hull([...FACE, ...FACE.map(([u, v]) => [u + DEPTH, v - DEPTH] as const)]))}Z`;
 
 /** Breaks text into lines of at most `max` characters, on spaces. */
-function wrap(text: string, max: number) {
+export function wrap(text: string, max: number) {
     const lines: string[] = [];
     for (const word of text.split(" ")) {
         const last = lines[lines.length - 1];
@@ -31,32 +31,44 @@ function wrap(text: string, max: number) {
     return lines;
 }
 
-/** A rectangle as path data with its own radius per corner: top-left, top-right, bottom-right, bottom-left. */
-function roundedRect(x: number, y: number, w: number, h: number, [tl, tr, br, bl]: [number, number, number, number]) {
-    return `M${x + tl} ${y}H${x + w - tr}A${tr} ${tr} 0 0 1 ${x + w} ${y + tr}V${y + h - br}A${br} ${br} 0 0 1 ${x + w - br} ${y + h}H${x + bl}A${bl} ${bl} 0 0 1 ${x} ${y + h - bl}V${y + tl}A${tl} ${tl} 0 0 1 ${x + tl} ${y}Z`;
-}
-
-/** A chat bubble sized to its text, with a tight corner on the sender's side instead of a tail. */
-function Bubble({ x, y, lines, side, time }: { x: number; y: number; lines: string[]; side: "in" | "out"; time?: string }) {
+/**
+ * A chat bubble sized to its text, in the get started section's iMessage style: fully rounded, with a
+ * curled tail drawn as a bubble-coloured corner and a card-coloured one that carves the curl.
+ * Sizes are that section's, scaled from its 15px text to this card's 9px.
+ */
+export function Bubble({ x, y, lines, side, time }: { x: number; y: number; lines: string[]; side: "in" | "out"; time?: string }) {
     const w = Math.max(...lines.map((l) => l.length)) * CHAR + 20 + (time ? 26 : 0);
     const h = lines.length * 12 + 10;
     const left = side === "in" ? x : x - w;
-    const corners: [number, number, number, number] = side === "in" ? [2.5, 9, 9, 9] : [9, 2.5, 9, 9];
+    const r = Math.min(h / 2, 12);
+    const right = left + w, bottom = y + h;
+    const out = side === "out";
+    const tail = out
+        ? [
+              `M${right - 7.2} ${bottom - 12}H${right + 4.8}V${bottom}H${right + 1.8}A9 9 0 0 1 ${right - 7.2} ${bottom - 9}Z`,
+              `M${right} ${bottom - 12}H${right + 6}V${bottom}A6 6 0 0 1 ${right} ${bottom - 6}Z`,
+          ]
+        : [
+              `M${left + 7.8} ${bottom - 12}H${left - 4.2}V${bottom}H${left - 1.2}A9 9 0 0 0 ${left + 7.8} ${bottom - 9}Z`,
+              `M${left} ${bottom - 12}H${left - 6}V${bottom}A6 6 0 0 0 ${left} ${bottom - 6}Z`,
+          ];
     return (
-        <g>
-            <path d={roundedRect(left, y, w, h, corners)} className={side === "in" ? "fill-muted stroke-none" : "fill-primary/12 stroke-none"} />
+        <g className="stroke-none">
+            <rect x={left} y={y} width={w} height={h} rx={r} className={out ? "fill-primary" : "fill-muted"} />
+            <path d={tail[0]} className={out ? "fill-primary" : "fill-muted"} />
+            <path d={tail[1]} className="fill-background" />
             {lines.map((l, i) => (
-                <text key={i} x={left + 10} y={y + 15.5 + i * 12} className="fill-foreground stroke-none text-[9px]">
+                <text key={i} x={left + 10} y={y + 15.5 + i * 12} className={cn("text-[9px]", out ? "fill-primary-foreground" : "fill-foreground")}>
                     {l}
                 </text>
             ))}
             {time && (
-                <g className="stroke-none">
-                    <text x={left + w - (side === "out" ? 17 : 8)} y={y + h - 4} textAnchor="end" className="fill-muted-foreground text-[6px]">
+                <>
+                    <text x={right - (out ? 17 : 8)} y={bottom - 4} textAnchor="end" className={cn("text-[6px]", out ? "fill-primary-foreground/80" : "fill-muted-foreground")}>
                         {time}
                     </text>
-                    {side === "out" && <path d={`M${left + w - 15} ${y + h - 6.5}l1.4 1.4 2.6-3M${left + w - 11.5} ${y + h - 5.1}l.4.4 2.6-3`} className="fill-none stroke-primary" />}
-                </g>
+                    {out && <path d={`M${right - 15} ${bottom - 6.5}l1.4 1.4 2.6-3M${right - 11.5} ${bottom - 5.1}l.4.4 2.6-3`} className="fill-none stroke-primary-foreground" />}
+                </>
             )}
         </g>
     );
@@ -188,14 +200,14 @@ export function CardBody({ card, play }: { card: Card; play: boolean }) {
                         <>
                             {play && (
                                 <motion.g className="stroke-none" initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 1, 0] }} transition={{ duration: 1.1, times: [0, 0.15, 0.85, 1], delay: 0.6 }}>
-                                    <rect x={CARD_W - 50} y="94" width="36" height="17" rx="8.5" className="fill-primary/12" />
+                                    <rect x={CARD_W - 50} y="94" width="36" height="17" rx="8.5" className="fill-primary" />
                                     {[0, 1, 2].map((i) => (
                                         <motion.circle
                                             key={i}
                                             cx={CARD_W - 41 + i * 9}
                                             cy="102.5"
                                             r="1.9"
-                                            className="fill-primary"
+                                            className="fill-primary-foreground"
                                             animate={{ opacity: [0.3, 1, 0.3] }}
                                             transition={{ duration: 0.7, repeat: Infinity, delay: i * 0.12 }}
                                         />

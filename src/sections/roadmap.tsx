@@ -10,7 +10,7 @@ const Roadmap = () => {
     return (
         <section className="flex flex-col min-h-[calc(100vh-96px)] md:min-h-[calc(100vh-112px)] px-2 ">
             <div
-                className="screen-line-before screen-line-after relative flex-1 flex-col md:max-w-3xl lg:max-w-5xl xl:max-w-6xl 2xl:max-w-260 mx-auto flex w-full items-center justify-between border-x border-dashed border-edge after:z-1 after:transition-[border-color]"
+                className="screen-line-before screen-line-after relative flex-1 flex-col md:max-w-3xl lg:max-w-5xl xl:max-w-6xl 2xl:max-w-292 3xl:max-w-312 mx-auto flex w-full items-center justify-between border-x border-dashed border-edge after:z-1 after:transition-[border-color]"
             >
                 <div className="pt-20 w-full flex flex-col items-center">
                     <motion.div

@@ -48,7 +48,7 @@ export function GetStarted() {
         <section id="get-started" aria-labelledby="get-started-heading" className="overflow-clip">
             <div
                 ref={root}
-                className="relative isolate mx-auto flex w-full max-w-[calc(100%-2rem)] flex-col items-center border-x border-t border-dashed border-border md:max-w-[calc(100%-8rem)] xl:max-w-240 2xl:max-w-260"
+                className="relative isolate mx-auto flex w-full max-w-[calc(100%-2rem)] flex-col items-center border-x border-t border-dashed border-border md:max-w-[calc(100%-8rem)] xl:max-w-240 2xl:max-w-292 3xl:max-w-312"
             >
                 <div className="relative isolate flex w-full flex-col items-center px-6 pt-20 pb-20 text-center md:pt-24 md:pb-16">
                     {/* The dither frames the copy: an oval mask keeps it off the heading, text and buttons. */}
@@ -60,12 +60,12 @@ export function GetStarted() {
                     </div>
 
                     <p className="flex w-fit items-center gap-2.5 border-b border-dashed border-border pb-3 text-sm font-medium">
-                        <span aria-hidden="true" className="font-mono text-xs text-muted-foreground">{"//"}</span>
+                        <span aria-hidden="true" className="text-xs text-muted-foreground">{"//"}</span>
                         <span aria-hidden="true" className="grid size-5 place-items-center rounded-[5px] bg-primary text-primary-foreground">
                             <IconArrowRight className="size-3.5" stroke={2.5} />
                         </span>
                         Get started
-                        <span aria-hidden="true" className="font-mono text-xs text-muted-foreground">{"\\\\"}</span>
+                        <span aria-hidden="true" className="text-xs text-muted-foreground">{"\\\\"}</span>
                     </p>
 
                     <h2 id="get-started-heading" className="mt-4 text-3xl font-medium tracking-tighter whitespace-nowrap text-foreground sm:text-4xl lg:text-5xl">

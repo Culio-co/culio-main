@@ -72,7 +72,7 @@ export function Hero() {
 
     return (
         <section aria-labelledby="hero-heading" className="overflow-clip">
-            <div className="relative isolate mx-auto w-full max-w-[calc(100%-2rem)] border-x border-dashed border-border md:max-w-[calc(100%-8rem)] xl:max-w-240 2xl:max-w-260">
+            <div className="relative isolate mx-auto w-full max-w-[calc(100%-2rem)] border-x border-dashed border-border md:max-w-[calc(100%-8rem)] xl:max-w-240 2xl:max-w-292 3xl:max-w-312">
                 {/* Background grid: dashed cell lines that fade out towards the bottom. */}
                 <div
                     aria-hidden="true"

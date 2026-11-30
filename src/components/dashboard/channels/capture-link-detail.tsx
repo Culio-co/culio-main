@@ -90,7 +90,7 @@ export function CaptureLinkDetail({ linkId }: { linkId: Id<"captureLinks"> }) {
                                 </div>
                                 {link.kind === "website_widget" && (
                                     <FormField id="link-snippet" label="Website snippet" hint="Paste this before </body> on your website to show a chat button.">
-                                        <Textarea id="link-snippet" readOnly rows={2} value={snippet} onFocus={event => event.target.select()} className="font-mono text-xs" />
+                                        <Textarea id="link-snippet" readOnly rows={2} value={snippet} onFocus={event => event.target.select()} className="text-xs" />
                                     </FormField>
                                 )}
                             </div>

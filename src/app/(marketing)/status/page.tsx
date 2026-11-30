@@ -42,7 +42,7 @@ export default async function StatusPage() {
     const workspaceReachable = await checkWorkspaceReachability()
 
     return (
-        <section className="mx-auto min-h-[calc(100svh-96px)] w-full max-w-[calc(100%-2rem)] border-x border-dashed border-border px-5 py-16 sm:px-8 md:min-h-[calc(100svh-112px)] md:max-w-[calc(100%-8rem)] md:py-24 xl:max-w-240 2xl:max-w-260">
+        <section className="mx-auto min-h-[calc(100svh-96px)] w-full max-w-[calc(100%-2rem)] border-x border-dashed border-border px-5 py-16 sm:px-8 md:min-h-[calc(100svh-112px)] md:max-w-[calc(100%-8rem)] md:py-24 xl:max-w-240 2xl:max-w-292 3xl:max-w-312">
             <div className="mx-auto max-w-2xl">
                 <h1 className="text-4xl font-medium tracking-tighter md:text-6xl">System status</h1>
                 <p className="mt-4 text-base text-muted-foreground md:text-lg">

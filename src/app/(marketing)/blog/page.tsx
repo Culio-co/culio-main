@@ -18,8 +18,8 @@ export default async function BlogPage() {
     return (
         <div className="w-full overflow-x-hidden">
             <SlashSeparator />
-            <section className="screen-line-before screen-line-after mx-auto min-h-[60vh] w-full border-x border-dashed border-edge px-6 py-16 md:max-w-3xl md:px-8 lg:max-w-5xl lg:py-24 xl:max-w-6xl 2xl:max-w-260">
-                <p className="mb-4 font-mono text-xs uppercase tracking-wider text-primary">The Culio Blog</p>
+            <section className="screen-line-before screen-line-after mx-auto min-h-[60vh] w-full border-x border-dashed border-edge px-6 py-16 md:max-w-3xl md:px-8 lg:max-w-5xl lg:py-24 xl:max-w-6xl 2xl:max-w-292 3xl:max-w-312">
+                <p className="mb-4 text-xs uppercase tracking-wider text-primary">The Culio Blog</p>
                 <h1 className="text-4xl tracking-tighter md:text-6xl">Better conversations. Better business.</h1>
                 <p className="mt-5 max-w-2xl text-muted-foreground">Ideas, updates, and practical advice on customer communication and automation.</p>
                 {!latest && <div className="mt-12 border-t border-dashed border-edge pt-8">
@@ -28,11 +28,11 @@ export default async function BlogPage() {
                 </div>}
                 {latest && <Link href={`/blog/${latest.slug}`} className="group mt-8 grid grid-cols-1 overflow-hidden rounded-2xl border border-dashed border-edge bg-card focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary md:mt-11 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
                     <div className="self-center p-[clamp(24px,3.5vw,48px)] [overflow-wrap:anywhere]">
-                        <p className="font-mono text-xs font-semibold uppercase tracking-[.08em] text-foreground">Latest article{latest.category && <span className="text-muted-foreground"> · {latest.category}</span>}</p>
+                        <p className="text-xs font-semibold uppercase tracking-[.08em] text-foreground">Latest article{latest.category && <span className="text-muted-foreground"> · {latest.category}</span>}</p>
                         <h2 className="my-3 text-[clamp(1.8rem,3vw,2.75rem)] font-[550] leading-[1.08] tracking-[-.045em]">{latest.title}</h2>
                         <p className="text-base leading-[1.65] text-muted-foreground">{latest.excerpt}</p>
                         <PostByline author={latest.author} publishedAt={latest.publishedAt} />
-                        <span className="mt-6 inline-flex items-center gap-2.5 bg-primary px-3.5 py-2.5 font-mono text-xs font-semibold uppercase text-primary-foreground group-hover:bg-[color-mix(in_oklab,var(--primary)_90%,#000)]">Read article <IconArrowRight className="size-4" aria-hidden="true" /></span>
+                        <span className="mt-6 inline-flex items-center gap-2.5 bg-primary px-3.5 py-2.5 text-xs font-semibold uppercase text-primary-foreground group-hover:bg-[color-mix(in_oklab,var(--primary)_90%,#000)]">Read article <IconArrowRight className="size-4" aria-hidden="true" /></span>
                     </div>
                     {/* The ::before box sets a 16:9 / 16:10 minimum height while letting the cell stretch with the text. */}
                     <div className="relative row-start-1 grid bg-muted before:aspect-video before:w-full md:row-auto md:before:aspect-[16/10]">
