@@ -18,15 +18,15 @@ export default async function BlogPage() {
     return (
         <div className="w-full overflow-x-hidden">
             <SlashSeparator />
-            <section className="screen-line-before screen-line-after mx-auto min-h-[60vh] w-full border-x border-edge px-6 py-16 md:max-w-3xl md:px-8 lg:max-w-5xl lg:py-24 xl:max-w-6xl 2xl:max-w-7xl">
+            <section className="screen-line-before screen-line-after mx-auto min-h-[60vh] w-full border-x border-dashed border-edge px-6 py-16 md:max-w-3xl md:px-8 lg:max-w-5xl lg:py-24 xl:max-w-6xl 2xl:max-w-260">
                 <p className="mb-4 font-mono text-xs uppercase tracking-wider text-primary">The Culio Blog</p>
                 <h1 className="text-4xl tracking-tighter md:text-6xl">Better conversations. Better business.</h1>
                 <p className="mt-5 max-w-2xl text-muted-foreground">Ideas, updates, and practical advice on customer communication and automation.</p>
-                {!latest && <div className="mt-12 border-t border-edge pt-8">
+                {!latest && <div className="mt-12 border-t border-dashed border-edge pt-8">
                     <h2 className="text-xl font-medium tracking-tight">Our first posts are on the way.</h2>
                     <p className="mt-2 text-sm text-muted-foreground">Check back soon for the latest from Culio.</p>
                 </div>}
-                {latest && <Link href={`/blog/${latest.slug}`} className="group mt-8 grid grid-cols-1 overflow-hidden rounded-2xl border border-edge bg-card focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary md:mt-11 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+                {latest && <Link href={`/blog/${latest.slug}`} className="group mt-8 grid grid-cols-1 overflow-hidden rounded-2xl border border-dashed border-edge bg-card focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary md:mt-11 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
                     <div className="self-center p-[clamp(24px,3.5vw,48px)] [overflow-wrap:anywhere]">
                         <p className="font-mono text-xs font-semibold uppercase tracking-[.08em] text-foreground">Latest article{latest.category && <span className="text-muted-foreground"> · {latest.category}</span>}</p>
                         <h2 className="my-3 text-[clamp(1.8rem,3vw,2.75rem)] font-[550] leading-[1.08] tracking-[-.045em]">{latest.title}</h2>
@@ -52,7 +52,7 @@ export default async function BlogPage() {
                         )}
                     </div>
                 </Link>}
-                {posts.length > 0 && <div className="mt-12 grid grid-cols-1 gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">{posts.map(post => <Link className="group block border-t border-edge pt-6" href={`/blog/${post.slug}`} key={post._id}>
+                {posts.length > 0 && <div className="mt-12 grid grid-cols-1 gap-x-6 gap-y-9 sm:grid-cols-2 lg:grid-cols-3">{posts.map(post => <Link className="group block border-t border-dashed border-edge pt-6" href={`/blog/${post.slug}`} key={post._id}>
                     {post.mainImage?.asset && <div className="relative mb-4 aspect-[16/10] overflow-hidden rounded-xl">
                         <Image
                             className="object-cover"

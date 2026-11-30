@@ -42,7 +42,7 @@ export default async function BlogArticlePage({ params }: Props) {
   };
   const body = post.body ?? [];
   const headings = articleHeadings(body);
-  return <div className="mx-auto max-w-290 px-6 py-12 lg:px-8">
+  return <div className="mx-auto max-w-290 px-6 py-12 lg:px-8 2xl:max-w-260">
     <Link href="/blog" className="text-sm text-muted-foreground hover:text-primary">The Culio Blog</Link>
     <article className="py-10 select-text">
       {post.category && <p className="m-0 text-[.8125rem] uppercase tracking-[.09em] text-[#be4b1c]">{post.category}</p>}
@@ -63,12 +63,12 @@ export default async function BlogArticlePage({ params }: Props) {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,760px)_minmax(220px,270px)] lg:items-start lg:gap-x-11">
         <aside className="row-start-1 lg:sticky lg:top-25 lg:col-start-2 lg:max-h-[calc(100dvh-116px)] lg:overflow-y-auto" aria-label="Article resources">
           {headings.length > 0 && <nav className="mb-6" aria-labelledby="article-contents-title">
-            <h2 id="article-contents-title" className="border-b border-edge pb-3 font-mono text-xs uppercase tracking-[.08em] text-primary">On this page</h2>
-            <ul className="mt-2.5 max-h-[min(30vh,240px)] overflow-y-auto border-s border-edge">{headings.map(heading => <li key={heading.id}>
+            <h2 id="article-contents-title" className="border-b border-dashed border-edge pb-3 font-mono text-xs uppercase tracking-[.08em] text-primary">On this page</h2>
+            <ul className="mt-2.5 max-h-[min(30vh,240px)] overflow-y-auto border-s border-dashed border-edge">{headings.map(heading => <li key={heading.id}>
               <a href={`#${heading.id}`} className={`block py-1.5 pe-3 text-sm leading-[1.45] text-muted-foreground [overflow-wrap:anywhere] hover:text-primary focus-visible:text-primary ${heading.subheading ? "ps-6" : "ps-3"}`}>{heading.title}</a>
             </li>)}</ul>
           </nav>}
-          <section className="rounded-xl border border-edge bg-card p-5.5">
+          <section className="rounded-xl border border-dashed border-edge bg-card p-5.5">
             <h2 className="text-xl font-semibold leading-tight tracking-[-.035em]">Keep up with customer enquiries</h2>
             <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">See how Culio helps your business answer questions and turn conversations into sales.</p>
             <Link href="/" className="mt-4 inline-flex items-center gap-2 rounded-[7px] bg-primary px-3.25 py-2.25 text-sm font-semibold text-[#21140c]">Learn more</Link>

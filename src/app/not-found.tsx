@@ -16,7 +16,7 @@ const NotFound = () => {
 
       <section className="relative flex flex-col h-[calc(100vh-96px)] md:h-[calc(100vh-112px)] px-2 overflow-clip ">
         <div
-          className="screen-line-before screen-line-after relative flex-1 flex-col md:max-w-3xl lg:max-w-5xl xl:max-w-6xl 2xl:max-w-7xl mx-auto flex w-full items-center justify-between border-x border-edge after:z-1 after:transition-[background-color]"
+          className="screen-line-before screen-line-after relative flex-1 flex-col md:max-w-3xl lg:max-w-5xl xl:max-w-6xl 2xl:max-w-260 mx-auto flex w-full items-center justify-between border-x border-dashed border-edge after:z-1 after:transition-[border-color]"
         >
           <aside className="w-full h-80 relative scale-y-[-1]">
             <Image fill src="/assets/hero-dither.webp" alt="Dither illustration" className=" object-cover object-top" />
@@ -28,7 +28,7 @@ const NotFound = () => {
               viewport={{ once: true }}
               transition={{ duration: 0.4 }}
             >
-              <Badge className="relative overflow-hidden">
+              <Badge className="relative overflow-hidden border-dashed">
                 <BorderBeam
                   size={40}
                   initialOffset={20}

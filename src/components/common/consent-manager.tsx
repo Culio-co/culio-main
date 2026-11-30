@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 const buttonBase =
   "group/button cursor-pointer inline-flex shrink-0 items-center justify-center rounded-none font-normal text-sm whitespace-nowrap transition-all outline-none select-none focus-visible:ring-0 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 h-10 gap-1.5 px-4 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2"
 
-const secondaryClasses = `${buttonBase} bg-muted border border-edge  text-muted-foreground hover:bg-white aria-expanded:bg-secondary aria-expanded:text-secondary-foreground`
+const secondaryClasses = `${buttonBase} border border-dashed border-edge bg-muted text-muted-foreground hover:bg-background aria-expanded:bg-secondary aria-expanded:text-secondary-foreground`
 
 const defaultClasses = `${buttonBase} bg-primary text-primary-foreground hover:bg-primary/80 font-mono uppercase`
 
@@ -29,7 +29,7 @@ export function ConsentManager({ children }: { children: React.ReactNode }) {
             noStyle: true,
             className: cn(
               "relative w-full max-w-(--banner-max-width) overflow-hidden rounded-none",
-              "bg-popover text-popover-foreground shadow-lg ring-1 ring-foreground/10 dark:ring-border"
+              "border border-dashed border-border bg-popover text-popover-foreground shadow-lg"
             ),
           },
           "banner.header.title": {
@@ -41,7 +41,7 @@ export function ConsentManager({ children }: { children: React.ReactNode }) {
             className: "text-sm text-muted-foreground",
           },
           "banner.footer": {
-            className: "border-t border-t-edge/50",
+            className: "border-t border-dashed border-t-edge/50",
           },
           "banner.footer.sub-group": {
             noStyle: true,
@@ -100,6 +100,7 @@ export function ConsentManager({ children }: { children: React.ReactNode }) {
             },
           },
           "dialog.footer": {
+            className: "border-dashed",
             style: {
               "--dialog-border-width": "1px",
 
@@ -120,7 +121,7 @@ export function ConsentManager({ children }: { children: React.ReactNode }) {
           },
           "widget.accordion.item": {
             noStyle: true,
-            className: "rounded-none border border-edge",
+            className: "rounded-none border border-dashed border-edge",
           },
           "widget.accordion.trigger": {
             noStyle: true,

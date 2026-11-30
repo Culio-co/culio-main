@@ -61,9 +61,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="text-[length:90%]" suppressHydrationWarning>
+    <html lang="en" className="text-[length:90%] max-lg:has-data-[marketing-mobile-menu-open]:overflow-hidden" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased font-sans select-none overflow-x-hidden`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased font-sans select-none overflow-x-hidden has-data-[marketing-shell]:overflow-x-clip`}
       >
         <SiteAnalytics />
 
