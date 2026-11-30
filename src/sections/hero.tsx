@@ -80,7 +80,7 @@ export function Hero() {
                         // column lines on both edges stay visible.
                         "before:absolute before:right-px before:left-0 before:-top-14 before:-bottom-36 before:-z-10 before:bg-background",
                         "max-lg:w-9/11",
-                        "max-sm:mx-4 max-sm:mt-10 max-sm:w-auto max-sm:before:inset-x-0",
+                        "max-sm:mx-4 max-sm:mt-8 max-sm:w-auto max-sm:before:inset-x-0",
                         "max-sm:before:-top-4 max-sm:before:-bottom-24",
                     )}
                 >
@@ -96,7 +96,7 @@ export function Hero() {
                     <SwellBadge href="/pricing">WhatsApp and SMS, one inbox</SwellBadge>
                     <h1
                         id="hero-heading"
-                        className="-mx-10 mt-6 text-4xl font-medium tracking-tighter text-balance sm:text-5xl lg:text-6xl max-sm:-mx-2"
+                        className="-mx-10 mt-4 md:mt-6 text-4xl font-medium tracking-tighter text-balance sm:text-5xl lg:text-6xl max-sm:-mx-2"
                     >
                         Turn every enquiry
                         <br />

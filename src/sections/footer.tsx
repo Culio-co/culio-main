@@ -113,7 +113,8 @@ export default function Footer() {
                             <h3 className="flex min-h-16 items-center border-b border-dashed border-border px-5 text-sm font-medium sm:px-8 md:min-h-22 md:text-base">
                                 {column.title}
                             </h3>
-                            <ul className="divide-y divide-dashed divide-border">
+                            {/* The last link gets a rule too; -mb-px lands it on the cell's own edge when the column fills its row. */}
+                            <ul className="-mb-px divide-y divide-dashed divide-border border-b border-dashed border-border">
                                 {column.links.map(({ label, href }) => (
                                     <li key={label}>
                                         <FooterLink href={href}>{label}</FooterLink>

@@ -48,11 +48,11 @@ const STORY_LABEL = "See use case";
 function IndustryCell({ industry, hidden }: { industry: Industry; hidden: boolean }) {
     const { label, Icon, href } = industry;
     const className =
-        "group/cell relative flex h-32 w-45 shrink-0 flex-col items-center justify-center gap-3 border-r border-dashed border-border bg-background focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary md:w-48";
+        "group/cell relative flex h-24 w-45 shrink-0 flex-col items-center justify-center gap-2 border-r border-dashed border-border bg-background focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:h-32 sm:gap-3 md:w-48";
 
     const content = (
         <>
-            <Icon aria-hidden="true" weight="duotone" className="size-8 text-primary" />
+            <Icon aria-hidden="true" weight="duotone" className="size-6 text-primary sm:size-8" />
             <span className="text-base font-medium tracking-tight whitespace-nowrap text-foreground">{label}</span>
             {href && (
                 <>
@@ -94,17 +94,18 @@ export function Industries() {
             <div className={cn(FRAME, GUTTER)}>
                 <div className="h-16 rounded-b-lg border-b border-dashed border-border bg-background" />
 
-                <div className="group/row flex w-full">
-                    <div className="flex w-48 shrink-0 items-center rounded-lg border-r-[0.5px] border-dashed border-border bg-background px-5 md:w-60 md:px-7">
+                <div className="group/row flex w-full flex-col sm:flex-row">
+                    {/* Phones: a one-line caption above a full-width marquee. Wider screens: the caption card on the left. */}
+                    <div className="flex shrink-0 items-center rounded-lg border-b-[0.5px] border-dashed border-border bg-background px-5 py-4 sm:w-48 sm:border-r-[0.5px] sm:border-b-0 sm:py-0 md:w-60 md:px-7">
                         <div className="text-sm text-foreground">
                             <p>
                                 Built for <span className="text-primary">every business</span>
                             </p>
-                            <p>from salons and clinics to garages and gyms</p>
+                            <p className="max-sm:hidden">from salons and clinics to garages and gyms</p>
                         </div>
                     </div>
 
-                    <div className="flex min-w-0 flex-1 overflow-hidden rounded-lg border-l-[0.5px] border-dashed border-border motion-reduce:overflow-x-auto">
+                    <div className="flex min-w-0 flex-1 overflow-hidden rounded-lg border-t-[0.5px] border-dashed border-border motion-reduce:overflow-x-auto sm:border-t-0 sm:border-l-[0.5px]">
                         {/* Two copies side by side: each slides one copy's width, so the loop is seamless. */}
                         {[0, 1].map((copy) => (
                             <ul

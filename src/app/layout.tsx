@@ -1,6 +1,7 @@
 import { SiteAnalytics } from "@/components/common/site-analytics";
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
+import { MARKETING_THEME_SCRIPT } from "@/lib/marketing-theme-script";
 import { ConvexClientProvider } from "./ConvexClientProvider";
 import "./globals.css";
 
@@ -57,6 +58,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="text-[length:90%] max-lg:has-data-[marketing-mobile-menu-open]:overflow-hidden" suppressHydrationWarning>
+      <head>
+        {/* Sets the marketing/auth theme on <html> before first paint; the attribute it adds is why <html> suppresses hydration warnings. */}
+        <script dangerouslySetInnerHTML={{ __html: MARKETING_THEME_SCRIPT }} />
+      </head>
       <body
         className={`${geistSans.variable} antialiased font-sans select-none overflow-x-hidden has-data-[marketing-shell]:overflow-x-clip`}
       >

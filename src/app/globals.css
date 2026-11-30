@@ -3,7 +3,9 @@
 @import "shadcn/tailwind.css";
 @import "react-phone-number-input/style.css" layer(components);
 
-@custom-variant dark (&:is(.dark *));
+/* Marketing and auth pages also go dark from the <html> attribute the theme script sets before
+   first paint, so a fresh load never flashes the light server render before React hydrates. */
+@custom-variant dark (&:is(.dark *, [data-marketing-theme="dark"] [data-marketing-shell] *));
 
 @theme inline {
   --color-background: var(--background);
@@ -167,7 +169,9 @@
   --sidebar-ring: var(--ring);
 }
 
-.dark {
+.dark,
+[data-marketing-theme="dark"] [data-marketing-shell] {
+  color-scheme: dark;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --primary: oklch(0.7193 0.18416 43.68617);
@@ -211,7 +215,7 @@
   --sidebar-ring: oklch(0.439 0 0);
 }
 
-:root, .dark {
+:root, .dark, [data-marketing-theme="dark"] [data-marketing-shell] {
   --chart-background: var(--card);
   --chart-foreground: var(--foreground);
   --chart-foreground-muted: var(--muted-foreground);

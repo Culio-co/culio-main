@@ -45,14 +45,14 @@ const signInHref = appHref("/sign-in");
 const frame = "mx-auto w-full max-w-[calc(100%-2rem)] md:max-w-[calc(100%-8rem)] xl:max-w-240 2xl:max-w-292 3xl:max-w-312";
 const focus = "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary";
 const panelScroll = "h-full overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
+// The open mobile menu stops this far above the bottom of the screen, so the page stays visible under it.
+const MOBILE_MENU_GAP = 96;
 
 const HEIGHT_SPRING = { type: "spring" as const, bounce: 0.16, visualDuration: 0.52 };
 // A touch of overshoot so the hover pill settles with a small bounce as it slides between items.
 const HOVER_SPRING = { type: "spring" as const, stiffness: 380, damping: 26, mass: 0.8 };
 const PANEL_TRANSITION = { duration: 0.2, ease: "easeOut" } as const;
 
-const mobileToggleTop = { hide: { rotate: 0, y: 0 }, show: { rotate: 45, y: 4 } };
-const mobileToggleBottom = { hide: { rotate: 0, y: 0 }, show: { rotate: -45, y: -4 } };
 
 function ColumnLabel({ children }: { children: ReactNode }) {
     return (
@@ -739,7 +739,7 @@ export default function Navigation() {
     const heightTransition = reduceMotion ? { duration: 0 } : HEIGHT_SPRING;
     const panelTransition = reduceMotion ? { duration: 0 } : PANEL_TRANSITION;
     const desktopHeight = desktopMenu ? Math.min(heights[desktopMenu], heights.viewport) : 0;
-    const mobileHeight = mobileOpen ? Math.min(heights.mobile, heights.viewport) : 0;
+    const mobileHeight = mobileOpen ? Math.min(heights.mobile, Math.max(0, heights.viewport - MOBILE_MENU_GAP)) : 0;
 
     function navHoverBackground(item: string) {
         return <NavHoverBackground active={highlightedNavItem === item} reducedMotion={reduceMotion} />;
@@ -760,7 +760,7 @@ export default function Navigation() {
                 onClick={close}
             />
 
-            <div className="relative z-51 w-full border-b border-dashed border-border bg-background" onMouseEnter={cancelClose} onMouseLeave={scheduleClose}>
+            <div className="relative z-51 w-full bg-background" onMouseEnter={cancelClose} onMouseLeave={scheduleClose}>
                 <div className={cn(frame, "border-x border-dashed border-border px-3 py-2.5")}>
                     <Link
                         href={announcement.href}
@@ -777,11 +777,12 @@ export default function Navigation() {
                 </div>
             </div>
 
+            {/* The rule above the header rides with it, so it stays in place once the announcement scrolls away. */}
             <header
                 ref={header}
                 data-marketing-mobile-menu-open={mobileOpen ? "" : undefined}
                 data-marketing-desktop-menu-open={desktopMenu ? "" : undefined}
-                className="sticky top-0 z-50 w-full bg-background"
+                className="sticky top-0 z-50 w-full border-t border-dashed border-border bg-background"
                 onMouseEnter={cancelClose}
                 onMouseLeave={scheduleClose}
                 onBlur={(event) => {
@@ -856,20 +857,31 @@ export default function Navigation() {
                         >
                             Book Demo
                         </Button>
-                        <motion.button
+                        <button
                             ref={mobileTrigger}
                             type="button"
-                            initial={false}
-                            animate={mobileOpen ? "show" : "hide"}
                             aria-label={mobileOpen ? "Close menu" : "Open menu"}
                             aria-expanded={mobileOpen}
                             aria-controls={panelId + "-mobile"}
                             onClick={toggleMobileMenu}
-                            className="relative flex size-8 cursor-pointer flex-col items-center justify-center gap-1.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary lg:hidden"
+                            className="group relative -my-2 -mr-1.75 grid size-12 cursor-pointer place-items-center overflow-hidden rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary lg:hidden"
                         >
-                            <motion.span aria-hidden="true" variants={mobileToggleTop} transition={reduceMotion ? { duration: 0 } : undefined} className="block h-[2.2px] w-5.5 rounded-full bg-foreground" />
-                            <motion.span aria-hidden="true" variants={mobileToggleBottom} transition={reduceMotion ? { duration: 0 } : undefined} className="block h-[2.2px] w-5.5 rounded-full bg-foreground" />
-                        </motion.button>
+                            {/* One stroke: two bars that unwind into an X as the icon turns an eighth. */}
+                            <svg
+                                aria-hidden="true"
+                                viewBox="-10 -10 120 120"
+                                fill="none"
+                                className="size-12 stroke-foreground transition-[translate,rotate] duration-1000 group-aria-expanded:translate-x-[1.9px] group-aria-expanded:-translate-y-[1.9px] group-aria-expanded:rotate-45 motion-reduce:transition-none"
+                            >
+                                <path
+                                    d="m 20 40 h 60 a 1 1 0 0 1 0 20 h -60 a 1 1 0 0 1 0 -40 h 30 v 70"
+                                    strokeWidth={6}
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    className="transition-[stroke-dasharray,stroke-dashoffset] duration-1000 [stroke-dasharray:60_31_60_300] group-aria-expanded:[stroke-dasharray:60_105_60_300] group-aria-expanded:[stroke-dashoffset:-90] motion-reduce:transition-none"
+                                />
+                            </svg>
+                        </button>
                     </div>
                 </div>
 

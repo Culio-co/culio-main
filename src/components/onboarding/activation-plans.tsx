@@ -48,7 +48,7 @@ const captureSources = [
                 width={12}
                 height={12}
                 unoptimized
-                className="size-3"
+                className="size-3.75 md:size-3"
             />
         ),
     },
@@ -61,7 +61,7 @@ const captureSources = [
                 width={12}
                 height={12}
                 unoptimized
-                className="size-3"
+                className="size-3.75 md:size-3"
             />
         ),
     },

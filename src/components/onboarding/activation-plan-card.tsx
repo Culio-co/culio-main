@@ -170,7 +170,8 @@ export function ActivationPlanCard({
     const reduced = useReducedMotion()
     const cursor = useRef<SVGCircleElement>(null)
     const inverted = plan.id === "enterprise"
-    const muted = inverted ? "text-background/65" : "text-muted-foreground"
+    // Light mode inverts the card to foreground; dark mode lifts it onto the card colour with white text instead.
+    const muted = inverted ? "text-background/65 dark:text-white/65" : "text-muted-foreground"
 
     return (
         <motion.article
@@ -193,19 +194,19 @@ export function ActivationPlanCard({
                 "relative isolate flex min-w-0 flex-col overflow-hidden border-b border-dashed border-border",
                 "px-5 py-7 last:border-b-0",
                 "md:row-span-5 md:grid md:grid-rows-subgrid md:border-r md:border-b-0 md:last:border-r-0",
-                inverted ? "bg-foreground text-background" : "bg-background text-foreground",
+                inverted ? "bg-foreground text-background dark:bg-card dark:text-white" : "bg-background text-foreground",
             )}
         >
             {plan.id !== "trial" && <BrickPattern inverted={inverted} cursor={cursor} />}
 
             <div>
                 <h2 className="text-lg font-medium">{plan.name}</h2>
-                <p className={cn("text-sm", muted)}>{plan.description}</p>
+                <p className={cn("text-base md:text-sm", muted)}>{plan.description}</p>
             </div>
             <div className="mt-6 flex min-h-9 flex-wrap items-baseline gap-x-1.5">
                 <span className="text-3xl font-medium tracking-tighter tabular-nums">{price}</span>
                 {suffix && (
-                    <span className={cn("relative text-sm", muted)}>
+                    <span className={cn("relative text-base md:text-sm", muted)}>
                         <AnimatePresence mode="popLayout" initial={false}>
                             <motion.span
                                 key={suffix}
@@ -227,7 +228,7 @@ export function ActivationPlanCard({
                     <li
                         key={feature.label}
                         className={cn(
-                            "flex min-h-6 items-center gap-2.5 text-sm",
+                            "flex min-h-6 items-center gap-2.5 text-base md:text-sm",
                             feature.inset && cn("pl-6", muted),
                         )}
                     >
@@ -248,9 +249,9 @@ export function ActivationPlanCard({
                                         key={logo.name}
                                         title={logo.name}
                                         className={
-                                            "-ml-1 flex size-6.5 items-center justify-center rounded-full"
+                                            "-ml-1 flex size-8 items-center justify-center rounded-full md:size-6.5"
                                             + " border border-border bg-background shadow-xs"
-                                            + " first:ml-0 [&_svg]:size-4"
+                                            + " first:ml-0 [&_svg]:size-5 md:[&_svg]:size-4"
                                         }
                                     >
                                         {logo.icon}
@@ -266,7 +267,7 @@ export function ActivationPlanCard({
                 <div
                     className={
                         "mt-4 flex w-full flex-col items-stretch gap-1 self-start rounded-xl bg-muted p-1.25 pb-1.5"
-                        + " text-center text-sm text-muted-foreground"
+                        + " text-center text-base text-muted-foreground md:text-sm"
                     }
                 >
                     <span className="flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-2 py-1.5 shadow-xs">

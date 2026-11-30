@@ -137,7 +137,7 @@ export default function ActivationPage({
                     onClick={onClick}
                     className={cn(
                         "h-9 w-full",
-                        plan.id === "enterprise" && "hover:bg-secondary",
+                        plan.id === "enterprise" && "hover:bg-secondary dark:bg-white dark:text-black dark:hover:bg-white/90",
                     )}
                 >
                     <span className="relative block overflow-hidden">
