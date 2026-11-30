@@ -428,10 +428,11 @@ function AutomationColumn({ play }: { play: boolean }) {
     const spots = FLOW.map((_, index): [number, number] => [-150 + index * 100, -150 + index * 100]);
     return (
         <Scene
-            view={[CX - 230, CY - 185, 400, 370]}
+            view={[CX - 268, CY - 215, 400, 430]}
             label="An automation running on a loop: a new QR enquiry, a question about the service, an offer of braid slots, and a hand-over to the front desk."
         >
             <g ref={ref}>
+                {/* A straight spine: each step sits directly below the last on screen. */}
                 {spots.slice(0, -1).map(([x, y], index) => {
                     const [nx, ny] = spots[index + 1];
                     return (
@@ -439,7 +440,6 @@ function AutomationColumn({ play }: { play: boolean }) {
                             key={index}
                             points={[
                                 [x, y],
-                                [nx, y],
                                 [nx, ny],
                             ]}
                             z={0}

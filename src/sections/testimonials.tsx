@@ -62,7 +62,7 @@ const FRAME = "mx-auto w-full max-w-[calc(100%-2rem)] border-x border-dashed bor
 
 function ReviewCard({ review }: { review: Testimonial }) {
     return (
-        <li className="flex w-72 max-w-[85vw] shrink-0 grow snap-start border-r border-dashed border-border sm:w-90">
+        <li className="flex w-80 max-w-[85vw] shrink-0 grow snap-start border-r border-dashed border-border sm:w-90">
             <figure className="group/card flex w-full flex-col bg-background transition-colors duration-200 hover:bg-muted/60">
                 <figcaption className="relative flex min-h-20 items-center gap-4 border-b border-dashed border-border px-6 py-4 md:min-h-22 md:px-8">
                     <span
@@ -127,7 +127,7 @@ function ReviewRow({ reviews, reverse = false }: { reviews: Testimonial[]; rever
                             (reverse
                                 ? "motion-safe:animate-[marquee_57s_linear_-48s_infinite_reverse]"
                                 : "motion-safe:animate-[marquee_57s_linear_-11s_infinite]"),
-                        moves && "group-hover/row:[animation-play-state:paused] group-focus-visible/row:animate-none",
+                        moves && "group-hover/row:paused group-focus-visible/row:animate-none",
                         copy === 1 && "hidden group-focus-visible/row:hidden motion-safe:flex",
                     )}
                 >
@@ -148,7 +148,8 @@ export function Testimonials({ reviews = TESTIMONIALS }: { reviews?: Testimonial
         <section id="testimonials" aria-labelledby="testimonials-heading" className="w-full border-t border-dashed border-border bg-background text-foreground">
             <Band>
                 <header className="relative isolate grid gap-7 overflow-hidden px-6 pt-14 pb-20 sm:px-10 md:min-h-94 md:grid-cols-[45%_1fr] md:items-start md:gap-0 md:px-0 md:pt-24 md:pb-28">
-                    <MarketingDither className="-z-10 opacity-15" />
+                    {/* Phones keep a plain header: the dither would sit right behind the text there. */}
+                    <MarketingDither className="-z-10 opacity-15 max-md:hidden" />
                     <p className="relative flex w-fit items-center gap-2.5 self-start border-b border-dashed border-border px-2 pb-3 text-sm font-medium md:ml-8 md:justify-self-center md:pt-3">
                         <span aria-hidden="true" className="text-xs text-muted-foreground">{"//"}</span>
                         <IconMessageCircleFilled aria-hidden="true" className="size-5 shrink-0 text-primary" />

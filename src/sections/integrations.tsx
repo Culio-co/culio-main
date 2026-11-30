@@ -210,14 +210,14 @@ function Keycap({ tile, pressed, pulse, delay }: { tile: Integration; pressed: b
             variants={keycapRise}
             custom={delay}
             onAnimationComplete={handleAnimationComplete}
-            className="group relative block size-10 shrink-0 sm:size-16.25 lg:size-25.25"
+            className="group relative block size-14.75 shrink-0 sm:size-16.25 lg:size-25.25"
         >
             {/* Thump: a soft halo that swells out from the key and fades each time it presses itself. */}
             {pulse > 0 && (
                 <motion.span
                     key={pulse}
                     aria-hidden="true"
-                    className="pointer-events-none absolute -inset-1 rounded-2xl bg-foreground/10 sm:-inset-1.5 sm:rounded-[1.375rem] lg:-inset-2 lg:rounded-4xl"
+                    className="pointer-events-none absolute -inset-1.5 rounded-[1.375rem] bg-foreground/10 lg:-inset-2 lg:rounded-4xl"
                     initial={{ opacity: 0, scale: 0.92 }}
                     animate={{ opacity: [0, 1, 0], scale: [0.92, 1, 1.05] }}
                     transition={{ duration: 0.75, times: [0, 0.2, 1], ease: "easeOut" }}
@@ -228,21 +228,21 @@ function Keycap({ tile, pressed, pulse, delay }: { tile: Integration; pressed: b
                 <span
                     aria-hidden="true"
                     className={cn(
-                        "absolute inset-0 translate-y-1.5 rounded-xl border bg-background transition-[translate,border-color] duration-300 ease-out group-hover:translate-y-3.5 sm:translate-y-2 sm:rounded-2xl lg:rounded-3xl motion-reduce:transition-none",
+                        "absolute inset-0 translate-y-2 rounded-2xl border bg-background transition-[translate,border-color] duration-300 ease-out group-hover:translate-y-3.5 lg:rounded-3xl motion-reduce:transition-none",
                         culio ? "border-primary bg-primary brightness-75" : "border-foreground/40 group-hover:border-primary/60 group-data-pressed:border-primary/60",
                     )}
                 />
                 {/* Keycap face */}
                 <span
                     className={cn(
-                        "relative flex size-full items-center justify-center rounded-xl border bg-background transition-[translate,border-color] duration-150 ease-out group-data-pressed:translate-y-1.5 sm:rounded-2xl lg:rounded-3xl motion-reduce:transition-none",
+                        "relative flex size-full items-center justify-center rounded-2xl border bg-background transition-[translate,border-color] duration-150 ease-out group-data-pressed:translate-y-1.5 lg:rounded-3xl motion-reduce:transition-none",
                         outline,
                     )}
                 >
                     <span
                         aria-hidden="true"
                         className={cn(
-                            "pointer-events-none absolute inset-0.75 rounded-[calc(var(--radius-xl)-3px)] border sm:inset-1 sm:rounded-[calc(var(--radius-2xl)-4px)] lg:inset-1.5 lg:rounded-[calc(var(--radius-3xl)-6px)]",
+                            "pointer-events-none absolute inset-1 rounded-[calc(var(--radius-2xl)-4px)] border lg:inset-1.5 lg:rounded-[calc(var(--radius-3xl)-6px)]",
                             culio ? "border-white/30" : "border-foreground/10",
                         )}
                     />
@@ -384,8 +384,9 @@ export function Integrations() {
                     </motion.h2>
                 </motion.div>
 
-                {/* Keycaps on a tilted plane. Breaks out of the frame so seven keys fit on phones. */}
-                <div className="relative left-1/2 mt-2 w-screen -translate-x-1/2 perspective-midrange sm:mt-4">
+                {/* Keycaps on a tilted plane. On phones the frame clips the outer keys, fading them out at its edges;
+                    from sm up it breaks out of the frame to the full window width. */}
+                <div className="relative -mx-4 mt-2 overflow-x-clip mask-x-from-70% mask-x-to-100% perspective-midrange sm:left-1/2 sm:mx-0 sm:mt-4 sm:w-screen sm:-translate-x-1/2 sm:overflow-x-visible sm:mask-none">
                     {/* The dashed floor the keys sit on, fading out toward its edges. Tilted on its own, outside the keys'
                         3D space, so keys rising from behind the plane during the entrance never pass under it. */}
                     <div
@@ -399,10 +400,10 @@ export function Integrations() {
                     <motion.div
                         {...inView}
                         viewport={{ once: true, amount: 0.2 }}
-                        className="flex rotate-x-35 flex-col items-center gap-2 py-10 transform-3d sm:gap-3.5 lg:gap-5.5"
+                        className="flex rotate-x-35 flex-col items-center gap-3 py-10 transform-3d sm:gap-3.5 lg:gap-5.5"
                     >
                         {indexedRows.map((row, rowIndex) => (
-                            <div key={rowIndex} className="flex justify-center gap-2 transform-3d sm:gap-3.5 lg:gap-5.5">
+                            <div key={rowIndex} className="flex justify-center gap-3 transform-3d sm:gap-3.5 lg:gap-5.5">
                                 {row.map(({ tile, key }, tileIndex) => (
                                     <Keycap
                                         key={key}

@@ -7,6 +7,8 @@ import { useEffect, useRef, useState } from "react";
 /**
  * The dashboard's progressive blur, pinned to the bottom of the window on marketing pages.
  * It clears just before the end of the page so the footer's last lines read cleanly.
+ * Phones don't get it: mobile browsers float their toolbars over the bottom of the page,
+ * and the blur can't reach under them, so it showed as a band floating above the toolbar.
  */
 export function MarketingProgressiveBlur() {
     const endRef = useRef<HTMLDivElement>(null);
@@ -28,7 +30,7 @@ export function MarketingProgressiveBlur() {
             <ProgressiveBlur
                 tint="from-background/35"
                 className={cn(
-                    "fixed z-30 invisible opacity-0 transition-[opacity,visibility] duration-300 motion-reduce:transition-none",
+                    "fixed z-30 invisible opacity-0 transition-[opacity,visibility] duration-300 motion-reduce:transition-none max-md:hidden",
                     moreBelow && "visible opacity-100",
                 )}
             />

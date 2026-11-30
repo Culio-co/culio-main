@@ -19,7 +19,7 @@ export function AuthScreen({
         <main
             className={cn(
                 "relative isolate flex min-h-dvh items-center justify-center overflow-hidden",
-                "bg-card px-6 py-12 text-card-foreground",
+                "bg-background px-6 py-12 text-foreground",
                 className,
             )}
         >
@@ -33,7 +33,7 @@ export function AuthPanel({ children, footer }: { children: ReactNode; footer?: 
     return (
         <section
             aria-labelledby="auth-title"
-            className="w-full max-w-88 rounded-3xl border bg-muted p-1"
+            className="w-full max-w-88 rounded-3xl border bg-muted dark:border-white/10 p-1"
         >
             <div className="rounded-[calc(var(--radius-3xl)-4px)] border bg-card px-7 py-8">
                 {children}

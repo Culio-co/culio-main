@@ -29,7 +29,7 @@ export function PricingBillingTabs({
     return (
         <fieldset
             disabled={disabled}
-            className="mx-auto mt-6 flex w-fit max-w-full items-center rounded-[10px] bg-muted/50 p-1 ring ring-border/50"
+            className="mx-auto mt-6 flex w-fit max-w-full items-center rounded-[10px] bg-muted/50 p-1 ring ring-border/50 dark:bg-background"
         >
             <legend className="sr-only">Billing period</legend>
             {options.map(option => {
@@ -66,7 +66,7 @@ export function PricingBillingTabs({
                                     duration: reduced ? 0 : 0.2,
                                     ease: "easeInOut",
                                 }}
-                                className="absolute inset-0 rounded-lg bg-background shadow-sm"
+                                className="absolute inset-0 rounded-lg bg-background shadow-sm dark:bg-muted"
                             />
                         )}
                         <span className="relative">{option.label}</span>

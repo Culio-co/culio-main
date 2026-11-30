@@ -7,12 +7,12 @@ import { cn } from "@/lib/utils"
 
 const secondaryButton = {
   noStyle: true,
-  className: buttonVariants({ variant: "secondary", className: "h-9" }),
+  className: buttonVariants({ variant: "secondary", className: "h-9 flex-1 px-3 sm:flex-none sm:px-4" }),
 }
 
 const primaryButton = {
   noStyle: true,
-  className: buttonVariants(),
+  className: buttonVariants({ className: "flex-1 px-3 sm:flex-none sm:px-4" }),
 }
 
 export function ConsentControls() {
@@ -21,6 +21,12 @@ export function ConsentControls() {
       <CookieBanner
         description="This site uses tracking technologies. You may opt in or opt out of the use of these technologies."
         rejectButtonText="Reject"
+        // Phones fit all three buttons on one row, so "Accept All" shortens to "Accept" there.
+        acceptButtonText={
+          <>
+            Accept<span className="max-sm:hidden"> All</span>
+          </>
+        }
         trapFocus={false}
         theme={{
           "banner.card": {
@@ -44,11 +50,11 @@ export function ConsentControls() {
           },
           "banner.footer": {
             noStyle: true,
-            className: "flex flex-col justify-between gap-2 px-4 py-2.5 sm:flex-row",
+            className: "flex justify-between gap-2 px-4 py-2.5",
           },
           "banner.footer.sub-group": {
             noStyle: true,
-            className: "flex flex-wrap items-center gap-2",
+            className: "flex flex-2 items-center gap-2 sm:flex-none",
           },
           "banner.footer.reject-button": secondaryButton,
           "banner.footer.accept-button": secondaryButton,

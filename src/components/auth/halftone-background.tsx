@@ -19,6 +19,8 @@ precision highp float;
 
 uniform vec2 uResolution;
 uniform float uTime;
+// The dot colour, resolved from the canvas's CSS colour so the paper can stay transparent.
+uniform vec3 uInk;
 // Normalized pointer position and the time of the press.
 uniform vec3 uClicks[${MAX_CLICKS}];
 out vec4 fragColor;
@@ -73,10 +75,20 @@ void main() {
         feed = max(feed, exp(-ring * ring - age - 10.0 * radius));
     }
 
-    // Transparent squares reveal the canvas's CSS brand color through the white paper.
-    float paper = 1.0 - step(0.5, feed + bayer8(pixel) - 0.5);
-    fragColor = vec4(paper);
+    // Dots are drawn in the brand colour; the paper stays transparent so the page shows through in either theme.
+    float ink = step(0.5, feed + bayer8(pixel) - 0.5);
+    fragColor = vec4(uInk * ink, ink);
 }`
+
+/** Resolves the canvas's computed CSS colour (any colour space) to sRGB channels in 0..1. */
+function resolveInk(canvas: HTMLCanvasElement): [number, number, number] {
+    const probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true })
+    if (!probe) return [1, 0.5, 0.2]
+    probe.fillStyle = getComputedStyle(canvas).color
+    probe.fillRect(0, 0, 1, 1)
+    const [red, green, blue] = probe.getImageData(0, 0, 1, 1).data
+    return [red / 255, green / 255, blue / 255]
+}
 
 function startDither(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext, interactive: boolean) {
     const program = gl.createProgram()
@@ -106,6 +118,8 @@ function startDither(canvas: HTMLCanvasElement, gl: WebGL2RenderingContext, inte
     const resolution = gl.getUniformLocation(program, "uResolution")
     const time = gl.getUniformLocation(program, "uTime")
     const clickPositions = gl.getUniformLocation(program, "uClicks[0]")
+    const [red, green, blue] = resolveInk(canvas)
+    gl.uniform3f(gl.getUniformLocation(program, "uInk"), red, green, blue)
     const clicks = new Float32Array(MAX_CLICKS * 3).fill(-1)
     gl.uniform3fv(clickPositions, clicks)
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -224,7 +238,8 @@ export default function HalftoneBackground({ subtle = false }: { subtle?: boolea
             className={cn(
                 "pointer-events-none absolute inset-x-0 -z-10 w-full [image-rendering:pixelated]",
                 "bg-[repeating-conic-gradient(var(--primary)_0_25%,transparent_0_100%)] bg-size-[8px_8px]",
-                "data-rendered:bg-none data-rendered:bg-primary",
+                "text-primary data-rendered:bg-none",
+                "dark:opacity-0 dark:data-visible:opacity-60",
                 "opacity-0 data-visible:opacity-100 motion-safe:transition-opacity motion-safe:duration-300 motion-safe:ease-out",
                 subtle
                     ? "top-0 h-56 mask-[linear-gradient(to_bottom,rgba(0,0,0,0.7),rgba(0,0,0,0.05))] sm:h-64"

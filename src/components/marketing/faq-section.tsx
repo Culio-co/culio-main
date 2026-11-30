@@ -24,9 +24,9 @@ export type FaqGroup = { id: string; title: string; items: FaqItem[] }
 export function FaqSection({ groups, description }: { groups: FaqGroup[]; description: ReactNode }) {
     return (
         <section id="faq" aria-labelledby="faq-title" className="scroll-mt-18 border-t border-dashed border-border">
-            <div className="mx-auto w-full max-w-240 border-x border-dashed border-border 2xl:max-w-292 3xl:max-w-312">
+            <div className="mx-auto w-full max-w-[calc(100%-2rem)] border-x border-dashed border-border md:max-w-[calc(100%-8rem)] xl:max-w-240 2xl:max-w-292 3xl:max-w-312">
                 <header className="relative isolate grid min-h-64 content-start gap-7 overflow-hidden border-b border-dashed border-border bg-background px-5 pt-10 pb-14 sm:px-8 md:min-h-74 md:grid-cols-[44%_minmax(0,1fr)] md:gap-0 md:px-0 md:pt-17">
-                    <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 -z-10 w-full mask-[linear-gradient(to_bottom,black_50%,transparent_78%)] md:w-3/5 md:mask-intersect md:mask-[linear-gradient(to_right,transparent,black_58%),linear-gradient(to_bottom,black_58%,transparent_78%)]">
+                    <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 -z-10 hidden w-full md:block mask-[linear-gradient(to_bottom,black_50%,transparent_78%)] md:w-3/5 md:mask-intersect md:mask-[linear-gradient(to_right,transparent,black_58%),linear-gradient(to_bottom,black_58%,transparent_78%)]">
                         <MarketingDither className="opacity-15" />
                     </div>
                     <div className="flex w-fit items-center gap-2.5 self-start border-b border-dashed border-border pb-3 text-sm font-medium md:ml-8 md:mt-2 lg:ml-12">
@@ -43,7 +43,7 @@ export function FaqSection({ groups, description }: { groups: FaqGroup[]; descri
                             {"asked "}
                             <span className="text-primary">questions</span>
                         </h2>
-                        <p className="mt-4 max-w-72 text-sm text-muted-foreground md:text-base">
+                        <p className="mt-4 max-w-72 text-muted-foreground text-base">
                             {description}
                         </p>
                     </div>
@@ -51,7 +51,7 @@ export function FaqSection({ groups, description }: { groups: FaqGroup[]; descri
 
                 {groups.map(({ id, title, items }) => (
                     <section key={id} aria-labelledby={`faq-${id}-title`} className="grid border-b border-dashed border-border last:border-b-0 md:grid-cols-[44%_minmax(0,1fr)]">
-                        <div className="sticky top-17 z-10 self-start border-b border-dashed border-border bg-muted px-5 py-4 sm:px-8 md:static md:self-stretch md:border-r md:border-b-0 md:bg-background md:p-0">
+                        <div className="sticky top-16 z-10 self-start border-b border-dashed border-border px-5 py-4 sm:px-8 md:static md:self-stretch md:border-r md:border-b-0 bg-background md:p-0">
                             <h3 id={`faq-${id}-title`} className="text-base font-medium tracking-tight md:sticky md:top-17 md:bg-background md:px-8 md:py-5 md:text-lg lg:px-12">
                                 {title}
                             </h3>
