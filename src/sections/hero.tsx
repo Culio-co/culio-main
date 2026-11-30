@@ -1,32 +1,21 @@
 "use client";
 
 import { openCulioSetupBookingWhenVisible } from "@/components/common/cal-trigger";
-import { MarketingDither } from "@/components/common/marketing-dither";
-import { PixelLoader, type PixelLoaderVariant } from "@/components/common/pixel-loader";
 import { SwellBadge } from "@/components/common/swell-badge";
 import { Button } from "@/components/ui/button";
 import { appHref } from "@/lib/site-urls";
 import { cn } from "@/lib/utils";
-import { IconArrowRight, IconBuildingStore, IconX } from "@tabler/icons-react";
 import Link from "next/link";
-import { useRef, useState, type FormEvent } from "react";
+import { useState } from "react";
 import { HeroIllustration, type HeroGoal } from "./hero-illustration";
 
-// The goal sets what the illustration's read-out says the customer did.
-const GOALS: { label: HeroGoal; variant: PixelLoaderVariant }[] = [
-    { label: "Promo", variant: "centerOut" },
-    { label: "Winback", variant: "cornersIn" },
-    { label: "Reminder", variant: "rows" },
-    { label: "Enquiry", variant: "crux" },
-];
+// What the illustration's read-out says the customer did.
+const GOAL: HeroGoal = "Winback";
 
 const SAMPLE_BUSINESS = "Glow Studio";
 
 const STAR_PATH = "M12 0C12 9 9 12 0 12C9 12 12 15 12 24C12 15 15 12 24 12C15 12 12 9 12 0Z";
 const signUpHref = appHref("/sign-up");
-
-const focusRing = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
-
 
 function GridIntersection({ className }: { className: string }) {
     return (
@@ -44,13 +33,8 @@ function GridIntersection({ className }: { className: string }) {
 }
 
 export function Hero() {
-    const [goalLabel, setGoalLabel] = useState<HeroGoal>("Winback");
-    const [businessName, setBusinessName] = useState("");
     const [bookingDemo, setBookingDemo] = useState(false);
     const [bookingError, setBookingError] = useState(false);
-    const inputRef = useRef<HTMLInputElement>(null);
-    const goal = GOALS.find((item) => item.label === goalLabel)!;
-    const business = businessName.trim() || SAMPLE_BUSINESS;
 
     async function bookDemo() {
         if (bookingDemo) return;
@@ -63,11 +47,6 @@ export function Hero() {
         } finally {
             setBookingDemo(false);
         }
-    }
-
-    function startWithTemplate(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
-        window.location.assign(signUpHref);
     }
 
     return (
@@ -144,86 +123,9 @@ export function Hero() {
                     )}
                 </div>
 
-                {/* Type a business name and pick a goal; the illustration's read-out follows both. */}
-                <div className="relative mx-auto mt-7 w-full max-w-162 px-6 max-sm:px-3.5">
-                    <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute -top-40 left-1/2 -z-10 h-90 w-240 -translate-x-1/2 mask-radial-from-40% mask-radial-to-75% max-sm:-top-30 max-sm:h-75 max-sm:w-165"
-                    >
-                        <MarketingDither className="opacity-15" />
-                    </div>
-                    <form
-                        className="relative rounded-2xl border bg-background shadow-2xs"
-                        onSubmit={startWithTemplate}
-                        aria-label="See Culio send a message for your business"
-                    >
-                        <div className="flex min-h-14 items-center gap-3 border-b px-5 py-3 text-muted-foreground max-sm:gap-2 max-sm:px-4">
-                            <IconBuildingStore aria-hidden="true" className="size-4.5 shrink-0" stroke={1.75} />
-                            <input
-                                ref={inputRef}
-                                className="w-full min-w-0 border-0 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground max-sm:text-sm"
-                                aria-label="Your business name"
-                                value={businessName}
-                                maxLength={40}
-                                onChange={(event) => setBusinessName(event.target.value)}
-                                placeholder="Your business name, e.g. Ama's Salon"
-                                autoComplete="organization"
-                            />
-                            {businessName && (
-                                <button
-                                    type="button"
-                                    className={cn("grid size-6 shrink-0 cursor-pointer place-items-center rounded-md", focusRing)}
-                                    aria-label="Clear business name"
-                                    onClick={() => {
-                                        setBusinessName("");
-                                        inputRef.current?.focus();
-                                    }}
-                                >
-                                    <IconX className="size-4" />
-                                </button>
-                            )}
-                        </div>
-
-                        <div className="flex items-center justify-between gap-2.5 p-2.5 max-sm:gap-2 max-sm:p-2">
-                            <div className="flex max-w-sm min-w-0 flex-1 gap-0.5 rounded-lg bg-secondary p-1" role="group" aria-label="Message goal">
-                                {GOALS.map((item) => (
-                                    <button
-                                        key={item.label}
-                                        className={cn(
-                                            "flex h-8 flex-1 cursor-pointer items-center justify-center gap-2 rounded-md px-2",
-                                            "text-sm text-muted-foreground transition-colors duration-150 ease-out",
-                                            "hover:text-foreground motion-reduce:transition-none",
-                                            "aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-xs",
-                                            "max-sm:h-9 max-sm:gap-1 max-sm:px-1.5 max-sm:text-xs",
-                                            focusRing,
-                                        )}
-                                        type="button"
-                                        aria-pressed={goalLabel === item.label}
-                                        onClick={() => setGoalLabel(item.label)}
-                                    >
-                                        <PixelLoader
-                                            variant={item.variant}
-                                            className={cn(
-                                                "shrink-0 max-sm:hidden",
-                                                goalLabel === item.label
-                                                    ? "text-primary"
-                                                    : "text-muted-foreground *:animate-none! *:data-[lit=true]:opacity-40!",
-                                            )}
-                                        />
-                                        {item.label}
-                                    </button>
-                                ))}
-                            </div>
-                            <Button type="submit" size="icon-lg" className="h-10 w-16 shrink-0 max-sm:w-10" aria-label="Start free with this message">
-                                <IconArrowRight className="size-5" />
-                            </Button>
-                        </div>
-                    </form>
-                </div>
-
                 {/* Illustration slot */}
-                <div className="relative mx-auto mt-8 aspect-744/575 w-full max-w-240 px-2 max-sm:mt-6 max-sm:px-0">
-                    <HeroIllustration goal={goal.label} business={business} />
+                <div className="relative mx-auto mt-12 aspect-744/575 w-full max-w-240 px-2 max-sm:mt-6 max-sm:px-0">
+                    <HeroIllustration goal={GOAL} business={SAMPLE_BUSINESS} />
                     <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-linear-to-b from-transparent to-background" />
                 </div>
             </div>

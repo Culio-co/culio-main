@@ -15,7 +15,14 @@ const blurLayers = [
 ]
 
 /** Sits over the bottom of a positioned box and blurs whatever scrolls beneath it. */
-export function ProgressiveBlur({ className }: { className?: string }) {
+export function ProgressiveBlur({
+  className,
+  tint = "from-card/35",
+}: {
+  className?: string
+  /** The colour the bottom edge fades toward; match it to the surface underneath. */
+  tint?: string
+}) {
   return (
     <div
       aria-hidden="true"
@@ -26,7 +33,7 @@ export function ProgressiveBlur({ className }: { className?: string }) {
           <div key={layer} className={cn("absolute inset-0", layer)} />
         ))}
       </div>
-      <div className="absolute inset-0 bg-linear-to-t from-card/35 to-transparent to-70%" />
+      <div className={cn("absolute inset-0 bg-linear-to-t to-transparent to-70%", tint)} />
     </div>
   )
 }
