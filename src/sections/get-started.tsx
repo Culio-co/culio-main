@@ -51,10 +51,10 @@ export function GetStarted() {
                 className="relative isolate mx-auto flex w-full max-w-[calc(100%-2rem)] flex-col items-center border-x border-t border-dashed border-border md:max-w-[calc(100%-8rem)] xl:max-w-240 2xl:max-w-292 3xl:max-w-312"
             >
                 <div className="relative isolate flex w-full flex-col items-center px-6 pt-20 pb-20 text-center md:pt-24 md:pb-16">
-                    {/* The dither frames the copy: an oval mask keeps it off the heading, text and buttons. */}
+                    {/* The dither frames the copy: an oval mask keeps it off the heading, text and buttons. Hidden on phones, where it reads as a different section colour. */}
                     <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_42%_48%_at_50%_52%,transparent_70%,black_100%)]"
+                        className="pointer-events-none absolute inset-0 -z-10 hidden [mask-image:radial-gradient(ellipse_42%_48%_at_50%_52%,transparent_70%,black_100%)] md:block"
                     >
                         <MarketingDither className="opacity-15" />
                     </div>
