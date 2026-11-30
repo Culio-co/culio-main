@@ -3,6 +3,7 @@ import Navigation from "@/sections/navigation";
 import { ConsentManager } from "@/components/common/consent-manager";
 import LenisWrapper from "@/components/common/lenis-wrapper";
 import { MarketingThemeShell } from "@/components/common/marketing-theme-toggle";
+import { MarketingProgressiveBlur } from "@/components/common/marketing-progressive-blur";
 
 const MainLayout = ({ children }: { children: React.ReactNode }) => {
     return (
@@ -14,6 +15,7 @@ const MainLayout = ({ children }: { children: React.ReactNode }) => {
                 </LenisWrapper>
             </main>
             <Footer />
+            <MarketingProgressiveBlur />
         </MarketingThemeShell>
     );
 };
