@@ -43,7 +43,7 @@ export const Timeline = ({ data }: { data: TimelineEntry[] }) => {
                     >
                         <div className="sticky flex flex-col md:flex-row z-40 items-start top-40 self-start max-w-xs md:max-w-xs lg:max-w-sm md:w-sm lg:w-full">
                             <div className="h-8 absolute hidden md:flex md:left-[65%] lg:left-[60%] w-8 bg-background items-center justify-center -mt-2">
-                                <div className="h-4 w-4 bg-white border border-edge p-2" />
+                                <div className="h-4 w-4 border border-dashed border-edge bg-background p-2" />
                             </div>
                             <div className="hidden md:block items-start lg:pl-12 md:-mt-4">
                                 <div className="flex flex-col items-center gap-2 mt-4">
@@ -73,14 +73,14 @@ export const Timeline = ({ data }: { data: TimelineEntry[] }) => {
                     style={{
                         height: height + "px",
                     }}
-                    className=" hidden md:block absolute left-6 md:left-[28%] -translate-x-1/2 top-12 overflow-hidden w-[2px] bg-black/5"
+                    className="absolute top-12 left-6 hidden w-[2px] -translate-x-1/2 overflow-hidden bg-foreground/5 mask-[repeating-linear-gradient(to_bottom,black_0_4px,transparent_4px_8px)] md:left-[28%] md:block"
                 >
                     <motion.div
                         style={{
                             height: heightTransform,
                             opacity: opacityTransform,
                         }}
-                        className="absolute inset-x-0 top-0 w-[2px] bg-linear-to-t from-primary via-accent to-black/10 from-0% via-10% rounded-full"
+                        className="absolute inset-x-0 top-0 w-[2px] rounded-full bg-linear-to-t from-primary from-0% via-accent via-10% to-foreground/10"
                     />
                 </div>
             </div>

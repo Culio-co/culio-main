@@ -1,16 +1,11 @@
 import { SiteAnalytics } from "@/components/common/site-analytics";
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist } from "next/font/google";
 import { ConvexClientProvider } from "./ConvexClientProvider";
 import "./globals.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
   subsets: ["latin"],
 });
 
@@ -61,9 +56,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="text-[length:90%]" suppressHydrationWarning>
+    <html lang="en" className="text-[length:90%] max-lg:has-data-[marketing-mobile-menu-open]:overflow-hidden" suppressHydrationWarning>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased font-sans select-none overflow-x-hidden`}
+        className={`${geistSans.variable} antialiased font-sans select-none overflow-x-hidden has-data-[marketing-shell]:overflow-x-clip`}
       >
         <SiteAnalytics />
 

@@ -11,8 +11,8 @@ export function RoadmapTimeline() {
         {
             content: (
                 <div key="roadmap-0">
-                    <div className=" w-full h-66 md:h-72 lg:h-90 bg-white relative border border-edge">
-                        <Image fill src="/assets/thumbnail.webp" className=" object-cover object-top border border-white/10" quality={100} alt="Culio Dashboard Design" />
+                    <div className="relative h-66 w-full border border-dashed border-edge bg-background md:h-72 lg:h-90">
+                        <Image fill src="/assets/thumbnail.webp" className=" object-cover object-top border border-dashed border-white/10" quality={100} alt="Culio Dashboard Design" />
                     </div>
                     <h3 className="text-xl tracking-tight text-left mt-4 font-medium font-sans">
                         Culio Dashboard — UX & UI Design Complete
@@ -32,8 +32,8 @@ export function RoadmapTimeline() {
         {
             content: (
                 <div key="roadmap-1">
-                    <div className=" w-full h-66 md:h-72 lg:h-90 bg-white relative border border-edge">
-                        <Image fill src="/assets/roadmap-1.png" className=" object-contain object-top-left md:object-top border border-white/10" quality={100} alt="Changelog latest" />
+                    <div className="relative h-66 w-full border border-dashed border-edge bg-background md:h-72 lg:h-90">
+                        <Image fill src="/assets/roadmap-1.png" className=" object-contain object-top-left md:object-top border border-dashed border-white/10" quality={100} alt="Changelog latest" />
                     </div>
                     <h3 className="text-xl tracking-tight text-left mt-4 font-medium font-sans">
                         Official WhatsApp Broadcast Engine Live
@@ -52,7 +52,7 @@ export function RoadmapTimeline() {
         },
     ];
     return (
-        <div className="w-full relative overflow-clip pb-20">
+        <div id="changelog" className="relative w-full scroll-mt-24 overflow-clip pb-20">
             <Timeline data={data} />
         </div>
     );

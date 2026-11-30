@@ -21,7 +21,7 @@ const components: PortableTextComponents = {
     normal: ({ children }) => <p className="my-[1.2em]">{children}</p>,
     h2: ({ children, value }) => <h2 id={headingId(value._key)} className="mt-[1.6em] mb-[.6em] scroll-mt-25 text-[1.75rem] font-medium leading-[1.3] tracking-[-.03em]">{children}</h2>,
     h3: ({ children, value }) => <h3 id={headingId(value._key)} className="mt-[1.4em] mb-[.5em] scroll-mt-25 text-[1.3rem] font-medium leading-[1.4]">{children}</h3>,
-    blockquote: ({ children }) => <blockquote className="my-[1.5em] border-l-3 border-[#ed8757] pl-6 opacity-80">{children}</blockquote>,
+    blockquote: ({ children }) => <blockquote className="my-[1.5em] border-l-3 border-dashed border-[#ed8757] pl-6 opacity-80">{children}</blockquote>,
   },
   list: {
     bullet: ({ children }) => <ul className="my-[1em] list-disc pl-[1.6em]">{children}</ul>,
@@ -33,7 +33,7 @@ const components: PortableTextComponents = {
     em: ({ children }) => <em>{children}</em>,
     underline: ({ children }) => <u>{children}</u>,
     "strike-through": ({ children }) => <s>{children}</s>,
-    code: ({ children }) => <code className="font-mono text-[.875em]">{children}</code>,
+    code: ({ children }) => <code className="text-[.875em]">{children}</code>,
     link: ({ children, value }) => {
       const href = typeof value?.href === "string" ? value.href : "#";
       const external = /^https?:\/\//.test(href) && !href.startsWith("https://culio.co");

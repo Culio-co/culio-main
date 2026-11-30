@@ -22,8 +22,8 @@ export const LegalPage = ({ badge, title, lastUpdated, intro, sections }: LegalP
         <div className="w-screen overflow-x-hidden">
             <SlashSeparator />
             <section className="flex flex-col px-2">
-                <div className="screen-line-before screen-line-after relative mx-auto flex w-full flex-col border-x border-edge md:max-w-3xl lg:max-w-5xl xl:max-w-6xl 2xl:max-w-7xl">
-                    <header className="flex flex-col items-start border-b border-edge px-4 pt-16 pb-10 md:px-8 lg:pt-20">
+                <div className="screen-line-before screen-line-after relative mx-auto flex w-full flex-col border-x border-dashed border-edge md:max-w-3xl lg:max-w-5xl xl:max-w-6xl 2xl:max-w-292 3xl:max-w-312">
+                    <header className="flex flex-col items-start border-b border-dashed border-edge px-4 pt-16 pb-10 md:px-8 lg:pt-20">
                         <Badge>
                             <aside className="mr-1 aspect-square size-2 bg-primary md:size-2.5" />
                             {badge}
@@ -31,7 +31,7 @@ export const LegalPage = ({ badge, title, lastUpdated, intro, sections }: LegalP
                         <h1 className="mt-4 text-[40px] leading-[1.1] tracking-tighter lg:text-6xl">
                             {title}
                         </h1>
-                        <p className="mt-3 font-mono text-xs uppercase text-muted-foreground">
+                        <p className="mt-3 text-xs uppercase text-muted-foreground">
                             Last updated: {lastUpdated}
                         </p>
                     </header>
@@ -39,10 +39,10 @@ export const LegalPage = ({ badge, title, lastUpdated, intro, sections }: LegalP
                     <div className="grid grid-cols-1 lg:grid-cols-[240px_1fr]">
                         <nav
                             aria-label="On this page"
-                            className="hidden border-r border-edge px-4 py-10 lg:block"
+                            className="hidden border-r border-dashed border-edge px-4 py-10 lg:block"
                         >
                             <div className="sticky top-28">
-                                <p className="mb-3 font-mono text-xs uppercase text-muted-foreground">
+                                <p className="mb-3 text-xs uppercase text-muted-foreground">
                                     On this page
                                 </p>
                                 <ol className="flex flex-col gap-2 text-sm tracking-tight">
@@ -75,7 +75,7 @@ export const LegalPage = ({ badge, title, lastUpdated, intro, sections }: LegalP
                                 <section
                                     key={section.id}
                                     id={section.id}
-                                    className="scroll-mt-28 border-t border-edge pt-8 mt-8 first-of-type:mt-10"
+                                    className="scroll-mt-28 border-t border-dashed border-edge pt-8 mt-8 first-of-type:mt-10"
                                 >
                                     <h2 className="text-2xl font-medium tracking-tighter text-foreground">
                                         {index + 1}. {section.title}
