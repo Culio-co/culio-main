@@ -1,7 +1,8 @@
 import type { Metadata } from "next"
 
+import { MarketingPricing } from "@/components/marketing/marketing-pricing"
+
 import PricingFaq from "./pricing-faq"
-import PublicPricing from "./public-pricing"
 
 export const metadata: Metadata = {
     title: "Pricing | Culio",
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 export default function PricingPage() {
     return (
         <>
-            <PublicPricing />
+            <MarketingPricing />
             <PricingFaq />
         </>
     )

@@ -27,12 +27,14 @@ function CurrencyFlag({ currency }: { currency: DisplayCurrency }) {
 type PricingCurrencyPickerProps = {
     currency: DisplayCurrency
     disabled: boolean
+    placement?: "above" | "below"
     onChange: (currency: DisplayCurrency) => void
 }
 
 export function PricingCurrencyPicker({
     currency,
     disabled,
+    placement = "above",
     onChange,
 }: PricingCurrencyPickerProps) {
     const [open, setOpen] = useState(false)
@@ -128,14 +130,15 @@ export function PricingCurrencyPicker({
             <AnimatePresence initial={false}>
                 {open && (
                     <motion.div
-                        initial={reduced ? false : { opacity: 0, y: 6 }}
+                        initial={reduced ? false : { opacity: 0, y: placement === "below" ? -6 : 6 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0 }}
                         transition={{ duration: reduced ? 0 : 0.22 }}
-                        className={
-                            "absolute bottom-[calc(100%+8px)] left-1/2 z-30 w-72 max-w-[calc(100vw-3rem)] -translate-x-1/2"
-                            + " overflow-hidden rounded-xl border bg-background shadow-xl"
-                        }
+                        className={cn(
+                            "absolute left-1/2 z-30 w-72 max-w-[calc(100vw-3rem)] -translate-x-1/2",
+                            "overflow-hidden rounded-xl border bg-background shadow-xl",
+                            placement === "below" ? "top-[calc(100%+8px)]" : "bottom-[calc(100%+8px)]",
+                        )}
                     >
                         <ul
                             id={id}

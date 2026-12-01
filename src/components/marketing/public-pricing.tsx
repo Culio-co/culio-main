@@ -8,16 +8,17 @@ import HalftoneBackground from "@/components/auth/halftone-background"
 import { ActivationPlanCard, MoneyTicker } from "@/components/onboarding/activation-plan-card"
 import { activationPlans, type ActivationPlan } from "@/components/onboarding/activation-plans"
 import { PricingBillingTabs } from "@/components/onboarding/pricing-billing-tabs"
+import { PricingCurrencyPicker } from "@/components/onboarding/pricing-currency-picker"
 import { buttonVariants } from "@/components/ui/button"
-import { corePlanPrices, formatPrice } from "@/lib/activation-currency"
+import { corePlanPrices, formatPrice, type DisplayCurrency } from "@/lib/activation-currency"
 import { appHref } from "@/lib/site-urls"
+import { cn } from "@/lib/utils"
 
-import type { CoreBillingPeriod } from "../../../../convex/lib/billing"
-import { TRIAL_DAYS } from "../../../../convex/lib/plans"
-import { coreTermTotal } from "../../../../convex/lib/regionalPricing"
+import type { CoreBillingPeriod } from "../../../convex/lib/billing"
+import { TRIAL_DAYS } from "../../../convex/lib/plans"
+import { coreTermTotal } from "../../../convex/lib/regionalPricing"
 
 const enterEase = [0.22, 1, 0.36, 1] as const
-const currency = "GHS"
 
 const periodLabels = {
     monthly: "month",
@@ -56,8 +57,13 @@ function PlanAction({ plan }: { plan: ActivationPlan["id"] }) {
     )
 }
 
-export default function PublicPricing() {
+export function PublicPricing({ initialCurrency, embedded }: {
+    initialCurrency: DisplayCurrency
+    embedded: boolean
+}) {
     const reduced = useReducedMotion()
+    const [currency, setCurrency] = useState(initialCurrency)
+    const Heading = embedded ? motion.h2 : motion.h1
     const [period, setPeriod] = useState<CoreBillingPeriod>("annual")
 
     const prices = corePlanPrices[currency]
@@ -67,9 +73,13 @@ export default function PublicPricing() {
     const fiveYearSavings = fiveYearBase - coreTermTotal(prices, "five-year")
     const total = coreTermTotal(prices, period)
 
-    const coreNote = period === "five-year"
-        ? "Paid once for five years"
-        : "One-time MoMo payment in Ghana"
+    const coreNote = currency === "EUR" || currency === "GBP"
+        ? "Checkout is available in USD"
+        : period === "five-year"
+            ? "Paid once for five years"
+            : currency === "GHS"
+                ? "One-time MoMo payment in Ghana"
+                : "Pay by card in USD"
 
     const cards = {
         trial: {
@@ -92,14 +102,20 @@ export default function PublicPricing() {
 
     return (
         <MotionConfig reducedMotion="user">
-            <section aria-labelledby="pricing-title" className="relative isolate flex min-h-[calc(100dvh-8rem)] flex-col bg-background text-foreground">
+            <section
+                aria-labelledby="pricing-title"
+                className={cn(
+                    "relative isolate flex flex-col bg-background text-foreground",
+                    !embedded && "min-h-[calc(100dvh-8rem)]",
+                )}
+            >
                 <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 mx-auto h-56 w-full max-w-[calc(100%-2rem)] overflow-hidden sm:h-64 md:max-w-[calc(100%-8rem)] xl:max-w-240 2xl:max-w-292 3xl:max-w-312">
                     <HalftoneBackground subtle />
                 </div>
                 <div aria-hidden="true" className="mx-auto w-full max-w-[calc(100%-2rem)] grow border-x border-dashed md:max-w-[calc(100%-8rem)] xl:max-w-240 2xl:max-w-292 3xl:max-w-312" />
-                <header className="mx-auto w-full max-w-[calc(100%-2rem)] border-x border-dashed px-6 pt-20 pb-8 text-center md:max-w-[calc(100%-8rem)] xl:max-w-240 2xl:max-w-292 3xl:max-w-312">
+                <header className="relative z-10 mx-auto w-full max-w-[calc(100%-2rem)] border-x border-dashed px-6 pt-20 pb-8 text-center md:max-w-[calc(100%-8rem)] xl:max-w-240 2xl:max-w-292 3xl:max-w-312">
                     <div className="relative isolate mx-auto w-fit max-w-full before:pointer-events-none before:absolute before:-inset-3 before:-z-10 before:rounded-2xl before:bg-background before:shadow-[0_0_1rem_1rem_var(--background)]">
-                        <motion.h1
+                        <Heading
                             id="pricing-title"
                             initial={reduced ? false : { opacity: 0, y: 12, filter: "blur(8px)" }}
                             whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
@@ -108,7 +124,7 @@ export default function PublicPricing() {
                             className="text-4xl md:text-5xl font-medium tracking-tight text-balance"
                         >
                             Choose your plan
-                        </motion.h1>
+                        </Heading>
                         <motion.p
                             initial={reduced ? false : { opacity: 0, y: 12 }}
                             whileInView={{ opacity: 1, y: 0 }}
@@ -125,6 +141,14 @@ export default function PublicPricing() {
                             fiveYearDiscount={Math.round(fiveYearSavings / fiveYearBase * 100)}
                             onChange={setPeriod}
                         />
+                        <div className="relative z-40 mt-4 flex justify-center">
+                            <PricingCurrencyPicker
+                                currency={currency}
+                                disabled={false}
+                                placement="below"
+                                onChange={setCurrency}
+                            />
+                        </div>
                     </div>
                 </header>
                 <div id="plans" className="scroll-mt-18 border-y border-dashed">

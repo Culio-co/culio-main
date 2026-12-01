@@ -32,6 +32,23 @@ export const displayCurrencies = {
 export type DisplayCurrency = keyof typeof displayCurrencies
 export const currencyCodes = Object.keys(displayCurrencies) as DisplayCurrency[]
 
+// EUR is the display currency across Europe, including countries outside the eurozone.
+const europeanCountries = new Set([
+    "AD", "AL", "AT", "AX", "BA", "BE", "BG", "BY", "CH", "CY", "CZ", "DE",
+    "DK", "EE", "ES", "FI", "FO", "FR", "GI", "GR", "HR", "HU", "IE", "IS",
+    "IT", "LI", "LT", "LU", "LV", "MC", "MD", "ME", "MK", "MT", "NL", "NO",
+    "PL", "PT", "RO", "RS", "RU", "SE", "SI", "SJ", "SK", "SM", "TR", "UA",
+    "VA", "XK",
+])
+const sterlingCountries = new Set(["GB", "UK", "GG", "IM", "JE"])
+
+export function displayCurrencyForCountry(country?: string | null): DisplayCurrency {
+    const code = country?.trim().toUpperCase() ?? ""
+    if (code === "GH") return "GHS"
+    if (sterlingCountries.has(code)) return "GBP"
+    return europeanCountries.has(code) ? "EUR" : "USD"
+}
+
 export function formatPrice(amount: number, currency: DisplayCurrency) {
     const cents = Math.round(amount * 100)
     const formattedAmount = (cents / 100).toLocaleString("en-US", {
