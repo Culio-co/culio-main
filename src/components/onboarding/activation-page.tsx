@@ -32,6 +32,7 @@ type Props = {
     userId: string
     image?: string | null
     pricing: RegionalPricing & { paidTest: boolean }
+    initialCurrency: DisplayCurrency
     workspaceStatus?: "active" | "trialing" | "trial_expired" | "past_due"
     canStartFreeCheckout: boolean
 }
@@ -40,12 +41,13 @@ export default function ActivationPage({
     userId,
     image,
     pricing,
+    initialCurrency,
     workspaceStatus,
     canStartFreeCheckout,
 }: Props) {
     const router = useRouter()
     const reduced = useReducedMotion()
-    const [currency, setCurrency] = useState<DisplayCurrency>("GHS")
+    const [currency, setCurrency] = useState(initialCurrency)
     const [period, setPeriod] = useState<CoreBillingPeriod>("annual")
     const [loading, setLoading] = useState<"core" | "test" | null>(null)
     const [openingTrial, startNavigation] = useTransition()
@@ -70,7 +72,7 @@ export default function ActivationPage({
         : null
     const checkoutIssue = supported
         ? pricing.issue || momoUnavailable
-        : `Checkout in ${currency} is coming soon.`
+        : "Switch to USD to pay by card."
 
     const rateNote = period === "annual"
         ? `${formatPrice(prices.annualMonthlyPrice, currency)}/month, billed yearly.`
