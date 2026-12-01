@@ -1,6 +1,5 @@
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogClose, DialogFooter, DialogTitle } from "@/components/ui/dialog"
-import Link from "next/link"
 import { Badge } from "../ui/badge"
 import Image from "next/image"
 
@@ -17,18 +16,10 @@ export const SuccessDialog = ({ isOpen, setIsOpen }: SuccessDialogProps) => {
                 className="sm:max-w-sm"
                 bodyClassName="p-0"
                 footer={
-                    <DialogFooter className="grid grid-cols-1 sm:grid-cols-[1fr_2fr]">
+                    <DialogFooter>
                         <DialogClose render={
                             <Button variant="outline">Close</Button>
                         } />
-                        <Link
-                            className="w-full"
-                            href="/roadmap"
-                        >
-                            <Button className="w-full">
-                                Follow our roadmap
-                            </Button>
-                        </Link>
                     </DialogFooter>
                 }
             >

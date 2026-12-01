@@ -56,7 +56,7 @@ Convex environment variables for WhatsApp. None is set yet; without them, real W
 
 ## Domains: culio.co and app.culio.co
 
-culio.co serves the marketing site (home, blog, roadmap, contact, terms, privacy). app.culio.co serves sign-in, sign-up, password recovery, email verification, onboarding, the dashboard, activation, billing return, team invites (/invite) and /admin. Capture links (/l, /o) and /widget.js work on both hosts so printed QR codes keep working. `src/proxy.ts` sends each path to its host (rules in `src/lib/host-routing.ts`); old /auth/* links redirect to the new paths. Both hosts are the same Vercel project.
+culio.co serves the marketing site (home, blog, pricing, contact, terms, privacy). app.culio.co serves sign-in, sign-up, password recovery, email verification, onboarding, the dashboard, activation, billing return, team invites (/invite) and /admin. Capture links (/l, /o) and /widget.js work on both hosts so printed QR codes keep working. `src/proxy.ts` sends each path to its host (rules in `src/lib/host-routing.ts`); old /auth/* links redirect to the new paths. Both hosts are the same Vercel project.
 
 The split is off until NEXT_PUBLIC_SITE_URL and NEXT_PUBLIC_APP_URL are both set and different. With it off (local dev, previews) every page is served from one host.
 
