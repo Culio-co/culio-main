@@ -11,8 +11,6 @@ import {
     IconCode,
     IconFileText,
     IconHelpCircle,
-    IconHistory,
-    IconMap,
     IconMessage,
     IconMessages,
     IconPlug,
@@ -150,18 +148,6 @@ export const resourceColumns: NavigationColumn[] = [
     {
         title: "Resources",
         items: [
-            {
-                title: "Roadmap",
-                description: "See what we’re building next",
-                href: "/roadmap",
-                icon: IconMap,
-            },
-            {
-                title: "Changelog",
-                description: "See what’s shipped in Culio",
-                href: "/roadmap#changelog",
-                icon: IconHistory,
-            },
             {
                 title: "Culio Blog",
                 description: "Read product updates and practical advice",

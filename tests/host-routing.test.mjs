@@ -12,7 +12,7 @@ test("marketing host sends app pages to app.culio.co", () => {
 });
 
 test("marketing host serves marketing pages", () => {
-  for (const path of ["/", "/blog", "/blog/hello", "/contact", "/roadmap", "/terms", "/privacy", "/sign-upx", "/dashboards"]) {
+  for (const path of ["/", "/blog", "/blog/hello", "/contact", "/pricing", "/terms", "/privacy", "/sign-upx", "/dashboards"]) {
     assert.deepEqual(route("culio.co", path), { type: "next" }, path);
   }
 });

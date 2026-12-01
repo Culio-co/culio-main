@@ -34,7 +34,7 @@ export const termsSections: LegalSection[] = [
                 Culio is an AI customer communication platform in development. It is designed to
                 help businesses answer customer questions, qualify leads, book appointments and
                 follow up across WhatsApp, Instagram and their website. Descriptions of Culio on the
-                Site, including our roadmap, describe what we plan to build. They are not a promise
+                Site describe what we plan to build. They are not a promise
                 that any particular feature will be available, or available by a particular date.
             </p>
         ),

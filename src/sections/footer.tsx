@@ -59,7 +59,6 @@ const linkColumns: { title: string; links: FooterDestination[] }[] = [
         title: "Company",
         links: [
             { label: "About Culio", href: "/terms#about-culio" },
-            { label: "Product roadmap", href: "/roadmap" },
             { label: "Blog", href: "/blog" },
             { label: "Contact us", href: "/contact" },
             { label: "Email the team", href: emailHref },
