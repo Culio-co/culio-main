@@ -4,14 +4,13 @@ import { openCulioSetupBookingWhenVisible } from "@/components/common/cal-trigge
 import { MarketingDither } from "@/components/common/marketing-dither";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { appHref } from "@/lib/site-urls";
+import { ArrowSwap } from "@/components/common/arrow-swap";
 import { cn } from "@/lib/utils";
 import {
-    IconArrowRight as ArrowRight,
-    IconArrowUpRight as ArrowUpRight,
-    IconBooks as Library,
-    IconChevronDown as ChevronDown,
-    type TablerIcon,
-} from "@tabler/icons-react";
+    ArrowRightIcon as ArrowRight,
+    BooksIcon as Library,
+    CaretDownIcon as ChevronDown,
+} from "@phosphor-icons/react/ssr";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
@@ -32,6 +31,7 @@ import {
     resourceColumns,
     resourceFeature,
     type NavigationColumn,
+    type NavigationIcon,
     type NavigationItem,
 } from "./navigation-content";
 
@@ -67,37 +67,74 @@ function MenuTag({ tag, onNavigate }: { tag: NavigationTag; onNavigate: () => vo
         <Link
             href={tag.href}
             onClick={onNavigate}
-            className={cn("relative z-10 inline-flex items-center gap-0.5 rounded bg-foreground/5 px-1.5 py-0.5 text-[11px] leading-3.5 text-foreground/60 transition-colors hover:bg-foreground/10", focus)}
+            className={cn("group/arrow relative z-10 inline-flex items-center gap-1 rounded-md bg-foreground/5 px-2 py-0.5 text-[0.8125rem] leading-5 text-foreground/60 transition-colors hover:bg-foreground/10", focus)}
         >
             {tag.label}
-            {tag.arrow ? <ArrowUpRight className="size-2.5" stroke={2.25} /> : null}
+            {tag.arrow ? <ArrowSwap className="size-3" /> : null}
         </Link>
+    );
+}
+
+// One highlight per menu column: it springs from row to row as the pointer moves down the column
+// (shared layoutId), and fades in and out as the pointer enters and leaves the column.
+function MenuRowHover({
+    active,
+    layoutId,
+    reducedMotion,
+}: {
+    active: boolean;
+    layoutId: string;
+    reducedMotion: boolean | null;
+}) {
+    return (
+        <AnimatePresence initial={false}>
+            {active && (
+                <motion.span
+                    aria-hidden="true"
+                    layoutId={reducedMotion ? undefined : layoutId}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={reducedMotion ? { duration: 0 } : HOVER_SPRING}
+                    className="pointer-events-none absolute inset-0 bg-foreground/[0.035]"
+                />
+            )}
+        </AnimatePresence>
     );
 }
 
 function MenuRow({
     item,
-    iconClassName,
+    accent = false,
+    hovered,
+    hoverLayoutId,
+    reducedMotion,
+    onHover,
     onNavigate,
 }: {
     item: NavigationItem;
-    iconClassName?: string;
+    accent?: boolean;
+    hovered: boolean;
+    hoverLayoutId: string;
+    reducedMotion: boolean | null;
+    onHover: () => void;
     onNavigate: () => void;
 }) {
     const Icon = item.icon;
 
     return (
-        <div className="relative border-b border-dashed border-border last:border-b-0">
+        <div className="relative border-b border-dashed border-border last:border-b-0" onMouseEnter={onHover}>
+            <MenuRowHover active={hovered} layoutId={hoverLayoutId} reducedMotion={reducedMotion} />
             <Link
                 href={item.href}
                 aria-label={item.title}
                 onClick={onNavigate}
-                className={cn("absolute inset-0 z-0 transition-colors hover:bg-foreground/[0.035] focus-visible:bg-foreground/[0.035]", focus)}
+                className={cn("absolute inset-0 z-0 transition-colors focus-visible:bg-foreground/[0.035]", focus)}
             />
             <div className="pointer-events-none relative flex gap-3 px-6 py-4 lg:px-10">
                 <Icon
-                    className={cn("mt-0.5 size-4 shrink-0", iconClassName)}
-                    stroke={1.75}
+                    className={cn("size-5 shrink-0", accent && "text-primary")}
+                    weight={accent ? "duotone" : "regular"}
                 />
                 <div className="min-w-0">
                     <div className="text-base leading-5 font-medium text-foreground">
@@ -121,13 +158,17 @@ function MenuRow({
 
 function ItemColumn({
     column,
-    iconClassName,
+    accent = false,
     onNavigate,
 }: {
     column: NavigationColumn;
-    iconClassName?: string;
+    accent?: boolean;
     onNavigate: () => void;
 }) {
+    const reducedMotion = useReducedMotion();
+    const hoverLayoutId = useId();
+    const [hovered, setHovered] = useState<string | null>(null);
+
     return (
         <div
             className="flex min-w-0 flex-col border-b border-dashed border-border lg:border-r lg:border-b-0"
@@ -135,13 +176,20 @@ function ItemColumn({
             <div>
                 <ColumnLabel>{column.title || "\u00A0"}</ColumnLabel>
             </div>
-            <div>
+            <div onMouseLeave={() => setHovered(null)}>
                 {column.items.map((item) => (
                     <MenuRow
                         key={item.title}
                         item={item}
-                        iconClassName={iconClassName}
-                        onNavigate={onNavigate}
+                        accent={accent}
+                        hovered={hovered === item.title}
+                        hoverLayoutId={hoverLayoutId}
+                        reducedMotion={reducedMotion}
+                        onHover={() => setHovered(item.title)}
+                        onNavigate={() => {
+                            setHovered(null);
+                            onNavigate();
+                        }}
                     />
                 ))}
             </div>
@@ -170,7 +218,7 @@ function ProductsPanel({
             {endpoints ? (
                 <ItemColumn
                     column={endpoints}
-                    iconClassName="text-primary"
+                    accent
                     onNavigate={onNavigate}
                 />
             ) : null}
@@ -186,37 +234,36 @@ function ProductsPanel({
                         <Link
                             href={featured.href}
                             onClick={onNavigate}
-                            className={cn("group relative block overflow-hidden bg-primary px-4 pt-4 pb-5 text-primary-foreground transition-[filter] hover:brightness-110", focus)}
+                            className={cn("group/arrow relative block overflow-hidden bg-primary px-4 pt-4 pb-5 text-primary-foreground transition-[filter] hover:brightness-110", focus)}
                         >
                             <span className="flex items-center gap-2">
-                                <span className="inline-flex items-center gap-1.5 rounded-md bg-primary-foreground/15 px-2 py-1 text-xs">
-                                    <Library className="size-3.5" stroke={1.75} />
+                                <span className="rounded-md bg-primary-foreground/15 px-2 py-1 text-xs leading-4">
                                     {featured.eyebrow}
                                 </span>
-                                <span className="rounded-md bg-primary-foreground px-1.5 py-0.5 text-[10px] leading-4 font-semibold text-primary">
+                                <span className="rounded-md bg-primary-foreground px-2 py-1 text-xs leading-4 font-semibold text-primary">
                                     {featured.badge}
                                 </span>
-                                <ArrowUpRight className="ml-auto size-4 opacity-90 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                                <ArrowSwap className="ml-auto opacity-90" />
                             </span>
                             <span className="mt-8 block max-w-66 text-[1.2375rem] leading-tight font-medium tracking-tight">
                                 {featured.title}
                             </span>
                         </Link>
                     </div>
-                    <div className="relative overflow-hidden px-4 lg:px-5">
+                    <div className="relative overflow-hidden px-4">
                         {showDither ? (
                             <MarketingDither className="left-[45%] opacity-20 mask-[linear-gradient(to_right,transparent,black_35%)]" />
                         ) : null}
                         <Link
                             href={featured.storyHref}
                             onClick={onNavigate}
-                            className={cn("group relative z-10 flex flex-1 flex-col px-1 py-4", focus)}
+                            className={cn("group/arrow relative z-10 flex flex-1 flex-col py-4", focus)}
                         >
                             <span className="flex items-center">
                                 <span className="rounded-md bg-primary/12 px-2 py-1 text-xs font-medium text-primary backdrop-blur-sm">
                                     {featured.storyLabel}
                                 </span>
-                                <ArrowUpRight className="ml-auto size-4 text-muted-foreground transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                                <ArrowSwap className="ml-auto text-muted-foreground" />
                             </span>
                             <span className="mt-8 block">
                                 <Image src="/assets/culio-wordmark.svg" alt="Culio" width={90} height={32} className="h-7 w-auto dark:hidden" />
@@ -241,7 +288,7 @@ function ProductsPanel({
                         onClick={onNavigate}
                         className={cn("group flex items-start gap-3 border-t border-dashed border-border px-6 py-4 transition-colors hover:bg-foreground/[0.035] lg:px-8", focus)}
                     >
-                        <ArrowRight className="mt-0.5 size-4 text-foreground/70 transition-transform duration-300 group-hover:translate-x-0.5" />
+                        <ArrowRight className="size-5 text-foreground/70 transition-transform duration-300 group-hover:translate-x-0.5" weight="bold" />
                         <span>
                             <span className="block text-sm font-medium text-foreground">
                                 {featured.storiesLabel}
@@ -306,7 +353,7 @@ function ResourcesPanel({
                         onClick={onNavigate}
                         className={cn("group relative flex items-start gap-3 border-t border-r border-dashed border-border bg-background px-6 py-4 transition-colors hover:bg-foreground/[0.035] lg:px-8", focus)}
                     >
-                        <ArrowRight className="mt-0.5 size-4 text-foreground/70 transition-transform duration-300 group-hover:translate-x-0.5" />
+                        <ArrowRight className="size-5 text-foreground/70 transition-transform duration-300 group-hover:translate-x-0.5" weight="bold" />
                         <span>
                             <span className="block text-sm font-medium text-foreground">
                                 {resourceFeature.linkLabel}
@@ -342,13 +389,13 @@ function MobileItemLink({
     href,
     title,
     icon: Icon,
-    iconClassName,
+    accent = false,
     onNavigate,
 }: {
     href: string;
     title: string;
-    icon: TablerIcon;
-    iconClassName?: string;
+    icon: NavigationIcon;
+    accent?: boolean;
     onNavigate: () => void;
 }) {
     return (
@@ -357,7 +404,7 @@ function MobileItemLink({
             onClick={onNavigate}
             className={cn("flex items-center gap-3 border-b border-dashed border-border px-5 py-4 text-base text-foreground", focus)}
         >
-            <Icon className={cn("size-4 shrink-0", iconClassName)} stroke={1.75} />
+            <Icon className={cn("size-5 shrink-0", accent && "text-primary")} weight={accent ? "duotone" : "regular"} />
             {title}
         </Link>
     );
@@ -405,13 +452,13 @@ function MobileMenu({
                 aria-controls={`${menuId}-mobile-products`}
                 onClick={() => onToggle("products")}
             >
-                Products
+                Product
                 <ChevronDown
                     className={cn(
                         "size-6 text-foreground/60 motion-safe:transition-transform motion-safe:duration-300",
                         section === "products" && "rotate-180",
                     )}
-                    stroke={2}
+                    weight="bold"
                 />
             </button>
             <div id={`${menuId}-mobile-products`} hidden={section !== "products"}>
@@ -425,9 +472,7 @@ function MobileMenu({
                                         href={item.href}
                                         title={item.title}
                                         icon={item.icon}
-                                        iconClassName={
-                                            columnIndex === 0 ? "text-primary" : undefined
-                                        }
+                                        accent={columnIndex === 0}
                                         onNavigate={onNavigate}
                                     />
                                     {item.tags?.filter((tag) => tag.label !== item.title).map((tag) => (
@@ -436,11 +481,7 @@ function MobileMenu({
                                             href={tag.href}
                                             title={tag.label}
                                             icon={item.icon}
-                                            iconClassName={
-                                                columnIndex === 0
-                                                    ? "text-primary"
-                                                    : undefined
-                                            }
+                                            accent={columnIndex === 0}
                                             onNavigate={onNavigate}
                                         />
                                     ))}
@@ -476,7 +517,7 @@ function MobileMenu({
                         "size-6 text-foreground/60 motion-safe:transition-transform motion-safe:duration-300",
                         section === "resources" && "rotate-180",
                     )}
-                    stroke={2}
+                    weight="bold"
                 />
             </button>
             <div id={`${menuId}-mobile-resources`} hidden={section !== "resources"}>
@@ -579,7 +620,7 @@ function MenuTrigger({
         >
             {background}
             {label}
-            <ChevronDown aria-hidden="true" className={cn("size-4 shrink-0 text-foreground/70 motion-safe:transition-transform motion-safe:duration-300", open && "rotate-180")} stroke={2} />
+            <ChevronDown aria-hidden="true" className={cn("size-3.5 shrink-0 text-foreground/70 motion-safe:transition-transform motion-safe:duration-300", open && "rotate-180")} weight="bold" />
         </button>
     );
 }
@@ -765,14 +806,13 @@ export default function Navigation() {
                     <Link
                         href={announcement.href}
                         onClick={close}
-                        className="group block rounded-[10px] bg-primary px-4 py-1.75 text-center text-sm leading-snug text-balance text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        className="block rounded-[10px] bg-primary px-4 py-1.75 text-center text-sm leading-snug text-balance text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                     >
                         {announcement.parts.map((part) => (
                             <span key={part.text} className={part.emphasize ? "underline decoration-current/80 underline-offset-2" : undefined}>
                                 {part.text}
                             </span>
                         ))}
-                        <ArrowUpRight aria-hidden="true" className="ml-1 inline size-4 align-[-0.15em] motion-safe:transition-transform motion-safe:duration-300 motion-safe:group-hover:rotate-45" />
                     </Link>
                 </div>
             </div>
@@ -802,7 +842,7 @@ export default function Navigation() {
                     </Link>
 
                     <nav aria-label="Primary" onMouseLeave={() => setHoveredNavItem(null)} className="isolate hidden items-center gap-1 lg:flex">
-                        {([["products", "Products"], ["resources", "Resources"]] as const).map(([menu, label]) => (
+                        {([["products", "Product"], ["resources", "Resources"]] as const).map(([menu, label]) => (
                             <MenuTrigger
                                 key={menu}
                                 label={label}

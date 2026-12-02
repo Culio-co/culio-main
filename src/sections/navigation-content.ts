@@ -1,31 +1,39 @@
 import { appHref } from "@/lib/site-urls"
 import {
-    IconArticle,
-    IconBolt,
-    IconBrandInstagram,
-    IconBrandWhatsapp,
-    IconBrandX,
-    IconBuildingStore,
-    IconCalendarEvent,
-    IconChartBar,
-    IconCode,
-    IconFileText,
-    IconHelpCircle,
-    IconMessage,
-    IconMessages,
-    IconPlug,
-    IconRocket,
-    IconShield,
-    IconSpeakerphone,
-    IconUserPlus,
-    type TablerIcon,
-} from "@tabler/icons-react"
+    ArticleIcon,
+    CalendarDotsIcon,
+    ChartBarIcon,
+    ChatIcon,
+    ChatsIcon,
+    CodeIcon,
+    FileTextIcon,
+    InstagramLogoIcon,
+    LightningIcon,
+    MegaphoneIcon,
+    QuestionIcon,
+    RocketIcon,
+    ShieldIcon,
+    StorefrontIcon,
+    UserPlusIcon,
+    XLogoIcon,
+} from "@phosphor-icons/react/ssr"
+import type { IconWeight } from "@phosphor-icons/react"
+import { IconBrandWhatsapp } from "@tabler/icons-react"
+import { createElement, type ComponentType } from "react"
+
+/** Phosphor icons fit this shape; the odd Tabler icon is wrapped to match. */
+export type NavigationIcon = ComponentType<{ className?: string; weight?: IconWeight }>
+
+// Phosphor's WhatsApp mark reads poorly at menu size, so this one stays on Tabler.
+function WhatsappIcon({ className }: { className?: string }) {
+    return createElement(IconBrandWhatsapp, { className, stroke: 1.75 })
+}
 
 export interface NavigationItem {
     title: string
     description: string
     href: string
-    icon: TablerIcon
+    icon: NavigationIcon
     tags?: { label: string; href: string; arrow?: boolean }[]
 }
 
@@ -36,7 +44,6 @@ export interface NavigationColumn {
 
 const overview = "/#how-it-works"
 const walkthrough = "/#how-it-works-heading"
-const captureLinks = appHref("/dashboard/channels/qr")
 
 export const announcement: { href: string; parts: { text: string; emphasize?: boolean }[] } = {
     href: overview,
@@ -59,51 +66,51 @@ export const productColumns: NavigationColumn[] = [
         items: [
             {
                 title: "AI Replies",
-                description: "Answer questions with your business knowledge",
-                href: overview,
-                icon: IconMessages,
+                description: "Draft replies and sum up chats for your team",
+                href: "/product/ai-assistant",
+                icon: ChatsIcon,
                 tags: [
-                    { label: "AI agent", href: walkthrough },
-                    { label: "Shared inbox", href: appHref("/dashboard/inbox"), arrow: true },
+                    { label: "AI assistant", href: "/product/ai-assistant" },
+                    { label: "Shared inbox", href: "/product/inbox", arrow: true },
                 ],
             },
             {
                 title: "Lead Capture",
                 description: "Turn conversations into qualified leads",
-                href: captureLinks,
-                icon: IconUserPlus,
+                href: "/product/contacts",
+                icon: UserPlusIcon,
                 tags: [
-                    { label: "Contacts", href: appHref("/dashboard/contacts"), arrow: true },
-                    { label: "QR codes", href: `${captureLinks}?new=1&kind=qr`, arrow: true },
+                    { label: "Contacts", href: "/product/contacts", arrow: true },
+                    { label: "QR codes", href: "/channels/qr-codes", arrow: true },
                 ],
             },
             {
                 title: "Appointment Booking",
-                description: "Help customers book directly in chat",
-                href: walkthrough,
-                icon: IconCalendarEvent,
+                description: "Take requests in chat and send reminders",
+                href: "/product/automations",
+                icon: CalendarDotsIcon,
             },
             {
                 title: "Follow-ups",
                 description: "Keep conversations going automatically",
-                href: appHref("/dashboard/automations"),
-                icon: IconBolt,
+                href: "/product/automations",
+                icon: LightningIcon,
                 tags: [
-                    { label: "Automations", href: appHref("/dashboard/automations"), arrow: true },
-                    { label: "Templates", href: appHref("/dashboard/templates"), arrow: true },
+                    { label: "Automations", href: "/product/automations", arrow: true },
+                    { label: "Use cases", href: "/use-cases", arrow: true },
                 ],
             },
             {
                 title: "Campaigns",
                 description: "Send updates and offers to your audience",
-                href: appHref("/dashboard/campaigns"),
-                icon: IconSpeakerphone,
+                href: "/product/campaigns",
+                icon: MegaphoneIcon,
             },
             {
                 title: "Analytics",
                 description: "See how conversations and campaigns perform",
-                href: appHref("/dashboard/analytics"),
-                icon: IconChartBar,
+                href: "/product/analytics",
+                icon: ChartBarIcon,
             },
         ],
     },
@@ -113,32 +120,26 @@ export const productColumns: NavigationColumn[] = [
             {
                 title: "WhatsApp Business",
                 description: "Talk to customers where they already chat",
-                href: appHref("/dashboard/channels/whatsapp"),
-                icon: IconBrandWhatsapp,
+                href: "/channels/whatsapp",
+                icon: WhatsappIcon,
             },
             {
                 title: "Website Widget",
                 description: "Let visitors start a chat from your site",
-                href: `${captureLinks}?new=1&kind=website_widget`,
-                icon: IconCode,
+                href: "/channels/website-widget",
+                icon: CodeIcon,
             },
             {
                 title: "Instagram Links",
                 description: "Share a tracked chat link in your bio",
-                href: `${captureLinks}?new=1&kind=instagram`,
-                icon: IconBrandInstagram,
+                href: "/channels/instagram",
+                icon: InstagramLogoIcon,
             },
             {
                 title: "SMS",
-                description: "Set up a sender and try test messages",
-                href: appHref("/dashboard/channels/sms"),
-                icon: IconMessage,
-            },
-            {
-                title: "Integrations",
-                description: "Manage the tools you connect to Culio",
-                href: appHref("/dashboard/integrations"),
-                icon: IconPlug,
+                description: "Reach customers without WhatsApp",
+                href: "/channels/sms",
+                icon: ChatIcon,
             },
         ],
     },
@@ -152,25 +153,25 @@ export const resourceColumns: NavigationColumn[] = [
                 title: "Culio Blog",
                 description: "Read product updates and practical advice",
                 href: "/blog",
-                icon: IconArticle,
+                icon: ArticleIcon,
             },
             {
                 title: "Getting Started",
                 description: "Connect, teach, and set up your AI agent",
                 href: overview,
-                icon: IconRocket,
+                icon: RocketIcon,
             },
             {
                 title: "Contact Support",
                 description: "Get help from the Culio team",
                 href: "/contact",
-                icon: IconHelpCircle,
+                icon: QuestionIcon,
             },
             {
                 title: "Culio on X",
                 description: "Follow the latest from the team",
                 href: "https://twitter.com/culioco",
-                icon: IconBrandX,
+                icon: XLogoIcon,
             },
         ],
     },
@@ -181,31 +182,31 @@ export const resourceColumns: NavigationColumn[] = [
                 title: "Product Walkthrough",
                 description: "See how a customer conversation flows",
                 href: walkthrough,
-                icon: IconMessages,
+                icon: ChatsIcon,
             },
             {
                 title: "Culio for Business",
                 description: "Explore AI for your customer conversations",
                 href: "/#get-started",
-                icon: IconBuildingStore,
+                icon: StorefrontIcon,
             },
             {
                 title: "Create an Account",
                 description: "Get started with your own Culio workspace",
                 href: appHref("/sign-up"),
-                icon: IconUserPlus,
+                icon: UserPlusIcon,
             },
             {
                 title: "Privacy Policy",
                 description: "Learn how Culio handles personal data",
                 href: "/legal/privacy",
-                icon: IconShield,
+                icon: ShieldIcon,
             },
             {
                 title: "Terms of Service",
                 description: "Read the terms for using Culio",
                 href: "/legal/terms",
-                icon: IconFileText,
+                icon: FileTextIcon,
             },
         ],
     },

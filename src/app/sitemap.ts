@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { LEGAL_DOCS, legalHref } from "@/components/legal/legal-docs";
+import { topicHrefs } from "@/components/marketing/topics";
 import { getPostSlugs } from "@/sanity/posts";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -16,6 +17,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lastModified: new Date(doc.updated),
     changeFrequency: "yearly",
     priority: 0.3,
+  }));
+  const topics: MetadataRoute.Sitemap = ["/use-cases", ...topicHrefs].map(path => ({
+    url: `${baseUrl}${path}`,
+    lastModified: new Date(),
+    changeFrequency: "monthly",
+    priority: 0.6,
   }));
   return [
     {
@@ -42,6 +49,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly",
       priority: 0.7,
     },
+    ...topics,
     ...legal,
     ...articles,
   ];

@@ -1,10 +1,14 @@
 "use client"
 
+import { IconTagFilled } from "@tabler/icons-react"
 import { motion, MotionConfig, useReducedMotion } from "motion/react"
 import Link from "next/link"
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 
 import HalftoneBackground from "@/components/auth/halftone-background"
+import { PlanComparison } from "@/components/marketing/plan-comparison"
+import { Eyebrow } from "@/components/marketing/section-kit"
+import { comparisonGroups } from "@/components/marketing/plan-comparison-data"
 import { ActivationPlanCard, MoneyTicker } from "@/components/onboarding/activation-plan-card"
 import { activationPlans, type ActivationPlan } from "@/components/onboarding/activation-plans"
 import { PricingBillingTabs } from "@/components/onboarding/pricing-billing-tabs"
@@ -12,7 +16,6 @@ import { PricingCurrencyPicker } from "@/components/onboarding/pricing-currency-
 import { buttonVariants } from "@/components/ui/button"
 import { corePlanPrices, formatPrice, type DisplayCurrency } from "@/lib/activation-currency"
 import { appHref } from "@/lib/site-urls"
-import { cn } from "@/lib/utils"
 
 import type { CoreBillingPeriod } from "../../../convex/lib/billing"
 import { TRIAL_DAYS } from "../../../convex/lib/plans"
@@ -57,13 +60,9 @@ function PlanAction({ plan }: { plan: ActivationPlan["id"] }) {
     )
 }
 
-export function PublicPricing({ initialCurrency, embedded }: {
-    initialCurrency: DisplayCurrency
-    embedded: boolean
-}) {
+export function PublicPricing({ initialCurrency }: { initialCurrency: DisplayCurrency }) {
     const reduced = useReducedMotion()
     const [currency, setCurrency] = useState(initialCurrency)
-    const Heading = embedded ? motion.h2 : motion.h1
     const [period, setPeriod] = useState<CoreBillingPeriod>("annual")
 
     const prices = corePlanPrices[currency]
@@ -104,10 +103,7 @@ export function PublicPricing({ initialCurrency, embedded }: {
         <MotionConfig reducedMotion="user">
             <section
                 aria-labelledby="pricing-title"
-                className={cn(
-                    "relative isolate flex flex-col bg-background text-foreground",
-                    !embedded && "min-h-[calc(100dvh-8rem)]",
-                )}
+                className="relative isolate flex min-h-[calc(100dvh-8rem)] flex-col bg-background text-foreground"
             >
                 <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 mx-auto h-56 w-full max-w-[calc(100%-2rem)] overflow-hidden sm:h-64 md:max-w-[calc(100%-8rem)] xl:max-w-240 2xl:max-w-292 3xl:max-w-312">
                     <HalftoneBackground subtle />
@@ -115,16 +111,17 @@ export function PublicPricing({ initialCurrency, embedded }: {
                 <div aria-hidden="true" className="mx-auto w-full max-w-[calc(100%-2rem)] grow border-x border-dashed md:max-w-[calc(100%-8rem)] xl:max-w-240 2xl:max-w-292 3xl:max-w-312" />
                 <header className="relative z-10 mx-auto w-full max-w-[calc(100%-2rem)] border-x border-dashed px-6 pt-20 pb-8 text-center md:max-w-[calc(100%-8rem)] xl:max-w-240 2xl:max-w-292 3xl:max-w-312">
                     <div className="relative isolate mx-auto w-fit max-w-full before:pointer-events-none before:absolute before:-inset-3 before:-z-10 before:rounded-2xl before:bg-background before:shadow-[0_0_1rem_1rem_var(--background)]">
-                        <Heading
+                        <Eyebrow icon={IconTagFilled} className="mx-auto">Pricing</Eyebrow>
+                        <motion.h1
                             id="pricing-title"
                             initial={reduced ? false : { opacity: 0, y: 12, filter: "blur(8px)" }}
                             whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
                             viewport={{ once: true }}
                             transition={{ duration: 0.8, ease: enterEase }}
-                            className="text-4xl md:text-5xl font-medium tracking-tight text-balance"
+                            className="mt-4 text-4xl md:text-5xl font-medium tracking-tight text-balance"
                         >
                             Choose your plan
-                        </Heading>
+                        </motion.h1>
                         <motion.p
                             initial={reduced ? false : { opacity: 0, y: 12 }}
                             whileInView={{ opacity: 1, y: 0 }}
@@ -141,29 +138,49 @@ export function PublicPricing({ initialCurrency, embedded }: {
                             fiveYearDiscount={Math.round(fiveYearSavings / fiveYearBase * 100)}
                             onChange={setPeriod}
                         />
-                        <div className="relative z-40 mt-4 flex justify-center">
-                            <PricingCurrencyPicker
-                                currency={currency}
-                                disabled={false}
-                                placement="below"
-                                onChange={setCurrency}
-                            />
-                        </div>
                     </div>
                 </header>
                 <div id="plans" className="scroll-mt-18 border-y border-dashed">
-                    <div className="mx-auto grid w-full min-w-0 max-w-[calc(100%-2rem)] grid-cols-1 border-x border-dashed md:max-w-[calc(100%-8rem)] md:grid-cols-3 xl:max-w-240 2xl:max-w-292 3xl:max-w-312">
-                        {activationPlans.map((plan, index) => (
-                            <ActivationPlanCard
-                                key={plan.id}
-                                plan={plan}
-                                index={index}
-                                action={<PlanAction plan={plan.id} />}
-                                {...cards[plan.id]}
-                            />
-                        ))}
+                    {/* The page frame's edges run past the row; the row's own edges show only once it is narrower than the frame (2xl and up). */}
+                    <div className="mx-auto w-full max-w-[calc(100%-2rem)] border-x border-dashed md:max-w-[calc(100%-8rem)] xl:max-w-240 2xl:max-w-292 3xl:max-w-312">
+                        <div className="mx-auto grid w-full min-w-0 grid-cols-1 md:grid-cols-3 xl:max-w-260 2xl:border-x 2xl:border-dashed">
+                            {activationPlans.map((plan, index) => (
+                                <ActivationPlanCard
+                                    key={plan.id}
+                                    plan={plan}
+                                    index={index}
+                                    action={<PlanAction plan={plan.id} />}
+                                    {...cards[plan.id]}
+                                />
+                            ))}
+                        </div>
                     </div>
                 </div>
+                <div className="relative z-40 border-b border-dashed">
+                    <div className="mx-auto flex w-full max-w-[calc(100%-2rem)] justify-center border-x border-dashed px-6 py-3 md:max-w-[calc(100%-8rem)] xl:max-w-240 2xl:max-w-292 3xl:max-w-312">
+                        <PricingCurrencyPicker
+                            currency={currency}
+                            disabled={false}
+                            placement="above"
+                            onChange={setCurrency}
+                        />
+                    </div>
+                </div>
+                <PlanComparison
+                    defaultPlan="core"
+                    groups={comparisonGroups}
+                    plans={activationPlans.map(plan => {
+                        const card: { price: ReactNode; suffix?: string } = cards[plan.id]
+                        return {
+                            id: plan.id,
+                            name: plan.name,
+                            price: card.price,
+                            suffix: card.suffix,
+                            featured: plan.id === "core",
+                            action: <PlanAction plan={plan.id} />,
+                        }
+                    })}
+                />
                 <div aria-hidden="true" className="mx-auto w-full max-w-[calc(100%-2rem)] grow basis-4 border-x border-dashed md:max-w-[calc(100%-8rem)] xl:max-w-240 2xl:max-w-292 3xl:max-w-312" />
             </section>
         </MotionConfig>

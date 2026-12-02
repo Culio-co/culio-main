@@ -173,7 +173,7 @@ export function CardBody({ card, play }: { card: Card; play: boolean }) {
                         <text x="12" y="54" className="fill-muted-foreground text-[7.5px]">
                             Audience
                         </text>
-                        <rect x="50" y="45" width={card.segment.length * 4.2 + 16} height="13" rx="6.5" className="fill-primary/10 stroke-primary/60" strokeWidth=".8" />
+                        <rect x="50" y="45" width={card.segment.length * 4.2 + 16} height="13" rx="6.5" className="fill-primary/10 stroke-[color-mix(in_oklab,var(--primary)_60%,var(--background))]" strokeWidth=".8" />
                         <text x="58" y="54" className="fill-primary text-[7.5px] font-medium">
                             {card.segment}
                         </text>

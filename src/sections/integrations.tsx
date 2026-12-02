@@ -373,6 +373,7 @@ export function Integrations() {
                         <span aria-hidden="true" className="text-xs text-muted-foreground">{"//"}</span>
                         <IconPuzzleFilled aria-hidden="true" className="size-5 shrink-0 text-primary" />
                         Integrations
+                        <span aria-hidden="true" className="text-xs text-muted-foreground">{"\\\\"}</span>
                     </motion.p>
                     <motion.h2
                         id="integrations-heading"

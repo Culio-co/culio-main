@@ -1,4 +1,3 @@
-import { MarketingPricing } from "@/components/marketing/marketing-pricing"
 import { Features } from "@/sections/features"
 import { GetStarted } from "@/sections/get-started"
 import { Hero } from "@/sections/hero"
@@ -17,7 +16,6 @@ const HomePage = () => {
       <Features />
       <Integrations />
       <Testimonials />
-      <MarketingPricing embedded />
       <HomeFaq />
       <GetStarted />
     </div>

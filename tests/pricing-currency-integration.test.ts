@@ -51,14 +51,14 @@ test("activation starts in the saved business country's display currency", async
     expect(await ActivatePage()).toMatchObject({ props: { initialCurrency: "GBP" } })
 })
 
-test("homepage and public pricing start in the currency for the request's country", async () => {
+test("public pricing starts in the currency for the request's country", async () => {
     mocks.headers.mockResolvedValueOnce(new Headers({ "x-vercel-ip-country": "GH" }))
-    expect(await MarketingPricing({ embedded: true })).toMatchObject({
-        props: { initialCurrency: "GHS", embedded: true },
+    expect(await MarketingPricing()).toMatchObject({
+        props: { initialCurrency: "GHS" },
     })
 
     mocks.headers.mockResolvedValueOnce(new Headers({ "x-vercel-ip-country": "FR" }))
-    expect(await MarketingPricing({})).toMatchObject({
-        props: { initialCurrency: "EUR", embedded: false },
+    expect(await MarketingPricing()).toMatchObject({
+        props: { initialCurrency: "EUR" },
     })
 })
