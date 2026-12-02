@@ -1,0 +1,115 @@
+<!doctype html>
+<!-- Blog cover: "WhatsApp Auto-Reply for Business". Rendered at 1600x900 (2x) with render.sh. -->
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=block" rel="stylesheet">
+<style>
+  :root {
+    --orange: oklch(0.7193 0.18416 43.68617);
+    --ink: #1d1d1f;
+    --muted: #8a8a8e;
+    --line: #ececec;
+    --bg: #fbfbfa;
+    --green: #2fa866;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1600px; height: 900px; background: var(--bg); font-family: Geist, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; overflow: hidden; }
+  .stage { position: relative; width: 1600px; height: 900px; }
+
+  /* Frame lines and plus marks at the crossings */
+  .h, .v { position: absolute; background: var(--line); }
+  .h { left: 0; right: 0; height: 1px; }
+  .v { top: 0; bottom: 0; width: 1px; }
+  .plus { position: absolute; width: 13px; height: 13px; transform: translate(-6px, -6px); }
+  .plus::before, .plus::after { content: ""; position: absolute; background: #d6d6d6; }
+  .plus::before { left: 6px; top: 0; width: 1px; height: 13px; }
+  .plus::after { top: 6px; left: 0; height: 1px; width: 13px; }
+
+  .title { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font-weight: 500; font-size: 82px; line-height: 1.04; letter-spacing: -0.045em; }
+  .title span { display: block; }
+  .title .accent { color: var(--orange); }
+
+  .card { position: absolute; background: #fff; border-radius: 18px; box-shadow: 0 0 0 1px rgba(0,0,0,.035), 0 10px 30px -8px rgba(0,0,0,.10), 0 2px 6px rgba(0,0,0,.04); }
+  .pill { border-radius: 999px; display: flex; align-items: center; gap: 16px; padding: 14px 30px 14px 14px; }
+  .mono { font-family: "Geist Mono", monospace; font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .icon { flex: none; width: 46px; height: 46px; border-radius: 999px; display: grid; place-items: center; background: #f3f3f2; }
+  .icon.dark { background: var(--ink); color: #fff; }
+  .icon.green { background: #e7f6ed; color: var(--green); }
+  .label { font-size: 13px; font-weight: 600; }
+  .badge { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 6px; background: #f1f1f0; color: #555; }
+  .badge.green { background: #e7f6ed; color: var(--green); }
+  .avatar { width: 34px; height: 34px; border-radius: 999px; display: grid; place-items: center; font-size: 13px; font-weight: 600; color: #fff; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <!-- frame -->
+  <div class="h" style="top:40px"></div><div class="h" style="top:860px"></div>
+  <div class="v" style="left:48px"></div><div class="v" style="left:1552px"></div>
+  <div class="plus" style="left:48px;top:40px"></div><div class="plus" style="left:1552px;top:40px"></div>
+  <div class="plus" style="left:48px;top:860px"></div><div class="plus" style="left:1552px;top:860px"></div>
+
+  <div class="title"><span>Answer every</span><span class="accent">WhatsApp message</span></div>
+
+  <!-- 1. incoming message -->
+  <div class="card" style="left:470px;top:110px;width:440px;padding:22px 24px">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div class="label">New message</div><div class="mono" style="font-size:11px">11:42 PM</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;margin-top:14px">
+      <div class="avatar" style="background:#c9814f">AM</div>
+      <div>
+        <div style="font-size:16px;font-weight:500">Ama Mensah</div>
+        <div style="font-size:13px;color:var(--muted)">WhatsApp</div>
+      </div>
+    </div>
+    <div style="margin-top:14px;font-size:21px;color:#2541b2;letter-spacing:-.01em">Hi! Are you open on Sunday?</div>
+  </div>
+
+  <!-- 2. replied pill -->
+  <div class="card pill" style="left:980px;top:150px">
+    <div class="icon green"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></div>
+    <div><div style="font-size:21px;font-weight:500;letter-spacing:-.01em">Replied in 3 seconds</div><div class="mono" style="margin-top:3px">Auto-reply · after hours</div></div>
+  </div>
+
+  <!-- 3. booking card -->
+  <div class="card" style="left:215px;top:230px;width:230px;padding:22px">
+    <div style="display:flex;align-items:center;gap:8px"><div class="label">Booking</div><div class="badge green">Confirmed</div></div>
+    <div style="margin-top:30px;font-size:44px;font-weight:500;letter-spacing:-.04em">Sat 10:00</div>
+    <div style="margin-top:12px;font-size:14px;line-height:1.45;color:#666">Braids, 2 hours<br>with Efua at the salon.</div>
+  </div>
+
+  <!-- 4. response-time chart -->
+  <div class="card" style="left:1185px;top:300px;width:215px;padding:20px 20px 16px">
+    <div style="font-size:19px;font-weight:500">Response time</div>
+    <div class="mono" style="font-size:11px;margin-top:3px">Last 30 days</div>
+    <svg width="185" height="92" viewBox="0 0 185 92" style="margin-top:12px;display:block">
+      <polyline fill="none" stroke="var(--green)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"
+        points="0,14 12,20 22,12 32,26 42,22 52,34 60,30 70,48 80,44 90,60 100,56 110,70 120,68 130,76 140,74 150,80 160,78 172,82 185,81"/>
+      <line x1="0" y1="91" x2="185" y2="91" stroke="#eee"/>
+    </svg>
+  </div>
+
+  <!-- 5. quick reply -->
+  <div class="card" style="left:200px;top:610px;width:300px;padding:16px 18px">
+    <div style="display:flex;align-items:center;gap:8px"><div class="badge">Quick reply</div><div class="mono" style="font-size:11.5px;text-transform:none;letter-spacing:.02em">/prices</div></div>
+    <div style="margin-top:10px;font-size:16px;font-weight:500">Here's our price list for this week</div>
+  </div>
+
+  <!-- 6. away message -->
+  <div class="card pill" style="left:540px;top:690px">
+    <div class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></div>
+    <div><div style="font-size:21px;font-weight:500;letter-spacing:-.01em">Away message</div><div class="mono" style="margin-top:3px">Outside 9am – 6pm · on</div></div>
+    <div style="margin-left:8px;width:46px;height:26px;border-radius:999px;background:var(--orange);position:relative"><div style="position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:999px;background:#fff"></div></div>
+  </div>
+
+  <!-- 7. lead pill -->
+  <div class="card pill" style="left:950px;top:650px">
+    <div class="icon dark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2-5.5A8.4 8.4 0 1 1 21 11.5z"/></svg></div>
+    <div><div style="font-size:21px;font-weight:500;letter-spacing:-.01em">New lead, ready to book</div><div class="mono" style="margin-top:3px">Budget GH₵ 500 · this week</div></div>
+  </div>
+</div>
+</body>
+</html>

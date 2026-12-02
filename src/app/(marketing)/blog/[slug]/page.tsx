@@ -2,10 +2,19 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { IconArrowLeft, IconSquareArrowRightFilled } from "@tabler/icons-react";
 import { ArticleBody, articleHeadings } from "@/components/blog/article-body";
+import { ArticleRails } from "@/components/blog/article-rails";
+import { ArticleToc } from "@/components/blog/article-toc";
 import { PostByline } from "@/components/blog/post-byline";
+import { Eyebrow } from "@/components/marketing/section-kit";
+import { Button } from "@/components/ui/button";
+import { appHref } from "@/lib/site-urls";
+import { cn } from "@/lib/utils";
 import { urlFor } from "@/sanity/image";
 import { getPost } from "@/sanity/posts";
+import { GetStarted } from "@/sections/get-started";
+import { TRIAL_DAYS } from "../../../../../convex/lib/plans";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -30,6 +39,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
+/** Shared frame width, matching the blog index and other marketing pages. */
+const FRAME = "mx-auto w-full max-w-[calc(100%-2rem)] border-x border-dashed border-border md:max-w-[calc(100%-8rem)] xl:max-w-240 2xl:max-w-292 3xl:max-w-312";
+
+/** Stops a title breaking inside words like "No-Shows", which would leave "No-" dangling at a line end. */
+function keepHyphenatedWordsTogether(title: string) {
+  return title.split(/(\S+-\S+)/).map((part, index) => index % 2 ? <span key={index} className="whitespace-nowrap">{part}</span> : part);
+}
+
+/** Small squares on the corners of the cover frame. */
+function CornerMarks() {
+  const mark = "absolute size-1.5 border border-border bg-background";
+  return <span aria-hidden="true">
+    <span className={cn(mark, "-top-[3.5px] -left-[3.5px]")} />
+    <span className={cn(mark, "-top-[3.5px] -right-[3.5px]")} />
+    <span className={cn(mark, "-bottom-[3.5px] -left-[3.5px]")} />
+    <span className={cn(mark, "-right-[3.5px] -bottom-[3.5px]")} />
+  </span>;
+}
+
 export default async function BlogArticlePage({ params }: Props) {
   const post = await getPost((await params).slug);
   if (!post) notFound();
@@ -42,41 +70,59 @@ export default async function BlogArticlePage({ params }: Props) {
   };
   const body = post.body ?? [];
   const headings = articleHeadings(body);
-  return <div className="mx-auto max-w-290 px-6 py-12 lg:px-8 2xl:max-w-292 3xl:max-w-312">
-    <Link href="/blog" className="text-sm text-muted-foreground hover:text-primary">The Culio Blog</Link>
-    <article className="py-10 select-text">
-      {post.category && <p className="m-0 text-[.8125rem] uppercase tracking-[.09em] text-[#be4b1c]">{post.category}</p>}
-      <h1 className="mt-3.5 mb-6 text-[clamp(2rem,5vw,3.5rem)] font-medium leading-[1.1] tracking-[-.05em] [overflow-wrap:anywhere]">{post.title}</h1>
-      {post.excerpt && <p className="mb-5 text-lg leading-[1.65] opacity-70">{post.excerpt}</p>}
-      <PostByline author={post.author} publishedAt={post.publishedAt} size="lg" className="mb-9" />
-      {coverUrl && post.mainImage && <div className="relative mb-10 aspect-video overflow-hidden rounded-xl">
-        <Image
-          className="object-cover"
-          src={coverUrl}
-          alt={post.mainImage.alt ?? ""}
-          fill
-          priority
-          sizes="(min-width: 1160px) 1100px, 100vw"
-          {...(post.mainImage.lqip ? { placeholder: "blur" as const, blurDataURL: post.mainImage.lqip } : {})}
-        />
+
+  return <div className="w-full overflow-x-clip">
+    <article className="select-text">
+      <header className={cn(FRAME, "px-6 pt-14 pb-12 text-center md:px-8 lg:pt-20")}>
+        <Link href="/blog" className="group inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+          <IconArrowLeft className="size-4 transition-transform group-hover:-translate-x-0.5" aria-hidden="true" />Back to blogs
+        </Link>
+        <h1 className="mx-auto mt-5 max-w-3xl text-4xl font-medium tracking-tighter text-balance [overflow-wrap:anywhere] md:text-5xl lg:max-w-2xl">{keepHyphenatedWordsTogether(post.title)}</h1>
+        <PostByline author={post.author} publishedAt={post.publishedAt} className="mt-6" />
+      </header>
+
+      {coverUrl && post.mainImage && <div className={cn(FRAME, "px-4 md:px-8")}>
+        <div className="relative mx-auto max-w-4xl border border-dashed border-border bg-muted/40 p-3 md:p-5">
+          <CornerMarks />
+          <div className="relative aspect-video overflow-hidden rounded-md">
+            <Image
+              className="object-cover"
+              src={coverUrl}
+              alt={post.mainImage.alt ?? ""}
+              fill
+              priority
+              sizes="(min-width: 1024px) 896px, 100vw"
+              {...(post.mainImage.lqip ? { placeholder: "blur" as const, blurDataURL: post.mainImage.lqip } : {})}
+            />
+          </div>
+        </div>
       </div>}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,760px)_minmax(220px,270px)] lg:items-start lg:gap-x-11">
-        <aside className="row-start-1 lg:sticky lg:top-25 lg:col-start-2 lg:max-h-[calc(100dvh-116px)] lg:overflow-y-auto" aria-label="Article resources">
-          {headings.length > 0 && <nav className="mb-6" aria-labelledby="article-contents-title">
-            <h2 id="article-contents-title" className="border-b border-dashed border-edge pb-3 text-xs uppercase tracking-[.08em] text-primary">On this page</h2>
-            <ul className="mt-2.5 max-h-[min(30vh,240px)] overflow-y-auto border-s border-dashed border-edge">{headings.map(heading => <li key={heading.id}>
-              <a href={`#${heading.id}`} className={`block py-1.5 pe-3 text-sm leading-[1.45] text-muted-foreground [overflow-wrap:anywhere] hover:text-primary focus-visible:text-primary ${heading.subheading ? "ps-6" : "ps-3"}`}>{heading.title}</a>
-            </li>)}</ul>
-          </nav>}
-          <section className="rounded-xl border border-dashed border-edge bg-card p-5.5">
-            <h2 className="text-xl font-semibold leading-tight tracking-[-.035em]">Keep up with customer enquiries</h2>
-            <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">See how Culio helps your business answer questions and turn conversations into sales.</p>
-            <Link href="/" className="mt-4 inline-flex items-center gap-2 rounded-[7px] bg-primary px-3.25 py-2.25 text-sm font-semibold text-[#21140c]">Learn more</Link>
-          </section>
-        </aside>
-        <div className="min-w-0 lg:col-start-1 lg:row-start-1"><ArticleBody body={body} /></div>
+
+      <div className={cn(FRAME, "px-6 pt-12 pb-20 md:px-8")}>
+        <div id="article-body" className="mx-auto w-full min-w-0 max-w-[40rem]">
+          {post.excerpt && <p className="mb-2 text-lg leading-relaxed text-muted-foreground">{post.excerpt}</p>}
+          <ArticleBody body={body} />
+        </div>
       </div>
+
+      {/* Contents and sign-up cards float over the frame's side lines on wide screens, once the reader reaches the body. */}
+      <ArticleRails
+        bodyId="article-body"
+        left={headings.length > 0 ? <aside aria-label="Table of contents"><ArticleToc headings={headings} /></aside> : undefined}
+        right={<aside aria-label="Get started with Culio" className="rounded-xl border border-border bg-card p-5 text-center shadow-[0_1px_2px_rgb(0_0_0/.04)] 2xl:p-6">
+          <Eyebrow icon={IconSquareArrowRightFilled} className="mx-auto">Get started</Eyebrow>
+          <h2 className="mt-4 text-2xl font-medium leading-tight tracking-[-.03em]">Ready to get booked?</h2>
+          <p className="mt-2.5 text-sm leading-relaxed text-muted-foreground">Culio answers enquiries and books appointments on WhatsApp and SMS. <span className="text-foreground">Free for {TRIAL_DAYS} days, no card needed.</span></p>
+          <div className="mt-5 flex flex-col gap-2">
+            <Button nativeButton={false} render={<Link href={appHref("/sign-up")} />}>Start for free</Button>
+            <Button nativeButton={false} variant="secondary" render={<Link href="/pricing" />}>See pricing</Button>
+          </div>
+        </aside>}
+      />
     </article>
+
+    <GetStarted />
+
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }} />
   </div>;
 }
