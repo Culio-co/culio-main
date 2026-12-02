@@ -1,15 +1,16 @@
-import { LegalPage, type LegalSection } from "@/components/common/legal-page"
+import { LegalDocument, type LegalSection } from "@/components/legal/legal-document"
+import { LEGAL_EMAIL } from "@/components/legal/legal-docs"
 import type { Metadata } from "next"
 import Link from "next/link"
 
 export const metadata: Metadata = {
-    title: "Privacy Policy - Culio",
+    title: "Privacy Policy | Culio",
     description:
         "How Culio collects, uses, shares and protects personal data submitted through culio.co.",
-    alternates: { canonical: "/privacy" },
+    alternates: { canonical: "/legal/privacy" },
 }
 
-const CONTACT_EMAIL = "contact@culio.co"
+const CONTACT_EMAIL = LEGAL_EMAIL
 
 const sections: LegalSection[] = [
     {
@@ -83,7 +84,8 @@ const sections: LegalSection[] = [
                     storage to run the site and to remember your cookie preferences. Measurement,
                     experience and marketing technologies are only used where you have allowed them
                     in our cookie banner. You can change your choice at any time through the cookie
-                    settings on the site.
+                    settings on the site. Our <Link href="/legal/cookies">Cookie Policy</Link> lists
+                    what we use.
                 </p>
             </>
         ),
@@ -181,6 +183,10 @@ const sections: LegalSection[] = [
                     <li>customer relationship management (CRM) and email;</li>
                     <li>WhatsApp Business messaging.</li>
                 </ul>
+                <p>
+                    The providers that may process customer data inside the Culio platform are
+                    listed on our <Link href="/legal/subprocessors">Subprocessors</Link> page.
+                </p>
                 <p>
                     These providers act on our instructions and are required to protect your data.
                     We may also disclose information if required by law, to protect the rights,
@@ -293,7 +299,8 @@ const sections: LegalSection[] = [
             <p>
                 Questions, requests or complaints about this policy or your personal data can be
                 sent to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. You can also read
-                our <Link href="/terms">Terms and Conditions</Link>.
+                our <Link href="/legal/terms">Terms and Conditions</Link>, and see how we use cookies in our{" "}
+                <Link href="/legal/cookies">Cookie Policy</Link>.
             </p>
         ),
     },
@@ -301,15 +308,12 @@ const sections: LegalSection[] = [
 
 const PrivacyPage = () => {
     return (
-        <LegalPage
-            badge="Legal"
-            title="Privacy Policy"
-            lastUpdated="October 7, 2026"
+        <LegalDocument
+            slug="privacy"
             intro={
                 <p>
-                    This policy explains what personal data Culio collects when you visit our
-                    website or request early access, how we use it, who we share it with, and the
-                    choices and rights you have.
+                    What personal data Culio collects when you visit our website or request access,
+                    how we use it, who we share it with, and the choices and rights you have.
                 </p>
             }
             sections={sections}

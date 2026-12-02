@@ -368,13 +368,13 @@ export default function ActivationPage({
                 >
                     <span>© {new Date().getFullYear()} Culio</span>
                     <Link
-                        href={marketingHref("/terms")}
+                        href={marketingHref("/legal/terms")}
                         className="hover:text-foreground focus-visible:text-foreground"
                     >
                         Terms of Service
                     </Link>
                     <Link
-                        href={marketingHref("/privacy")}
+                        href={marketingHref("/legal/privacy")}
                         className="hover:text-foreground focus-visible:text-foreground"
                     >
                         Privacy Policy

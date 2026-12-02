@@ -198,13 +198,13 @@ export const resourceColumns: NavigationColumn[] = [
             {
                 title: "Privacy Policy",
                 description: "Learn how Culio handles personal data",
-                href: "/privacy",
+                href: "/legal/privacy",
                 icon: IconShield,
             },
             {
                 title: "Terms of Service",
                 description: "Read the terms for using Culio",
-                href: "/terms",
+                href: "/legal/terms",
                 icon: IconFileText,
             },
         ],

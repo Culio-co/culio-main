@@ -335,7 +335,7 @@ export const LeadForm = ({ onSuccess, className }: LeadFormProps) => {
                         I agree to be contacted by Culio by email, phone and WhatsApp, and I accept
                         the{" "}
                         <Link
-                            href="/privacy"
+                            href="/legal/privacy"
                             target="_blank"
                             rel="noopener noreferrer"
                             className="text-primary underline underline-offset-4"

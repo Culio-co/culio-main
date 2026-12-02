@@ -1,9 +1,12 @@
-import type { LegalSection } from "@/components/common/legal-page"
 import Link from "next/link"
 
-export const termsUpdated = "October 7, 2026"
+import { LEGAL_EMAIL, getLegalDoc } from "@/components/legal/legal-docs"
+import type { LegalSection } from "@/components/legal/legal-document"
 
-const CONTACT_EMAIL = "contact@culio.co"
+/** Also the version the sign-up terms dialog records acceptance against. */
+export const termsUpdated = getLegalDoc("terms").updated
+
+const CONTACT_EMAIL = LEGAL_EMAIL
 
 export const termsSections: LegalSection[] = [
     {
@@ -88,7 +91,7 @@ export const termsSections: LegalSection[] = [
                 </p>
                 <p>
                     How we handle personal data is explained in our{" "}
-                    <Link href="/privacy">Privacy Policy</Link>, which forms part of these Terms.
+                    <Link href="/legal/privacy">Privacy Policy</Link>, which forms part of these Terms.
                 </p>
             </>
         ),
@@ -130,7 +133,8 @@ export const termsSections: LegalSection[] = [
                 </ul>
                 <p>
                     We may remove submissions and block access to the Site if we believe these
-                    rules have been broken.
+                    rules have been broken. Use of the Culio platform itself is also covered by our{" "}
+                    <Link href="/legal/acceptable-use">Acceptable Use Policy</Link>.
                 </p>
             </>
         ),

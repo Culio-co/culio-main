@@ -58,23 +58,23 @@ const linkColumns: { title: string; links: FooterDestination[] }[] = [
     {
         title: "Company",
         links: [
-            { label: "About Culio", href: "/terms#about-culio" },
+            { label: "About Culio", href: "/legal/terms#about-culio" },
             { label: "Blog", href: "/blog" },
             { label: "Contact us", href: "/contact" },
             { label: "Email the team", href: emailHref },
             { label: "Follow Culio on X", href: xHref },
             { label: "Share feedback", href: `${emailHref}?subject=Culio%20feedback` },
             { label: "Early access", href: "/#get-started" },
-            { label: "Data security", href: "/privacy#security" },
-            { label: "Your privacy rights", href: "/privacy#your-rights" },
+            { label: "Data security", href: "/legal/privacy#security" },
+            { label: "Your privacy rights", href: "/legal/privacy#your-rights" },
         ],
     },
 ]
 
 const legalLinks: FooterDestination[] = [
-    { label: "Terms and Conditions", href: "/terms" },
-    { label: "Privacy Policy", href: "/privacy" },
-    { label: "Report abuse", href: `${emailHref}?subject=Report%20abuse` },
+    { label: "Terms and Conditions", href: "/legal/terms" },
+    { label: "Privacy Policy", href: "/legal/privacy" },
+    { label: "Report abuse", href: "/legal/acceptable-use#report-abuse" },
 ]
 
 function FooterLink({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
