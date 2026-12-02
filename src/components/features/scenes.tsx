@@ -66,14 +66,14 @@ function StepTile({ x, y, Icon, state, play }: { x: number; y: number; Icon: Tab
                 r={11}
                 z0={0}
                 z1={STEP_Z}
-                top={state === "active" ? "stroke-primary" : state === "done" ? "stroke-primary/45" : undefined}
+                top={state === "active" ? "stroke-primary" : state === "done" ? "stroke-[color-mix(in_oklab,var(--primary)_45%,var(--background))]" : undefined}
             />
             <g transform={floorPlane(STEP_Z)}>
                 <g transform={`translate(${x - 16} ${y - 16})`}>
                     <Icon
                         size={32}
                         stroke={1.2}
-                        className={cn("transition-colors duration-500", state === "active" ? "text-primary" : state === "done" ? "text-primary/60" : "text-foreground/45")}
+                        className={cn("transition-[color,opacity] duration-500", state === "active" ? "text-primary" : state === "done" ? "text-primary opacity-60" : "text-foreground opacity-45")}
                     />
                 </g>
                 {state === "active" && play && (
@@ -251,7 +251,7 @@ function ThreadCard({ step, play }: { step: number; play: boolean }) {
             {/* 4. Handed to the front desk. */}
             {step >= 3 && (
                 <motion.g {...pop(0.35)}>
-                    <rect x="12" y="172" width={THREAD_W - 24} height="46" rx="12" className="fill-background stroke-primary/50" />
+                    <rect x="12" y="172" width={THREAD_W - 24} height="46" rx="12" className="fill-background stroke-[color-mix(in_oklab,var(--primary)_50%,var(--background))]" />
                     <g className="stroke-none">
                         <circle cx="34" cy="195" r="11" className="fill-foreground" />
                         <text x="34" y="198.5" textAnchor="middle" className="fill-background text-[9px] font-semibold">
@@ -300,7 +300,7 @@ function Trace({ points, z, lit, dashed }: { points: [number, number][]; z: numb
             <motion.path
                 d={d}
                 strokeWidth="3"
-                className="stroke-primary/70"
+                className="stroke-[color-mix(in_oklab,var(--primary)_70%,var(--background))]"
                 initial={false}
                 animate={lit ? { pathLength: 1, opacity: 1 } : { pathLength: 0, opacity: 0 }}
                 transition={lit ? { duration: 0.6, ease: [0.45, 0, 0.25, 1] } : { duration: 0.4 }}
@@ -512,7 +512,7 @@ export function RepliesScene({ play }: { play: boolean }) {
             )}
             <motion.g {...reveal(play, { opacity: 0, y: 16 }, { opacity: 1, y: 0 }, { ...SETTLE, delay: 2 })}>
                 <Upright x={-20} y={hy} z={80} w={204} h={112} bare>
-                    <rect width="204" height="112" rx="14" className="fill-background stroke-primary/70" />
+                    <rect width="204" height="112" rx="14" className="fill-background stroke-[color-mix(in_oklab,var(--primary)_70%,var(--background))]" />
                     <rect width="204" height="112" rx="14" className="fill-primary/6 stroke-none" />
                     <Label x={14} y={24} className="fill-primary text-[12px] font-semibold">
                         ✦ Suggested reply
@@ -916,7 +916,7 @@ export function AnalyticsScene({ play }: { play: boolean }) {
                 );
             })}
             <motion.g {...reveal(play, { opacity: 0, y: 6 }, { opacity: 1, y: 0 }, { ...SETTLE, delay: 1.2 })}>
-                <path d={`M${tip[0]} ${tip[1] - 14}V${tip[1] - 30}`} strokeDasharray="2 2" className="stroke-primary/60" />
+                <path d={`M${tip[0]} ${tip[1] - 14}V${tip[1] - 30}`} strokeDasharray="2 2" className="stroke-[color-mix(in_oklab,var(--primary)_60%,var(--background))]" />
                 <Pill x={tip[0] - 20} y={tip[1] - 42} text="+18% vs last week" tone="live" />
             </motion.g>
             <motion.g {...reveal(play, { opacity: 0, y: 6 }, { opacity: 1, y: 0 }, { ...SETTLE, delay: 1.4 })}>

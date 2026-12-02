@@ -11,6 +11,10 @@ export const stackedFieldClassName =
 export const stackedFieldLabelClassName =
     "block text-sm group-focus-within/stacked-field:text-muted-foreground group-data-popup-open/stacked-field:text-muted-foreground"
 
+/** A field whose control has aria-invalid set shows a red edge, focused or not. */
+export const stackedFieldInvalidClassName =
+    "has-[[aria-invalid=true]]:border-destructive has-[[aria-invalid=true]]:focus-within:border-destructive has-[[aria-invalid=true]]:focus-within:ring-destructive/30"
+
 export function StackedInput({
     id,
     name,
@@ -40,6 +44,7 @@ export function StackedInput({
                 "has-[input[data-slot=input]:is(:autofill,:not(:placeholder-shown))]:border-primary/40",
                 "has-[input[data-slot=input]:is(:autofill,:not(:placeholder-shown))]:bg-(--field-fill)",
                 "has-[input[data-slot=input]:disabled]:opacity-50",
+                stackedFieldInvalidClassName,
             )}
         >
             <label htmlFor={inputId} className={stackedFieldLabelClassName}>{label}</label>
@@ -59,6 +64,45 @@ export function StackedInput({
                     )}
                 />
                 {action}
+            </div>
+        </div>
+    )
+}
+
+/** The multi-line version of StackedInput: the label sits above, the text grows below it. */
+export function StackedTextarea({
+    id,
+    name,
+    label,
+    className,
+    placeholder,
+    ...props
+}: ComponentPropsWithRef<"textarea"> & { label: ReactNode }) {
+    const generatedId = useId()
+    const inputId = id ?? name ?? generatedId
+
+    return (
+        <div
+            className={cn(
+                stackedFieldClassName,
+                "has-[textarea:not(:placeholder-shown)]:border-primary/40 has-[textarea:not(:placeholder-shown)]:bg-(--field-fill)",
+                "has-[textarea:disabled]:opacity-50",
+                stackedFieldInvalidClassName,
+            )}
+        >
+            <label htmlFor={inputId} className={stackedFieldLabelClassName}>{label}</label>
+            <div className="pt-0.5">
+                <textarea
+                    {...props}
+                    id={inputId}
+                    name={name}
+                    placeholder={placeholder || " "}
+                    className={cn(
+                        "block min-h-28 w-full resize-y bg-transparent p-0 text-sm text-foreground caret-primary outline-none",
+                        "selection:bg-primary selection:text-white placeholder:text-muted-foreground",
+                        className,
+                    )}
+                />
             </div>
         </div>
     )

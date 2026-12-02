@@ -8,25 +8,25 @@ const ITEMS: { title: string; body: string; Icon: TablerIcon; href: string }[] =
         title: "Built on WhatsApp Business",
         body: "Culio connects through your Meta Business account, so messages go out the way WhatsApp expects them to.",
         Icon: IconBrandWhatsapp,
-        href: "/privacy#security",
+        href: "/legal/privacy#security",
     },
     {
         title: "Consent and opt-out built in",
         body: "STOP and similar replies opt people out on their own, and contacts without consent are left out of campaigns.",
         Icon: IconHandStop,
-        href: "/privacy#your-rights",
+        href: "/legal/privacy#your-rights",
     },
     {
         title: "Your customers' data stays yours",
         body: "Encrypted in transit and at rest. Export your contacts or delete them whenever you want.",
         Icon: IconLock,
-        href: "/privacy#security",
+        href: "/legal/privacy#security",
     },
     {
         title: "Roles for your whole team",
         body: "Owners, admins, marketers and agents each see what they need, and every change is logged.",
         Icon: IconUsersGroup,
-        href: "/privacy#security",
+        href: "/legal/privacy#security",
     },
 ];
 

@@ -71,6 +71,17 @@
   --animate-caret-blink: caret-blink 1s step-end infinite;
   --animate-shimmer: shimmer 2.6s ease-in-out infinite;
   --animate-dialog-shake: dialog-shake 340ms ease-out;
+  /* Pricing comparison: cells slide in when the mobile plan tab changes. */
+  --animate-plan-swap: plan-swap 380ms cubic-bezier(.22, 1, .36, 1) var(--swap-delay, 0ms) backwards;
+
+  @keyframes plan-swap {
+    from {
+      opacity: 0;
+      transform: translateX(var(--swap-from, 0.75rem));
+      filter: blur(4px);
+    }
+    to { opacity: 1; transform: none; filter: none; }
+  }
 
   @keyframes dialog-shake {
     0%, 100% { transform: translateX(0); }

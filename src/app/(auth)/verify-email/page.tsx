@@ -1,7 +1,7 @@
 import { AuthScreen } from "@/components/auth/auth-shell"
 import EmailVerificationCard from "@/components/auth/email-verification-card"
 import SignupVerification from "@/components/auth/signup-verification"
-import { termsSections, termsUpdated } from "@/components/common/terms-content"
+import { termsSections, termsUpdated } from "@/components/legal/terms-content"
 import { redirectSignedInUser } from "@/lib/auth-page-redirect"
 import { inviteReturn } from "@/lib/invite-return"
 

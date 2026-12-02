@@ -1,6 +1,7 @@
 import PhoneInput, { type Props } from "react-phone-number-input"
-import type { InputHTMLAttributes } from "react"
+import type { InputHTMLAttributes, ReactNode } from "react"
 
+import { stackedFieldClassName, stackedFieldInvalidClassName, stackedFieldLabelClassName } from "@/components/ui/stacked-input"
 import { cn } from "@/lib/utils"
 
 type PhoneFieldProps = Pick<
@@ -35,5 +36,42 @@ export function PhoneField(props: PhoneFieldProps) {
                     "h-full border-0 bg-transparent px-3 text-sm tracking-[-0.01em] text-foreground caret-primary outline-none placeholder:text-muted-foreground",
             }}
         />
+    )
+}
+
+/** PhoneField in the stacked style of the auth and onboarding fields: label above, flag and number below. */
+export function StackedPhoneField({ label, ...props }: PhoneFieldProps & { label: ReactNode }) {
+    return (
+        <div
+            className={cn(
+                stackedFieldClassName,
+                "has-[input:not(:placeholder-shown)]:border-primary/40 has-[input:not(:placeholder-shown)]:bg-(--field-fill)",
+                stackedFieldInvalidClassName,
+            )}
+        >
+            <label htmlFor={props.id} className={stackedFieldLabelClassName}>{label}</label>
+            <PhoneInput
+                {...props}
+                name="phone"
+                defaultCountry="GH"
+                addInternationalOption={false}
+                limitMaxLength
+                autoComplete="tel"
+                placeholder="Your number"
+                className={cn(
+                    "flex items-center gap-2 pt-0.5 text-sm",
+                    "[--PhoneInput-color--focus:var(--primary)]",
+                    "[--PhoneInputCountrySelectArrow-color:var(--muted-foreground)]",
+                    "[--PhoneInputCountrySelectArrow-opacity:0.8]",
+                    "[&_.PhoneInputCountry]:mr-0",
+                    "[&_.PhoneInputCountryIcon]:h-3.5 [&_.PhoneInputCountryIcon]:w-5 [&_.PhoneInputCountryIcon]:overflow-hidden",
+                    "[&_.PhoneInputCountryIcon]:rounded-xs [&_.PhoneInputCountryIcon]:bg-transparent [&_.PhoneInputCountryIcon]:shadow-none",
+                )}
+                numberInputProps={{
+                    className:
+                        "min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-foreground caret-primary outline-none placeholder:text-muted-foreground",
+                }}
+            />
+        </div>
     )
 }

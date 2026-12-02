@@ -10,6 +10,15 @@ const nextConfig: NextConfig = {
     // Blog images are served from Sanity's CDN.
     remotePatterns: [{ protocol: "https", hostname: "cdn.sanity.io", pathname: "/images/**" }],
   },
+  // Legal pages moved under /legal; keep old links and bookmarks working.
+  async redirects() {
+    return [
+      { source: "/privacy", destination: "/legal/privacy", permanent: true },
+      { source: "/terms", destination: "/legal/terms", permanent: true },
+      // There's no /legal index page.
+      { source: "/legal", destination: "/legal/terms", permanent: false },
+    ];
+  },
   async rewrites() {
     if (!process.env.NEXT_PUBLIC_C15T_URL) return [];
     return [

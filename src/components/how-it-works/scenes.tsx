@@ -16,6 +16,7 @@ import {
 } from "@tabler/icons-react";
 import { motion, type TargetAndTransition, type Transition } from "motion/react";
 import { createContext, use, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 /*
  * The four How it works scenes, drawn with the hero's isometric kit. Each takes
@@ -32,12 +33,26 @@ export const TILE = 28;
  */
 const MAX_LABEL_SCALE = 1.05;
 const LabelScale = createContext(1);
+/** Raise the cap above for a stage that should show larger labels, such as a product page's hero. */
+export const LabelScaleLimit = createContext(MAX_LABEL_SCALE);
 
 /** Shrinks its contents about (x, y) when the scene is drawn large, keeping text at a steady size. */
 export function Float({ x, y, children }: { x: number; y: number; children: ReactNode }) {
     const k = use(LabelScale);
     // Always a <g>, so its contents keep their DOM nodes (and measured sizes) as k changes.
     return <g transform={k === 1 ? undefined : `translate(${x} ${y}) scale(${k}) translate(${-x} ${-y})`}>{children}</g>;
+}
+
+/*
+ * The floor layer: a group drawn just above the grid and below everything else in a scene. Grey bases of
+ * wires and traces go here, so a later trace's dashes never paint over an earlier trace's orange fill.
+ */
+const FloorSlot = createContext<SVGGElement | null>(null);
+
+/** Draws its children on the scene's floor layer, under every orange fill and object. */
+export function FloorLayer({ children }: { children: ReactNode }) {
+    const slot = use(FloorSlot);
+    return slot ? createPortal(children, slot) : <>{children}</>;
 }
 
 /** Motion props that animate from `from` to `to` when playing, or sit at `to` when not. */
@@ -52,16 +67,20 @@ export function Scene({ view, label, children }: { view: [number, number, number
     const [x, y, w, h] = view;
     const svgRef = useRef<SVGSVGElement>(null);
     const [k, setK] = useState(1);
+    const [floor, setFloor] = useState<SVGGElement | null>(null);
+    const limit = use(LabelScaleLimit);
     useEffect(() => {
         const svg = svgRef.current;
         if (!svg) return;
         const observer = new ResizeObserver(() => {
-            const scale = svg.getBoundingClientRect().width / w;
-            setK(scale > 0 ? Math.min(1, MAX_LABEL_SCALE / scale) : 1);
+            // The drawing fits inside the box (preserveAspectRatio meet), so it's limited by whichever side is tighter.
+            const box = svg.getBoundingClientRect();
+            const scale = Math.min(box.width / w, box.height / h);
+            setK(scale > 0 ? Math.min(1, limit / scale) : 1);
         });
         observer.observe(svg);
         return () => observer.disconnect();
-    }, [w]);
+    }, [w, h, limit]);
     return (
         <svg ref={svgRef} viewBox={`${x} ${y} ${w} ${h}`} role="img" aria-label={label} fill="none" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1" className="block size-full">
             <defs>
@@ -79,7 +98,10 @@ export function Scene({ view, label, children }: { view: [number, number, number
                     <path key={k} d={`${line([iso(k, -320, 0), iso(k, 320, 0)])}${line([iso(-320, k, 0), iso(320, k, 0)])}`} />
                 ))}
             </g>
-            <LabelScale value={k}>{children}</LabelScale>
+            <g ref={setFloor} />
+            <FloorSlot value={floor}>
+                <LabelScale value={k}>{children}</LabelScale>
+            </FloorSlot>
         </svg>
     );
 }
@@ -91,7 +113,7 @@ export function Tile({ x, y, Icon, lit }: { x: number; y: number; Icon: TablerIc
             <Slab x0={x - TILE} y0={y - TILE} x1={x + TILE} y1={y + TILE} r={10} z0={0} z1={7} top={lit ? "stroke-primary" : undefined} />
             <g transform={floorPlane(7)}>
                 <g transform={`translate(${x - 14} ${y - 14})`}>
-                    <Icon size={28} stroke={1.3} className={cn("transition-colors duration-500", lit ? "text-primary" : "text-foreground/55")} />
+                    <Icon size={28} stroke={1.3} className={cn("transition-[color,opacity] duration-500", lit ? "text-primary" : "text-foreground opacity-55")} />
                 </g>
             </g>
         </>
@@ -123,7 +145,7 @@ export function Hub({ x = 0, y = 0, half = 44 }: { x?: number; y?: number; half?
             <Slab x0={x - half} y0={y - half} x1={x + half} y1={y + half} r={14} z0={0} z1={11} />
             <Slab x0={x - half} y0={y - half} x1={x + half} y1={y + half} r={14} z0={15} z1={26} />
             <g transform={floorPlane(26)}>
-                <rect x={x - half + 7} y={y - half + 7} width={(half - 7) * 2} height={(half - 7) * 2} rx="8" className="stroke-primary/60" />
+                <rect x={x - half + 7} y={y - half + 7} width={(half - 7) * 2} height={(half - 7) * 2} rx="8" className="stroke-[color-mix(in_oklab,var(--primary)_60%,var(--background))]" />
             </g>
             <LidMark x={x} y={y} z={26} size={half * 0.75} />
         </>
@@ -170,8 +192,8 @@ export function Wire({ points, live, play, delay = 0, duration = 1, repeat = fal
             <path d={d} strokeWidth="1.2" className="stroke-foreground/30" />
             {live && (
                 <>
-                    <path d={d} transform="translate(0 3)" className="stroke-primary/20" />
-                    <path d={d} strokeWidth="3" className="stroke-primary/40" />
+                    <path d={d} transform="translate(0 3)" className="stroke-[color-mix(in_oklab,var(--primary)_20%,var(--background))]" />
+                    <path d={d} strokeWidth="3" className="stroke-[color-mix(in_oklab,var(--primary)_40%,var(--background))]" />
                     {play && (
                         <motion.path
                             d={d}
@@ -224,7 +246,7 @@ export function ConnectScene({ play }: { play: boolean }) {
                     <motion.path
                         d={line(c.wire.map(([x, y]) => iso(x, y, 0)))}
                         strokeWidth="3"
-                        className="stroke-primary/50"
+                        className="stroke-[color-mix(in_oklab,var(--primary)_50%,var(--background))]"
                         {...reveal(play, { pathLength: 0 }, { pathLength: 1 }, { duration: 0.45, ease: "easeOut", delay: at(index) })}
                     />
                 </g>
@@ -372,7 +394,7 @@ export function BookScene({ play }: { play: boolean }) {
                 </g>
             </motion.g>
             <motion.g {...reveal(play, { opacity: 0, y: 6 }, { opacity: 1, y: 0 }, { ...SETTLE, delay: 1.3 })}>
-                <path d={`M${top[0]} ${top[1] - 10}V${top[1] - 36}`} strokeDasharray="2 2" className="stroke-primary/60" />
+                <path d={`M${top[0]} ${top[1] - 10}V${top[1] - 36}`} strokeDasharray="2 2" className="stroke-[color-mix(in_oklab,var(--primary)_60%,var(--background))]" />
                 <Pill x={top[0]} y={top[1] - 48} text="Sat 10:00 · Braids · Ama B." tone="live" />
             </motion.g>
         </Scene>

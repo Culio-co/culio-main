@@ -27,17 +27,17 @@ type Industry = {
 
 const INDUSTRIES: Industry[] = [
     { label: "Salons & spas", Icon: ScissorsIcon, href: "/use-cases/salons-and-spas" },
-    { label: "Restaurants", Icon: ForkKnifeIcon },
+    { label: "Restaurants", Icon: ForkKnifeIcon, href: "/use-cases/restaurants" },
     { label: "Clinics", Icon: StethoscopeIcon, href: "/use-cases/clinics" },
-    { label: "Real estate", Icon: HouseIcon },
-    { label: "Garages", Icon: CarIcon },
+    { label: "Real estate", Icon: HouseIcon, href: "/use-cases/real-estate" },
+    { label: "Garages", Icon: CarIcon, href: "/use-cases/garages" },
     { label: "Home services", Icon: WrenchIcon, href: "/use-cases/home-services" },
-    { label: "Gyms", Icon: BarbellIcon },
+    { label: "Gyms", Icon: BarbellIcon, href: "/use-cases/fitness" },
     { label: "Schools", Icon: GraduationCapIcon, href: "/use-cases/schools" },
-    { label: "Bakeries", Icon: CakeIcon },
-    { label: "Guesthouses", Icon: BedIcon },
-    { label: "Shops", Icon: StorefrontIcon },
-    { label: "Photographers", Icon: CameraIcon },
+    { label: "Bakeries", Icon: CakeIcon, href: "/use-cases/bakeries" },
+    { label: "Guesthouses", Icon: BedIcon, href: "/use-cases/guesthouses" },
+    { label: "Shops", Icon: StorefrontIcon, href: "/use-cases/retail" },
+    { label: "Photographers", Icon: CameraIcon, href: "/use-cases/photographers" },
 ];
 
 /** The tinted gutter that shows between the rounded cards. */

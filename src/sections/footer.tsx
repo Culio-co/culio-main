@@ -5,6 +5,45 @@ import { MarketingThemeToggle } from "@/components/common/marketing-theme-toggle
 import { appHref } from "@/lib/site-urls"
 import { cn } from "@/lib/utils"
 
+// Convex exposes /version for its own deployment health check. Cached so the footer
+// doesn't hit the backend on every request.
+async function isWorkspaceReachable() {
+    const deployment = process.env.NEXT_PUBLIC_CONVEX_URL
+    if (!deployment) return false
+
+    try {
+        const response = await fetch(new URL("/version", deployment), {
+            next: { revalidate: 300 },
+            redirect: "error",
+            signal: AbortSignal.timeout(2_000),
+        })
+        await response.body?.cancel()
+        return response.ok
+    } catch {
+        return false
+    }
+}
+
+async function SystemStatus() {
+    const operational = await isWorkspaceReachable()
+
+    return (
+        <p
+            role="status"
+            className={cn(
+                "flex min-h-16 items-center gap-3 px-5 text-sm sm:px-8 md:min-h-20 md:text-base lg:px-12",
+                operational ? "text-primary" : "text-destructive",
+            )}
+        >
+            <span aria-hidden="true" className="relative flex size-2 shrink-0">
+                <span className={cn("absolute inline-flex size-full animate-ping rounded-full opacity-60 motion-reduce:hidden", operational ? "bg-primary" : "bg-destructive")} />
+                <span className={cn("relative inline-flex size-2 rounded-full", operational ? "bg-primary" : "bg-destructive")} />
+            </span>
+            {operational ? "All systems operational" : "Service disruption"}
+        </p>
+    )
+}
+
 type FooterDestination = { label: string; href: string }
 
 const emailHref = "mailto:contact@culio.co"
@@ -12,31 +51,31 @@ const xHref = "https://twitter.com/culioco"
 
 const linkColumns: { title: string; links: FooterDestination[] }[] = [
     {
-        title: "Products",
+        title: "Product",
         links: [
-            { label: "AI customer assistant", href: "/#how-it-works" },
-            { label: "Shared inbox", href: appHref("/dashboard/inbox") },
-            { label: "WhatsApp Business", href: appHref("/dashboard/channels/whatsapp") },
-            { label: "SMS messaging", href: appHref("/dashboard/channels/sms") },
-            { label: "Contact management", href: appHref("/dashboard/contacts") },
-            { label: "QR codes and links", href: appHref("/dashboard/channels/qr") },
-            { label: "Campaigns", href: appHref("/dashboard/campaigns") },
-            { label: "Automations", href: appHref("/dashboard/automations") },
-            { label: "Analytics", href: appHref("/dashboard/analytics") },
-            { label: "Integrations", href: appHref("/dashboard/integrations") },
+            { label: "AI assistant", href: "/product/ai-assistant" },
+            { label: "Shared inbox", href: "/product/inbox" },
+            { label: "WhatsApp Business", href: "/channels/whatsapp" },
+            { label: "SMS messaging", href: "/channels/sms" },
+            { label: "Contact management", href: "/product/contacts" },
+            { label: "QR codes and links", href: "/channels/qr-codes" },
+            { label: "Campaigns", href: "/product/campaigns" },
+            { label: "Automations", href: "/product/automations" },
+            { label: "Analytics", href: "/product/analytics" },
         ],
     },
     {
         title: "Use cases",
         links: [
-            { label: "Faqs", href: "/pricing#faq" },
-            { label: "Qualify new leads", href: appHref("/dashboard/contacts") },
-            { label: "Book appointments", href: "/#how-it-works" },
-            { label: "Automate follow-ups", href: appHref("/dashboard/automations") },
-            { label: "Manage incoming chats", href: appHref("/dashboard/inbox") },
-            { label: "Bring customers back", href: appHref("/dashboard/segments") },
-            { label: "Send customer updates", href: appHref("/dashboard/campaigns") },
-            { label: "Capture walk-in leads", href: appHref("/dashboard/channels/qr") },
+            { label: "All use cases", href: "/use-cases" },
+            { label: "Salons & spas", href: "/use-cases/salons-and-spas" },
+            { label: "Clinics", href: "/use-cases/clinics" },
+            { label: "Restaurants", href: "/use-cases/restaurants" },
+            { label: "Real estate", href: "/use-cases/real-estate" },
+            { label: "Home services", href: "/use-cases/home-services" },
+            { label: "Schools", href: "/use-cases/schools" },
+            { label: "Gyms", href: "/use-cases/fitness" },
+            { label: "Shops", href: "/use-cases/retail" },
         ],
     },
     {
@@ -58,23 +97,23 @@ const linkColumns: { title: string; links: FooterDestination[] }[] = [
     {
         title: "Company",
         links: [
-            { label: "About Culio", href: "/terms#about-culio" },
+            { label: "About Culio", href: "/legal/terms#about-culio" },
             { label: "Blog", href: "/blog" },
             { label: "Contact us", href: "/contact" },
             { label: "Email the team", href: emailHref },
             { label: "Follow Culio on X", href: xHref },
             { label: "Share feedback", href: `${emailHref}?subject=Culio%20feedback` },
             { label: "Early access", href: "/#get-started" },
-            { label: "Data security", href: "/privacy#security" },
-            { label: "Your privacy rights", href: "/privacy#your-rights" },
+            { label: "Data security", href: "/legal/privacy#security" },
+            { label: "Your privacy rights", href: "/legal/privacy#your-rights" },
         ],
     },
 ]
 
 const legalLinks: FooterDestination[] = [
-    { label: "Terms and Conditions", href: "/terms" },
-    { label: "Privacy Policy", href: "/privacy" },
-    { label: "Report abuse", href: `${emailHref}?subject=Report%20abuse` },
+    { label: "Terms and Conditions", href: "/legal/terms" },
+    { label: "Privacy Policy", href: "/legal/privacy" },
+    { label: "Report abuse", href: "/legal/acceptable-use#report-abuse" },
 ]
 
 function FooterLink({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
@@ -142,17 +181,7 @@ export default function Footer() {
                 </div>
 
                 <div className="grid grid-cols-[1fr_auto] border-b border-dashed border-border md:grid-cols-2">
-                    <Link
-                        href="/status"
-                        prefetch={false}
-                        className="group flex min-h-16 items-center gap-3 px-5 text-sm text-primary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-8 md:min-h-20 md:text-base lg:px-12"
-                    >
-                        <span aria-hidden="true" className="relative flex size-2 shrink-0">
-                            <span className="absolute inline-flex size-full animate-ping rounded-full bg-primary opacity-60 motion-reduce:hidden" />
-                            <span className="relative inline-flex size-2 rounded-full bg-primary" />
-                        </span>
-                        <span className="group-hover:underline group-hover:underline-offset-4">System status</span>
-                    </Link>
+                    <SystemStatus />
                     <div className="flex items-center justify-end pr-5 sm:pr-8 md:px-8 lg:px-12">
                         <MarketingThemeToggle />
                     </div>

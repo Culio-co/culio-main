@@ -21,7 +21,7 @@ const components: PortableTextComponents = {
     normal: ({ children }) => <p className="my-[1.2em]">{children}</p>,
     h2: ({ children, value }) => <h2 id={headingId(value._key)} className="mt-[1.6em] mb-[.6em] scroll-mt-25 text-[1.75rem] font-medium leading-[1.3] tracking-[-.03em]">{children}</h2>,
     h3: ({ children, value }) => <h3 id={headingId(value._key)} className="mt-[1.4em] mb-[.5em] scroll-mt-25 text-[1.3rem] font-medium leading-[1.4]">{children}</h3>,
-    blockquote: ({ children }) => <blockquote className="my-[1.5em] border-l-3 border-dashed border-[#ed8757] pl-6 opacity-80">{children}</blockquote>,
+    blockquote: ({ children }) => <blockquote className="my-[1.6em] rounded-r-lg border-l-3 border-primary bg-primary/6 px-5 py-4 leading-[1.75] text-foreground/85 md:px-6">{children}</blockquote>,
   },
   list: {
     bullet: ({ children }) => <ul className="my-[1em] list-disc pl-[1.6em]">{children}</ul>,
@@ -29,7 +29,7 @@ const components: PortableTextComponents = {
   },
   listItem: ({ children }) => <li className="my-[.4em]">{children}</li>,
   marks: {
-    strong: ({ children }) => <strong>{children}</strong>,
+    strong: ({ children }) => <strong className="font-medium text-foreground">{children}</strong>,
     em: ({ children }) => <em>{children}</em>,
     underline: ({ children }) => <u>{children}</u>,
     "strike-through": ({ children }) => <s>{children}</s>,

@@ -1,0 +1,114 @@
+<!doctype html>
+<!-- Blog cover: "How to Reduce No-Shows with WhatsApp Appointment Reminders". Rendered at 1600x900 (2x) with render.sh. -->
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=block" rel="stylesheet">
+<style>
+  :root {
+    --orange: oklch(0.7193 0.18416 43.68617);
+    --ink: #1d1d1f;
+    --muted: #8a8a8e;
+    --line: #ececec;
+    --bg: #fbfbfa;
+    --green: #2fa866;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1600px; height: 900px; background: var(--bg); font-family: Geist, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; overflow: hidden; }
+  .stage { position: relative; width: 1600px; height: 900px; }
+
+  /* Frame lines and plus marks at the crossings */
+  .h, .v { position: absolute; background: var(--line); }
+  .h { left: 0; right: 0; height: 1px; }
+  .v { top: 0; bottom: 0; width: 1px; }
+  .plus { position: absolute; width: 13px; height: 13px; transform: translate(-6px, -6px); }
+  .plus::before, .plus::after { content: ""; position: absolute; background: #d6d6d6; }
+  .plus::before { left: 6px; top: 0; width: 1px; height: 13px; }
+  .plus::after { top: 6px; left: 0; height: 1px; width: 13px; }
+
+  .title { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font-weight: 500; font-size: 82px; line-height: 1.04; letter-spacing: -0.045em; }
+  .title span { display: block; }
+  .title .accent { color: var(--orange); }
+
+  .card { position: absolute; background: #fff; border-radius: 18px; box-shadow: 0 0 0 1px rgba(0,0,0,.035), 0 10px 30px -8px rgba(0,0,0,.10), 0 2px 6px rgba(0,0,0,.04); }
+  .pill { border-radius: 999px; display: flex; align-items: center; gap: 16px; padding: 14px 30px 14px 14px; }
+  .mono { font-family: "Geist Mono", monospace; font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .icon { flex: none; width: 46px; height: 46px; border-radius: 999px; display: grid; place-items: center; background: #f3f3f2; }
+  .icon.dark { background: var(--ink); color: #fff; }
+  .icon.green { background: #e7f6ed; color: var(--green); }
+  .label { font-size: 13px; font-weight: 600; }
+  .badge { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 6px; background: #f1f1f0; color: #555; }
+  .badge.green { background: #e7f6ed; color: var(--green); }
+  .avatar { width: 34px; height: 34px; border-radius: 999px; display: grid; place-items: center; font-size: 13px; font-weight: 600; color: #fff; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <!-- frame -->
+  <div class="h" style="top:40px"></div><div class="h" style="top:860px"></div>
+  <div class="v" style="left:48px"></div><div class="v" style="left:1552px"></div>
+  <div class="plus" style="left:48px;top:40px"></div><div class="plus" style="left:1552px;top:40px"></div>
+  <div class="plus" style="left:48px;top:860px"></div><div class="plus" style="left:1552px;top:860px"></div>
+
+  <div class="title" style="font-size:82px"><span>Turn reminders</span><span class="accent">into show-ups</span></div>
+
+  <!-- 1. reminder message -->
+  <div class="card" style="left:460px;top:100px;width:470px;padding:22px 24px">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div class="label">Reminder</div><div class="mono" style="font-size:11px">Tomorrow · 10:00</div>
+    </div>
+    <div style="margin-top:12px;font-size:19px;line-height:1.4;color:#2541b2;letter-spacing:-.01em">Hi Kojo, your haircut is tomorrow at 10:00. Reply 1 to confirm or 2 to reschedule.</div>
+  </div>
+
+  <!-- 2. confirmed reply pill -->
+  <div class="card pill" style="left:1000px;top:130px">
+    <div class="icon green"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg></div>
+    <div><div style="font-size:21px;font-weight:500;letter-spacing:-.01em">Kojo replied "1"</div><div class="mono" style="margin-top:3px">Confirmed · 2 min later</div></div>
+  </div>
+
+  <!-- 3. day schedule card -->
+  <div class="card" style="left:215px;top:250px;width:235px;padding:20px 22px">
+    <div style="display:flex;align-items:center;gap:8px"><div class="label">Tomorrow</div><div class="badge green">All confirmed</div></div>
+    <div style="margin-top:14px;display:grid;gap:9px;font-size:14px">
+      <div style="display:flex;justify-content:space-between"><span class="mono" style="font-size:12px;color:#555">09:00</span><span>Ama, braids</span></div>
+      <div style="display:flex;justify-content:space-between"><span class="mono" style="font-size:12px;color:#555">10:00</span><span>Kojo, haircut</span></div>
+      <div style="display:flex;justify-content:space-between"><span class="mono" style="font-size:12px;color:#555">11:30</span><span>Efua, nails</span></div>
+      <div style="display:flex;justify-content:space-between"><span class="mono" style="font-size:12px;color:#555">14:00</span><span>Yaw, beard trim</span></div>
+    </div>
+  </div>
+
+  <!-- 4. no-show bar chart -->
+  <div class="card" style="left:1185px;top:290px;width:215px;padding:20px 20px 16px">
+    <div style="font-size:19px;font-weight:500">No-shows</div>
+    <div class="mono" style="font-size:11px;margin-top:3px">Per month</div>
+    <div style="margin-top:16px;height:86px;display:flex;align-items:flex-end;gap:9px;border-bottom:1px solid #eee">
+      <div style="flex:1;height:84px;border-radius:4px 4px 0 0;background:#e6e6e4"></div>
+      <div style="flex:1;height:72px;border-radius:4px 4px 0 0;background:#e6e6e4"></div>
+      <div style="flex:1;height:50px;border-radius:4px 4px 0 0;background:#e6e6e4"></div>
+      <div style="flex:1;height:30px;border-radius:4px 4px 0 0;background:var(--orange)"></div>
+      <div style="flex:1;height:18px;border-radius:4px 4px 0 0;background:var(--orange)"></div>
+    </div>
+  </div>
+
+  <!-- 5. reschedule card -->
+  <div class="card" style="left:200px;top:615px;width:300px;padding:16px 18px">
+    <div style="display:flex;align-items:center;gap:8px"><div class="badge">Rescheduled</div><div class="mono" style="font-size:11.5px;text-transform:none;letter-spacing:.02em">by reply</div></div>
+    <div style="margin-top:10px;font-size:16px;font-weight:500">Moved to Friday at 14:00</div>
+  </div>
+
+  <!-- 6. reminder schedule pill -->
+  <div class="card pill" style="left:545px;top:690px">
+    <div class="icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></div>
+    <div><div style="font-size:21px;font-weight:500;letter-spacing:-.01em">Day-before reminder</div><div class="mono" style="margin-top:3px">Sends at 17:00 · on</div></div>
+    <div style="margin-left:8px;width:46px;height:26px;border-radius:999px;background:var(--orange);position:relative"><div style="position:absolute;right:3px;top:3px;width:20px;height:20px;border-radius:999px;background:#fff"></div></div>
+  </div>
+
+  <!-- 7. slot refilled pill -->
+  <div class="card pill" style="left:985px;top:640px">
+    <div class="icon dark"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M16 2.5v4M8 2.5v4M3 10h18"/></svg></div>
+    <div><div style="font-size:21px;font-weight:500;letter-spacing:-.01em">Empty slot filled</div><div class="mono" style="margin-top:3px">From the waitlist · Fri 11:30</div></div>
+  </div>
+</div>
+</body>
+</html>

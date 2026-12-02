@@ -5,10 +5,10 @@ import { IconChevronDown, IconMessageCircleFilled } from "@tabler/icons-react"
 import Link from "next/link"
 import type { ReactNode } from "react"
 
-import { MarketingDither } from "@/components/common/marketing-dither"
+import { cn } from "@/lib/utils"
 
 /*
- * The FAQ block shared by /pricing and the home page: a dithered header, then each
+ * The FAQ block shared by /pricing and the home page: a header, then each
  * group of questions as a labelled column beside its accordion.
  */
 
@@ -21,14 +21,11 @@ export type FaqItem = {
 
 export type FaqGroup = { id: string; title: string; items: FaqItem[] }
 
-export function FaqSection({ groups, description }: { groups: FaqGroup[]; description: ReactNode }) {
+export function FaqSection({ groups, description, descriptionClassName }: { groups: FaqGroup[]; description: ReactNode; descriptionClassName?: string }) {
     return (
         <section id="faq" aria-labelledby="faq-title" className="scroll-mt-18 border-t border-dashed border-border">
             <div className="mx-auto w-full max-w-[calc(100%-2rem)] border-x border-dashed border-border md:max-w-[calc(100%-8rem)] xl:max-w-240 2xl:max-w-292 3xl:max-w-312">
                 <header className="relative isolate grid min-h-64 content-start gap-7 overflow-hidden border-b border-dashed border-border bg-background px-5 pt-10 pb-14 sm:px-8 md:min-h-74 md:grid-cols-[44%_minmax(0,1fr)] md:gap-0 md:px-0 md:pt-17">
-                    <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 -z-10 hidden w-full md:block mask-[linear-gradient(to_bottom,black_50%,transparent_78%)] md:w-3/5 md:mask-intersect md:mask-[linear-gradient(to_right,transparent,black_58%),linear-gradient(to_bottom,black_58%,transparent_78%)]">
-                        <MarketingDither className="opacity-15" />
-                    </div>
                     <div className="flex w-fit items-center gap-2.5 self-start border-b border-dashed border-border pb-3 text-sm font-medium md:ml-8 md:mt-2 lg:ml-12">
                         <span aria-hidden="true" className="text-xs text-muted-foreground">{"//"}</span>
                         <IconMessageCircleFilled aria-hidden="true" className="size-5 shrink-0 text-primary" />
@@ -43,7 +40,7 @@ export function FaqSection({ groups, description }: { groups: FaqGroup[]; descri
                             {"asked "}
                             <span className="text-primary">questions</span>
                         </h2>
-                        <p className="mt-4 max-w-72 text-muted-foreground text-base">
+                        <p className={cn("mt-4 max-w-72 text-muted-foreground text-base", descriptionClassName)}>
                             {description}
                         </p>
                     </div>
