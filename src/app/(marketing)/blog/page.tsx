@@ -56,7 +56,8 @@ export default async function BlogPage({ searchParams }: Props) {
         <div className="flex min-h-dvh w-full flex-col overflow-x-hidden bg-background">
             <div className={band}>
                 <header className={cn(FRAME, "relative isolate overflow-hidden px-6 pt-20 pb-16 md:px-8 lg:pt-28 lg:pb-20")}>
-                    <MarketingDither className="-z-10 left-[52%] text-primary opacity-60 mask-[linear-gradient(to_right,transparent,black_30%)]" />
+                    {/* Same strength as the pricing page's halftone: 70% at its strongest, about 40% in dark mode. */}
+                    <MarketingDither className="-z-10 left-[52%] text-primary opacity-70 mask-[linear-gradient(to_right,transparent,black_30%)] dark:opacity-40" />
                     <Eyebrow icon={IconArticleFilled} open>Blog</Eyebrow>
                     <h1 className="mt-4 text-4xl font-medium tracking-tighter md:text-5xl">Better conversations.<br />Better business.</h1>
                 </header>

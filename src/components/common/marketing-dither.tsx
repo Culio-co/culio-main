@@ -108,10 +108,9 @@ function makeProgram(gl: WebGL2RenderingContext) {
     return null
 }
 
-function linearChannel(byte: number) {
-    const value = byte / 255
-    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
-}
+/* The canvas shows the shader's output as sRGB, so the ink goes in as sRGB too. Converting it to linear
+   light first (with nothing converting back) drew the brand orange as a darker red. */
+const channel = (byte: number) => byte / 255
 
 export function MarketingDither({ className }: { className?: string }) {
     const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -165,7 +164,7 @@ export function MarketingDither({ className }: { className?: string }) {
                 colorContext.fillStyle = getComputedStyle(canvas).color
                 colorContext.fillRect(0, 0, 1, 1)
                 const [red, green, blue] = colorContext.getImageData(0, 0, 1, 1).data
-                gl.uniform3f(ink, linearChannel(red), linearChannel(green), linearChannel(blue))
+                gl.uniform3f(ink, channel(red), channel(green), channel(blue))
             }
             draw()
         }
