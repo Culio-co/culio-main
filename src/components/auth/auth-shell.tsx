@@ -29,11 +29,21 @@ export function AuthScreen({
     )
 }
 
-export function AuthPanel({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
+export function AuthPanel({
+    children,
+    footer,
+    className,
+    labelledBy = "auth-title",
+}: {
+    children: ReactNode
+    footer?: ReactNode
+    className?: string
+    labelledBy?: string
+}) {
     return (
         <section
-            aria-labelledby="auth-title"
-            className="w-full max-w-88 rounded-3xl border bg-muted dark:border-white/10 p-1"
+            aria-labelledby={labelledBy}
+            className={cn("w-full max-w-88 rounded-3xl border bg-muted dark:border-white/10 p-1", className)}
         >
             <div className="rounded-[calc(var(--radius-3xl)-4px)] border bg-card px-7 py-8">
                 {children}

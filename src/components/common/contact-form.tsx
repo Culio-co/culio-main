@@ -1,18 +1,17 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
-import { IconMail, IconUser } from "@tabler/icons-react"
+import { StackedInput, StackedTextarea } from "@/components/ui/stacked-input"
 import { useState } from "react"
 import { isValidPhoneNumber } from "react-phone-number-input"
-import { PhoneField } from "./phone-field"
+import { StackedPhoneField } from "./phone-field"
 
-const iconClass =
-    "pointer-events-none absolute left-3 top-1/2 size-4.5 -translate-y-1/2 text-muted-foreground"
-
-const fieldClass =
-    "h-12 w-full bg-muted border-transparent pl-10 text-sm tracking-tight"
+/** Field label with the required marker the onboarding fields use. */
+const Required = ({ children }: { children: string }) => (
+    <>
+        {children} <span aria-hidden="true" className="text-primary">*</span>
+    </>
+)
 
 type FormState = {
     firstName: string
@@ -147,89 +146,83 @@ export const ContactForm = () => {
         <form noValidate onSubmit={handleSubmit} className="flex w-full flex-col gap-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                    <div className="relative">
-                        <IconUser className={iconClass} />
-                        <Input
-                            id={FIELD_IDS.firstName}
-                            name="firstName"
-                            autoComplete="given-name"
-                            placeholder="First name"
-                            className={fieldClass}
-                            value={form.firstName}
-                            onChange={(event) => update("firstName", event.target.value)}
-                            maxLength={80}
-                            {...errorProps("firstName")}
-                        />
-                    </div>
+                    <StackedInput
+                        id={FIELD_IDS.firstName}
+                        name="firstName"
+                        label={<Required>First name</Required>}
+                        autoComplete="given-name"
+                        placeholder="Ama"
+                        value={form.firstName}
+                        onChange={(event) => update("firstName", event.target.value)}
+                        maxLength={80}
+                        {...errorProps("firstName")}
+                    />
                     <FieldError id={`${FIELD_IDS.firstName}-error`} message={errors.firstName} />
                 </div>
                 <div>
-                    <div className="relative">
-                        <IconUser className={iconClass} />
-                        <Input
-                            id={FIELD_IDS.lastName}
-                            name="lastName"
-                            autoComplete="family-name"
-                            placeholder="Last name"
-                            className={fieldClass}
-                            value={form.lastName}
-                            onChange={(event) => update("lastName", event.target.value)}
-                            maxLength={80}
-                            {...errorProps("lastName")}
-                        />
-                    </div>
+                    <StackedInput
+                        id={FIELD_IDS.lastName}
+                        name="lastName"
+                        label={<Required>Last name</Required>}
+                        autoComplete="family-name"
+                        placeholder="Mensah"
+                        value={form.lastName}
+                        onChange={(event) => update("lastName", event.target.value)}
+                        maxLength={80}
+                        {...errorProps("lastName")}
+                    />
                     <FieldError id={`${FIELD_IDS.lastName}-error`} message={errors.lastName} />
                 </div>
             </div>
 
-            <div>
-                <div className="relative">
-                    <IconMail className={iconClass} />
-                    <Input
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                    <StackedInput
                         id={FIELD_IDS.email}
                         name="email"
                         type="email"
+                        label={<Required>Email</Required>}
                         autoComplete="email"
-                        placeholder="Email"
-                        className={fieldClass}
+                        placeholder="name@business.com"
                         value={form.email}
                         onChange={(event) => update("email", event.target.value)}
                         maxLength={254}
                         {...errorProps("email")}
                     />
+                    <FieldError id={`${FIELD_IDS.email}-error`} message={errors.email} />
                 </div>
-                <FieldError id={`${FIELD_IDS.email}-error`} message={errors.email} />
+                <div>
+                    <StackedPhoneField
+                        id={FIELD_IDS.phone}
+                        label={<Required>Phone number</Required>}
+                        value={form.phone}
+                        onChange={(value) => update("phone", value ?? "")}
+                        {...errorProps("phone")}
+                    />
+                    <FieldError id={`${FIELD_IDS.phone}-error`} message={errors.phone} />
+                </div>
             </div>
 
             <div>
-                <PhoneField
-                    id={FIELD_IDS.phone}
-                    value={form.phone}
-                    onChange={(value) => update("phone", value ?? "")}
-                    {...errorProps("phone")}
-                />
-                <FieldError id={`${FIELD_IDS.phone}-error`} message={errors.phone} />
-            </div>
-
-            <div>
-                <Textarea
+                <StackedTextarea
                     id={FIELD_IDS.message}
                     name="message"
-                    placeholder="Message"
+                    label={<Required>How can we help?</Required>}
+                    placeholder="We run two salons and want WhatsApp bookings and reminders for both."
                     value={form.message}
                     onChange={(event) => update("message", event.target.value)}
                     maxLength={1000}
-                    className="min-h-28 bg-muted border-transparent px-3 py-3 text-sm tracking-tight"
+                    className="min-h-24"
                     {...errorProps("message")}
                 />
                 <FieldError id={`${FIELD_IDS.message}-error`} message={errors.message} />
             </div>
 
-            <Button type="submit" size="lg" className="mt-2 w-full" loading={isSending} disabled={isSending}>
+            <Button type="submit" className="mt-3 w-full" loading={isSending} disabled={isSending}>
                 Send message
             </Button>
             {submitError && (
-                <p role="alert" className="text-sm tracking-tight text-destructive">
+                <p role="alert" className="text-center text-sm tracking-tight text-destructive">
                     {submitError}
                 </p>
             )}
