@@ -6,7 +6,7 @@ import {
 
 import AuthCard from "@/components/auth/auth-card"
 import { AuthScreen } from "@/components/auth/auth-shell"
-import { redirectSignedInUser } from "@/lib/auth-page-redirect"
+import { hasSocialSignInError, redirectSignedInUser } from "@/lib/auth-page-redirect"
 import { inviteReturn } from "@/lib/invite-return"
 
 const benefits = [
@@ -37,7 +37,7 @@ export default async function SignUpPage({
 }) {
     const params = await searchParams
     const next = inviteReturn(params.next)
-    await redirectSignedInUser({ next })
+    if (!hasSocialSignInError(params.provider, params.error)) await redirectSignedInUser({ next })
 
     return (
         <AuthScreen className="py-10 sm:px-10">

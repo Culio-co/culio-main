@@ -30,6 +30,7 @@ import { PricingCurrencyPicker } from "./pricing-currency-picker"
 
 type Props = {
     userId: string
+    email: string
     image?: string | null
     pricing: RegionalPricing & { paidTest: boolean }
     initialCurrency: DisplayCurrency
@@ -39,6 +40,7 @@ type Props = {
 
 export default function ActivationPage({
     userId,
+    email,
     image,
     pricing,
     initialCurrency,
@@ -268,7 +270,7 @@ export default function ActivationPage({
     return (
         <MotionConfig reducedMotion="user">
             <div className="flex min-h-dvh flex-col bg-background text-foreground">
-                <BusinessOnboardingHeader userId={userId} image={image} step="complete" />
+                <BusinessOnboardingHeader userId={userId} email={email} image={image} step="complete" navigationDisabled={busy} />
                 <main aria-labelledby="pricing-title" className="relative isolate flex flex-1 flex-col">
                     <HalftoneBackground subtle />
                     <div

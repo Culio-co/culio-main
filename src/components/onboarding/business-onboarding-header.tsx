@@ -1,8 +1,14 @@
+"use client"
+
 import Image from "next/image"
 import Link from "next/link"
+import { useState } from "react"
 
 import { ProfileAvatar } from "@/components/ui/avatar"
+import { Button } from "@/components/ui/button"
+import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "@/components/ui/popover"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { authClient } from "@/lib/auth-client"
 import { marketingHref } from "@/lib/site-urls"
 import { cn } from "@/lib/utils"
 
@@ -17,18 +23,35 @@ export type OnboardingStep = (typeof steps)[number][0]
 
 export function BusinessOnboardingHeader({
     userId,
+    email,
     image,
     step,
     navigationDisabled,
     onNavigate,
 }: {
     userId: string
+    email: string
     image?: string | null
     step: OnboardingStep | "complete"
     navigationDisabled?: boolean
     onNavigate?: (step: OnboardingStep) => void
 }) {
     const complete = step === "complete"
+    const [switching, setSwitching] = useState(false)
+    const [switchError, setSwitchError] = useState(false)
+
+    async function switchAccount() {
+        setSwitching(true)
+        setSwitchError(false)
+        try {
+            const result = await authClient.signOut()
+            if (result.error) throw new Error("Sign-out failed")
+            window.location.replace("/sign-in")
+        } catch {
+            setSwitchError(true)
+            setSwitching(false)
+        }
+    }
 
     return (
         <header
@@ -113,12 +136,27 @@ export function BusinessOnboardingHeader({
             )}
 
             <div className="col-start-3 row-start-1 flex items-center justify-self-end gap-2 sm:gap-3">
-                <ProfileAvatar
-                    seed={userId}
-                    src={image}
-                    className="rounded-lg after:hidden"
-                    aria-hidden="true"
-                />
+                <Popover>
+                    <PopoverTrigger
+                        aria-label="Account"
+                        className="rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
+                    >
+                        <ProfileAvatar
+                            seed={userId}
+                            src={image}
+                            className="rounded-lg after:hidden"
+                            aria-hidden="true"
+                        />
+                    </PopoverTrigger>
+                    <PopoverContent align="end" className="max-w-[calc(100vw-2rem)] rounded-xl p-3">
+                        <PopoverTitle>Signed in as</PopoverTitle>
+                        <PopoverDescription className="break-all">{email}</PopoverDescription>
+                        <Button size="sm" variant="outline" loading={switching} disabled={navigationDisabled || switching} onClick={switchAccount}>
+                            Switch account
+                        </Button>
+                        {switchError && <p role="alert" className="text-destructive">Couldn’t switch accounts. Try again.</p>}
+                    </PopoverContent>
+                </Popover>
             </div>
         </header>
     )

@@ -1,6 +1,6 @@
 import AuthCard from "@/components/auth/auth-card"
 import { AuthScreen } from "@/components/auth/auth-shell"
-import { redirectSignedInUser } from "@/lib/auth-page-redirect"
+import { hasSocialSignInError, redirectSignedInUser } from "@/lib/auth-page-redirect"
 import { inviteReturn } from "@/lib/invite-return"
 
 export default async function SignInPage({
@@ -10,7 +10,7 @@ export default async function SignInPage({
 }) {
     const params = await searchParams
     const next = inviteReturn(params.next)
-    await redirectSignedInUser({ next })
+    if (!hasSocialSignInError(params.provider, params.error)) await redirectSignedInUser({ next })
 
     return (
         <AuthScreen>
