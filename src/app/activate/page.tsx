@@ -15,7 +15,9 @@ export default async function Page() {
 
     return (
         <ActivationPage
+            key={user._id}
             userId={user._id}
+            email={user.email}
             image={user.image}
             pricing={pricing}
             initialCurrency={displayCurrencyForCountry(onboarding?.country)}

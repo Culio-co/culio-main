@@ -17,7 +17,9 @@ export default async function OnboardingPage({
     const progress = await fetchAuthQuery(api.onboarding.getMine)
     return (
         <BusinessOnboarding
+            key={user._id}
             userId={user._id}
+            email={user.email}
             initial={progress}
             image={user.image}
             step={step === "2" ? 2 : step === "3" ? 3 : step === "4" ? 4 : 1}

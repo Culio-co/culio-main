@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { useState, type FormEvent } from "react"
+import { useEffect, useState, type FormEvent } from "react"
 import { FcGoogle } from "react-icons/fc"
 
 import { Button } from "@/components/ui/button"
@@ -33,6 +33,9 @@ type SocialProvider = (typeof socialProviders)[number]
 type LoginMethod = SocialProvider["id"] | "email" | "email-code"
 
 function getCallbackNotice(providerId: unknown, error: unknown) {
+    if (providerId === "oauth" && typeof error === "string" && error) {
+        return "That sign-in attempt couldn’t be completed. Start again to choose an account."
+    }
     const provider = socialProviders.find(({ id }) => id === providerId)
     if (!provider || typeof error !== "string" || !error) return ""
     if (error === "account_not_linked") return "An account with this email already exists. Use your original sign-in method."
@@ -59,6 +62,14 @@ export default function AuthCard({
     const [showPassword, setShowPassword] = useState(false)
     const [pending, setPending] = useState<LoginMethod | null>(null)
     const [notice, setNotice] = useState(() => getCallbackNotice(callbackProvider, callbackError))
+
+    useEffect(() => {
+        function restore(event: PageTransitionEvent) {
+            if (event.persisted) setPending(null)
+        }
+        window.addEventListener("pageshow", restore)
+        return () => window.removeEventListener("pageshow", restore)
+    }, [])
 
     const socialSignIn = async ({ id, name }: SocialProvider) => {
         if (pending) return

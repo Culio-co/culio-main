@@ -62,6 +62,8 @@ export const createAuth = (ctx: GenericCtx<DataModel>) => betterAuth({
         ? productionOrigins
         : [new URL(process.env.SITE_URL!).origin],
     secret: process.env.BETTER_AUTH_SECRET!,
+    // A used or expired OAuth state may no longer contain its original error callback.
+    onAPIError: { errorURL: new URL("/sign-in?provider=oauth", process.env.SITE_URL!).href },
     database: authComponent.adapter(ctx),
     hooks: {
         before: createAuthMiddleware(async request => {

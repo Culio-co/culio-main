@@ -44,11 +44,13 @@ function isValidWebsite(website: string) {
 
 export default function BusinessOnboarding({
     userId,
+    email,
     initial,
     image,
     step: initialStep = 1,
 }: {
     userId: string
+    email: string
     initial: BusinessDetails | null
     image?: string | null
     step?: OnboardingStep
@@ -102,8 +104,16 @@ export default function BusinessOnboarding({
             const next = Number(new URLSearchParams(window.location.search).get("step") ?? 1)
             setSlideDirection(next < step ? -1 : 1)
         }
+        function onPageShow(event: PageTransitionEvent) {
+            // A restored onboarding page may belong to the account that was active before switching.
+            if (event.persisted) window.location.reload()
+        }
         window.addEventListener("popstate", onBackForward)
-        return () => window.removeEventListener("popstate", onBackForward)
+        window.addEventListener("pageshow", onPageShow)
+        return () => {
+            window.removeEventListener("popstate", onBackForward)
+            window.removeEventListener("pageshow", onPageShow)
+        }
     }, [step])
 
     const canContinueDetails = Boolean(
@@ -393,6 +403,7 @@ export default function BusinessOnboarding({
         <main className="relative isolate min-h-dvh overflow-hidden bg-background text-foreground">
             <BusinessOnboardingHeader
                 userId={userId}
+                email={email}
                 image={image}
                 step={step}
                 navigationDisabled={activating || pending}

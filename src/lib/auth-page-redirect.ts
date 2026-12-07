@@ -15,6 +15,11 @@ async function getAccountHome() {
     return onboarding?.completedAt ? "/dashboard" : "/onboarding"
 }
 
+export function hasSocialSignInError(provider: unknown, error: unknown) {
+    return (provider === "google" || provider === "microsoft" || provider === "oauth")
+        && typeof error === "string" && error.length > 0
+}
+
 export async function redirectSignedInUser({ next, verifyingEmail }: {
     next?: string
     verifyingEmail?: boolean

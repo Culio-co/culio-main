@@ -141,3 +141,16 @@ test("a session revoked before workspace lookup returns the callback to sign-in"
     .mockRejectedValueOnce(appError("UNAUTHENTICATED", "Sign in to continue."));
   await expectRedirect(SuccessPage(search({})), "/sign-in");
 });
+
+test.each([
+  ["used Google chooser", SignInPage, "oauth", "state_mismatch"],
+  ["cancelled Google signup", SignUpPage, "google", "access_denied"],
+  ["provider refused an existing account", SignInPage, "microsoft", "account_not_linked"],
+] as const)("%s offers fresh sign-in even with the previous session", async (_, page, provider, error) => {
+  expect(isValidElement(await page(search({ provider, error, next: invite })))).toBe(true);
+  expect(mocks.isAuthenticated).not.toHaveBeenCalled();
+});
+
+test("an unrelated sign-in error does not alter the signed-in redirect", async () => {
+  await expectRedirect(SignInPage(search({ error: "state_mismatch" })), "/dashboard");
+});
