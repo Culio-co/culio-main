@@ -1,5 +1,7 @@
 "use client"
 
+import { selectClassName } from "@/components/dashboard/kit"
+import { cn } from "@/lib/utils"
 import { useState, type FormEvent } from "react"
 import { useAction, useMutation } from "convex/react"
 import type { FunctionArgs } from "convex/server"
@@ -157,7 +159,7 @@ export function ContactBulkActions({
       <label className="text-sm">
         <span className="sr-only">Choose bulk action</span>
         <select
-          className="h-8 rounded border bg-background px-2"
+          className={cn(selectClassName, "h-8")}
           value=""
           disabled={counting}
           onChange={(event) => {
@@ -228,7 +230,7 @@ export function ContactBulkActions({
                   <p>Create a tag in Manage tags first.</p>
                 ))}
               {choice === "addToSegment" && (
-                <label className="grid gap-1 text-sm">
+                <label className="grid gap-1.5 text-sm">
                   Static segment
                   <select
                     value={target}

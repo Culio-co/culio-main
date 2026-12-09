@@ -1,5 +1,7 @@
 "use client"
 
+import { selectClassName } from "@/components/dashboard/kit"
+import { cn } from "@/lib/utils"
 import { Checkbox } from "@/components/ui/checkbox"
 import type { FunctionReturnType } from "convex/server"
 import type { api } from "../../../../convex/_generated/api"
@@ -11,8 +13,7 @@ import type { Id } from "../../../../convex/_generated/dataModel"
 
 export type ImportJob = NonNullable<FunctionReturnType<typeof api.imports.queries.get>>
 export type Configuration = FunctionReturnType<typeof api.imports.queries.configuration>
-export const selectClass =
-  "h-9 min-w-0 rounded border bg-background px-2 text-sm focus-visible:outline-2 focus-visible:outline-ring"
+export const selectClass = cn(selectClassName, "h-9 min-w-0")
 
 export function Mapping({
   job,
@@ -197,7 +198,7 @@ export function TagChoices({
             ))}
         </div>
       )}
-      <label className="grid gap-1 text-sm">
+      <label className="grid gap-1.5 text-sm">
         New tags
         <Input
           placeholder="Returning customer, Newsletter"

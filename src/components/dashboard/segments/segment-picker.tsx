@@ -2,8 +2,8 @@
 
 import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
-import { useWorkspaceQuery } from "@/components/dashboard/kit"
-import { selectClass } from "@/components/dashboard/messaging/form"
+import { selectClassName, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { cn } from "@/lib/utils"
 
 /** Spec §5.10 SegmentPicker: active segments with their contact counts. */
 export function SegmentPicker({ id = "segment-picker", value, onChange, disabled }: {
@@ -11,7 +11,7 @@ export function SegmentPicker({ id = "segment-picker", value, onChange, disabled
 }) {
     const segments = useWorkspaceQuery(api.segments.queries.listForPicker, {})
     return (
-        <select id={id} className={selectClass} disabled={disabled || !segments} value={value ?? ""} onChange={event => onChange((event.target.value || null) as Id<"segments"> | null)}>
+        <select id={id} className={cn(selectClassName, "h-9 w-full")} disabled={disabled || !segments} value={value ?? ""} onChange={event => onChange((event.target.value || null) as Id<"segments"> | null)}>
             <option value="">{segments === undefined ? "Loading segments…" : "Choose a segment"}</option>
             {segments?.map(segment => (
                 <option key={segment._id} value={segment._id}>

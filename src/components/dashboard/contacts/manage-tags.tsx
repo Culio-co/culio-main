@@ -50,13 +50,13 @@ export function ManageTags({ onClose, tags }: { onClose: () => void; tags: Doc<"
         <DialogContent showCloseButton={!saving} className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
           <DialogTitle>Manage tags</DialogTitle>
           <DialogDescription>Create, rename, or remove tags for this workspace.</DialogDescription>
-          <form key={editing?._id ?? "create"} className="grid gap-3 rounded border p-3" onSubmit={save}>
+          <form key={editing?._id ?? "create"} className="grid gap-3 rounded-xl border border-edge bg-muted/30 p-3" onSubmit={save}>
             <div className="grid grid-cols-[1fr_auto] gap-3">
-              <label className="grid gap-1 text-sm">
+              <label className="grid gap-1.5 text-sm">
                 Tag name
                 <Input required name="name" maxLength={64} defaultValue={editing?.name} />
               </label>
-              <label className="grid gap-1 text-sm">
+              <label className="grid gap-1.5 text-sm">
                 Color
                 <Input
                   name="color"

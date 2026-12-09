@@ -1,17 +1,18 @@
 "use client"
 
+import { selectClassName } from "@/components/dashboard/kit"
 import Link from "next/link"
+import { IconAdjustmentsHorizontal } from "@tabler/icons-react"
 import { useSearchParams } from "next/navigation"
 import { useDeferredValue, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react"
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual"
 import type { FunctionArgs } from "convex/server"
 import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
-import { DashboardQueryBoundary, ListSkeleton, RelativeTime, TagChip, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { DashboardQueryBoundary, ListSkeleton, RelativeTime, SearchField, TagChip, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { ChannelGlyph } from "@/components/dashboard/messaging/channel-icon"
 import { ProfileAvatar } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { deepLinks } from "@/lib/dashboard/deep-links"
 import { cn } from "@/lib/utils"
 import { SimulateMessage } from "./simulate-message"
@@ -27,7 +28,7 @@ const leads = {
   new_lead: "New lead", hot: "Hot", warm: "Warm", cold: "Cold",
   customer: "Existing customer", vip: "VIP", at_risk: "At risk",
 } as const
-const selectClass = "h-8 min-w-0 rounded-md border bg-background px-2 text-sm"
+const selectClass = cn(selectClassName, "h-8 min-w-0")
 
 export function useInboxTime() {
   const { now } = useWorkspace()
@@ -75,28 +76,52 @@ export function ConversationList({ selected }: { selected?: Id<"conversations"> 
     window.history.replaceState(null, "", url)
   }
 
-  const clear = <Button type="button" variant="outline" size="sm" onClick={clearFilters}>Clear filters</Button>
+  const filtersActive = filter !== "all" || !!lead || !!branchId
+  const [filtersOpen, setFiltersOpen] = useState(filtersActive)
+  const channels = [
+    { value: "", label: "All" },
+    { value: "whatsapp", label: "WhatsApp" },
+    { value: "sms", label: "SMS" },
+  ] as const
   return (
-    <section aria-label="Conversations" className="flex h-full min-w-0 flex-col">
-      <div className="space-y-3 border-b p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h1 className="text-xl font-semibold">Inbox</h1>
-          {filtered && clear}
+    <section aria-label="Conversations" className="flex h-full min-w-0 flex-col bg-card">
+      <div className="space-y-3 px-4 pt-4 pb-3">
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="text-base font-medium tracking-tight">Conversations</h1>
+          <div className="flex items-center gap-1">
+            {filtered && <Button type="button" variant="ghost" size="xs" onClick={clearFilters}>Clear filters</Button>}
+            <Button type="button" variant="outline" size="icon-sm" aria-label="Filters" aria-expanded={filtersOpen}
+              aria-controls="inbox-filters" title="Filters" className="relative rounded-lg" onClick={() => setFiltersOpen(open => !open)}>
+              <IconAdjustmentsHorizontal className="size-4" aria-hidden />
+              {filtersActive && <span aria-hidden className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-primary ring-2 ring-card" />}
+              {filtersActive && <span className="sr-only">(active)</span>}
+            </Button>
+          </div>
         </div>
-        {branchId && <Button size="xs" variant="outline" onClick={() => setFilter("branchId", "")}>Show all branches</Button>}
-        <Input aria-label="Search conversations" placeholder="Search by name or phone" maxLength={120} value={params.get("search") ?? ""} onChange={event => setFilter("search", event.target.value)} />
-        <div className="grid grid-cols-2 gap-2">
-          <select aria-label="Conversation filter" className={cn(selectClass, "col-span-2")} value={filter} onChange={event => setFilter("filter", event.target.value === "all" ? "" : event.target.value)}>
-            {Object.entries(filters).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </select>
-          <select aria-label="Channel filter" className={selectClass} value={channel ?? ""} onChange={event => setFilter("channel", event.target.value)}>
-            <option value="">All channels</option><option value="whatsapp">WhatsApp</option><option value="sms">SMS</option>
-          </select>
-          <select aria-label="Lead filter" className={selectClass} value={lead ?? ""} onChange={event => setFilter("lead", event.target.value)}>
-            <option value="">All leads</option>
-            {Object.entries(leads).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </select>
-        </div>
+        <SearchField label="Search conversations" placeholder="Search by name or phone" maxLength={120}
+          className="basis-auto sm:max-w-none" value={params.get("search") ?? ""} onChange={event => setFilter("search", event.target.value)} />
+        <fieldset className="grid grid-cols-3 gap-0.5 rounded-lg bg-muted p-0.5">
+          <legend className="sr-only">Channel filter</legend>
+          {channels.map(option => (
+            <label key={option.value} className="flex h-7 cursor-pointer items-center justify-center rounded-md text-xs font-medium text-muted-foreground transition-colors hover:text-foreground has-checked:bg-card has-checked:text-foreground has-checked:shadow-xs has-focus-visible:ring-2 has-focus-visible:ring-primary/40 dark:has-checked:bg-input/50">
+              <input type="radio" name="inbox-channel" value={option.value} className="sr-only"
+                checked={(channel ?? "") === option.value} onChange={() => setFilter("channel", option.value)} />
+              {option.label}
+            </label>
+          ))}
+        </fieldset>
+        {filtersOpen && (
+          <div id="inbox-filters" className="grid grid-cols-2 gap-2">
+            <select aria-label="Conversation filter" className={cn(selectClass, "col-span-2")} value={filter} onChange={event => setFilter("filter", event.target.value === "all" ? "" : event.target.value)}>
+              {Object.entries(filters).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+            <select aria-label="Lead filter" className={cn(selectClass, "col-span-2")} value={lead ?? ""} onChange={event => setFilter("lead", event.target.value)}>
+              <option value="">All leads</option>
+              {Object.entries(leads).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+            {branchId && <Button className="col-span-2 w-fit" size="xs" variant="outline" onClick={() => setFilter("branchId", "")}>Show all branches</Button>}
+          </div>
+        )}
       </div>
       <DashboardQueryBoundary key={JSON.stringify([filter, channel, lead, branchId, search])}
         title="Conversations couldn’t load" className="m-3 self-stretch">
@@ -174,28 +199,37 @@ function ConversationResults({ selected, filters, queryString, filtered }: {
     return (
       <li key={conversation._id} ref={windowed ? virtual.measureElement : undefined} data-index={index}
         aria-posinset={windowed ? index + 1 : undefined} aria-setsize={windowed ? results.length : undefined}
-        className={windowed ? "absolute inset-x-0 top-0" : undefined}
+        className={windowed ? "absolute inset-x-0 top-0 px-2 pb-0.5" : "px-2 pb-0.5"}
         style={start === undefined ? undefined : { transform: "translateY(" + start + "px)" }}>
         <Link href={deepLinks.conversation(conversation._id) + queryString} prefetch={false}
           data-conversation-link={conversation._id} aria-current={conversation._id === selected ? "page" : undefined}
           onFocus={() => setFocused(conversation._id)} onKeyDown={event => traverse(event, index)}
-          className="block space-y-1 border-b p-3 hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-accent">
-          <div className="flex items-center gap-2">
-            <ChannelGlyph channel={conversation.lastChannel} />
-            <span className="min-w-0 flex-1 truncate text-sm font-medium">{contact.name}{contact.isSample && <span className="ml-2 text-xs text-muted-foreground">(Sample)</span>}</span>
-            {!!conversation.unreadCount && <span className="rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground">
-              <span className="sr-only">{conversation.unreadCount} unread</span>
-              <span aria-hidden="true">{conversation.unreadCount > 99 ? "99+" : conversation.unreadCount}</span>
-            </span>}
-          </div>
-          <p className="truncate text-sm text-muted-foreground">{conversation.lastMessagePreview || "New conversation"}</p>
-          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-            <RelativeTime at={conversation.lastMessageAt} />
-            {assignee && <ProfileAvatar seed={assignee.id} title={assignee.name} role="img" aria-label={`Assigned to ${assignee.name}`} className="size-4" />}
-            {overdue ? <span className="font-medium text-destructive">SLA overdue</span>
-              : dueSoon && <span className="font-medium text-amber-700 dark:text-amber-400">SLA due soon</span>}
-            {tags.map(tag => <TagChip key={tag.id} label={tag.name} />)}
-            {extraTags > 0 && <span>+{extraTags}</span>}
+          className="relative flex gap-3 rounded-xl px-3 py-2.5 transition-colors before:absolute before:inset-y-2.5 before:left-0 before:hidden before:w-0.5 before:rounded-full before:bg-primary hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-muted aria-[current=page]:before:block">
+          <ProfileAvatar seed={contact.name} aria-hidden="true" className="size-9" />
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <div className="flex items-center gap-2">
+              <span className="min-w-0 flex-1 truncate text-sm font-medium">{contact.name}{contact.isSample && <span className="ml-1.5 text-xs font-normal text-muted-foreground">(Sample)</span>}</span>
+              <span className="shrink-0 text-[11px] text-muted-foreground"><RelativeTime at={conversation.lastMessageAt} /></span>
+            </div>
+            <div className="flex items-start gap-2">
+              <p className="line-clamp-2 min-w-0 flex-1 text-xs leading-snug text-muted-foreground">
+                <ChannelGlyph channel={conversation.lastChannel} className="mr-1 inline size-3 align-[-2px]" />
+                {conversation.lastMessagePreview || "New conversation"}
+              </p>
+              {!!conversation.unreadCount && <span className="mt-0.5 inline-flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">
+                <span className="sr-only">{conversation.unreadCount} unread</span>
+                <span aria-hidden="true">{conversation.unreadCount > 99 ? "99+" : conversation.unreadCount}</span>
+              </span>}
+            </div>
+            {(assignee || overdue || dueSoon || tags.length > 0 || extraTags > 0) && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs text-muted-foreground">
+                {assignee && <ProfileAvatar seed={assignee.id} title={assignee.name} role="img" aria-label={`Assigned to ${assignee.name}`} className="size-4" />}
+                {overdue ? <span className="font-medium text-destructive">SLA overdue</span>
+                  : dueSoon && <span className="font-medium text-amber-700 dark:text-amber-400">SLA due soon</span>}
+                {tags.map(tag => <TagChip key={tag.id} label={tag.name} />)}
+                {extraTags > 0 && <span>+{extraTags}</span>}
+              </div>
+            )}
           </div>
         </Link>
       </li>
@@ -206,12 +240,12 @@ function ConversationResults({ selected, filters, queryString, filtered }: {
     <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       {status === "LoadingFirstPage" && <ListSkeleton label="Loading conversations…" rows={5} className="p-3" />}
       {status !== "LoadingFirstPage" && !results.length && (
-        <div className="space-y-3 p-4 text-sm text-muted-foreground">
+        <div className="space-y-3 px-4 py-6 text-sm text-muted-foreground">
           <p role="status">{status !== "Exhausted"
             ? "No matching conversations on this page. Load more to keep looking."
             : filtered ? "No matching conversations." : "No conversations yet. Connect WhatsApp or create a QR code to start receiving enquiries."}</p>
           {!filtered && status === "Exhausted" && (
-            <ul className="space-y-2 underline underline-offset-4">
+            <ul className="space-y-2 font-medium text-primary underline-offset-4 [&_a:hover]:underline">
               {can("channels.manage") && <><li><Link href={deepLinks.whatsapp}>Connect WhatsApp</Link></li>
                 <li><Link href={deepLinks.qr}>Generate QR code</Link></li></>}
               {can("campaigns.manage") && <li><Link href={deepLinks.campaign({ goal: "enquiry_follow_up" })}>Launch enquiry campaign</Link></li>}
@@ -225,12 +259,12 @@ function ConversationResults({ selected, filters, queryString, filtered }: {
         {windowed ? windowRows.map(row => renderRow(row.index, row.start)) : results.map((_, index) => renderRow(index))}
       </ul>}
       {(status === "CanLoadMore" || status === "LoadingMore") && (
-        <Button className="m-3" variant="outline" loading={status === "LoadingMore"} focusableWhenDisabled
+        <Button className="mx-4 my-2" size="sm" variant="outline" loading={status === "LoadingMore"} focusableWhenDisabled
           onClick={() => { if (status === "CanLoadMore") loadMore(30) }}>
           Load more
         </Button>
       )}
-      {!selected && <div className="px-3 py-2"><SimulateMessage channels={channels} /></div>}
+      {!selected && <div className="border-t border-edge px-4 py-3"><SimulateMessage channels={channels} /></div>}
     </div>
   )
 }

@@ -31,20 +31,20 @@ export function PhonePreview({ channel, body, vars, senderName, footer, buttons 
     const tooLong = channel === "whatsapp" && rendered.length > WHATSAPP_BODY_LIMIT
     return (
         <figure className={cn("flex w-full max-w-xs flex-col gap-2", className)} aria-label={`${CHANNEL_LABELS[channel]} preview`}>
-            <div className="overflow-hidden rounded-[2rem] border-4 border-foreground/80 bg-background shadow-sm">
-                <div className="flex items-center gap-2 border-b border-border bg-muted px-4 py-3">
+            <div className="overflow-hidden rounded-[2rem] border-4 border-foreground/80 bg-card shadow-sm">
+                <div className="flex items-center gap-2 border-b border-edge bg-muted/60 px-4 py-3">
                     <ChannelGlyph channel={channel} className="size-4" />
                     <span className="truncate text-sm font-medium">{senderName}</span>
                 </div>
-                <div className="flex min-h-64 flex-col justify-end gap-1 bg-muted/40 p-3">
-                    <div className={cn("max-w-[90%] self-start border px-3 py-2 text-sm", channel === "whatsapp" ? "border-success/30 bg-card" : "border-border bg-card")}>
+                <div className="flex min-h-64 flex-col justify-end gap-1 bg-sidebar p-3">
+                    <div className={cn("max-w-[90%] self-start rounded-2xl rounded-bl-md border bg-card px-3.5 py-2.5 text-sm shadow-xs", channel === "whatsapp" ? "border-success/30" : "border-edge")}>
                         <p className="whitespace-pre-wrap break-words">{rendered || <span className="text-muted-foreground">Your message will appear here.</span>}</p>
                         {footer && <p className="mt-2 text-xs text-muted-foreground">{footer}</p>}
                     </div>
                     {channel === "whatsapp" && buttons.length > 0 && (
                         <div className="flex max-w-[90%] flex-col gap-1">
                             {buttons.map((button, index) => (
-                                <span key={index} className="border border-border bg-card px-3 py-1.5 text-center text-sm text-info">{button.text}</span>
+                                <span key={index} className="rounded-xl border border-edge bg-card px-3 py-1.5 text-center text-sm font-medium text-info shadow-xs">{button.text}</span>
                             ))}
                         </div>
                     )}

@@ -3,24 +3,64 @@
 import { Checkbox } from "@/components/ui/checkbox"
 import { useState, type ComponentProps, type FormEvent, type ReactNode } from "react"
 import { toast } from "sonner"
-import { useRunAction } from "@/components/dashboard/kit"
+import { selectClassName, useRunAction } from "@/components/dashboard/kit"
+import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
-export const panel = "grid gap-4 rounded-xl border bg-card p-4 md:p-5"
-export const selectClass = "h-9 max-w-full rounded-md border bg-background px-2 text-sm"
+export const panel = "grid min-w-0 content-start gap-4 rounded-2xl border border-edge bg-card p-4 md:p-5 [&>h2]:text-base [&>h2]:font-medium [&>h2]:tracking-tight"
+/** A red-tinted card for irreversible actions. */
+export const dangerPanel = cn(panel, "border-destructive/25 bg-destructive/[0.03] dark:bg-destructive/5")
+export const selectClass = cn(selectClassName, "h-9 font-normal")
+/** A list of setting rows inside a card. */
+export const rowList = "divide-y divide-edge rounded-xl border border-edge"
 export const field = (data: FormData, key: string) => String(data.get(key) ?? "")
 
 export function TextField({ label, ...props }: ComponentProps<"input"> & { label: string }) {
-  return <label className="grid gap-1.5 text-sm font-medium">{label}<Input {...props} /></label>
+  return <label className="grid min-w-0 content-start gap-1.5 text-sm font-medium">{label}<Input {...props} className="font-normal" /></label>
 }
 
-export function Toggle({ label, name, checked }: { label: string; name: string; checked: boolean }) {
-  return <label className="flex items-center gap-2 text-sm"><Checkbox name={name} defaultChecked={checked} />{label}</label>
+/** A checkbox setting laid out as a list row. Group several inside `rowList`. */
+export function Toggle({ label, name, checked, description }: { label: string; name: string; checked: boolean; description?: ReactNode }) {
+  return <div className="grid gap-0.5 px-3.5 py-3 text-sm">
+    <label className="flex cursor-pointer items-center justify-between gap-4 font-medium">
+      {label}
+      <Checkbox name={name} defaultChecked={checked} />
+    </label>
+    {description && <p className="pr-10 text-xs text-muted-foreground">{description}</p>}
+  </div>
 }
 
-export function SaveForm({ children, save, label = "Save changes", success = "Settings saved." }: {
+/** Heading row for a settings card: title and muted line left, actions right. */
+export function PanelHeading({ title, description, actions, level = 2 }: {
+  title: ReactNode; description?: ReactNode; actions?: ReactNode; level?: 2 | 3
+}) {
+  const Heading = level === 2 ? "h2" : "h3"
+  return <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+    <div className="min-w-0">
+      <Heading className="text-base leading-tight font-medium tracking-tight">{title}</Heading>
+      {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
+    </div>
+    {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+  </div>
+}
+
+/** A labelled group inside a settings card: description left, controls right on wide screens. */
+export function FormSection({ title, description, children, className }: {
+  title: ReactNode; description?: ReactNode; children: ReactNode; className?: string
+}) {
+  return <div className={cn("grid min-w-0 gap-4 border-t border-edge pt-5 first:border-t-0 first:pt-0 lg:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] lg:gap-8", className)}>
+    <div className="min-w-0">
+      <h3 className="text-sm font-medium">{title}</h3>
+      {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
+    </div>
+    <div className="grid min-w-0 content-start gap-4">{children}</div>
+  </div>
+}
+
+export function SaveForm({ children, save, label = "Save changes", success = "Settings saved.", title, description, actions }: {
   children: ReactNode; save: (data: FormData) => Promise<unknown>; label?: string; success?: string
+  title?: ReactNode; description?: ReactNode; actions?: ReactNode
 }) {
   const [busy, setBusy] = useState(false)
   const run = useRunAction()
@@ -34,7 +74,8 @@ export function SaveForm({ children, save, label = "Save changes", success = "Se
     } finally { setBusy(false) }
   }
   return <form className={panel} method="post" onSubmit={submit}>
+    {(title || actions) && <PanelHeading title={title} description={description} actions={actions} />}
     <fieldset disabled={busy} className="contents">{children}</fieldset>
-    <div><Button type="submit" loading={busy}>{label}</Button></div>
+    <div className="-mx-4 -mb-4 flex justify-end rounded-b-2xl border-t border-edge bg-muted/30 px-4 py-3 md:-mx-5 md:-mb-5 md:px-5"><Button type="submit" loading={busy}>{label}</Button></div>
   </form>
 }

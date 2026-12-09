@@ -7,10 +7,10 @@ import Papa from "papaparse"
 import { toast } from "sonner"
 import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
-import { ListSkeleton, PageHeader, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { ListSkeleton, PageBody, PageHeader, SearchField, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { field, panel, SaveForm, selectClass, TextField, Toggle } from "./forms"
+import { cn } from "@/lib/utils"
+import { field, FormSection, panel, PanelHeading, rowList, SaveForm, selectClass, TextField, Toggle } from "./forms"
 
 const channels = ["all", "whatsapp", "sms"] as const
 type Channel = typeof channels[number]
@@ -23,24 +23,29 @@ export function ConsentSettings() {
   const { businessId } = useWorkspace()
   const data = useWorkspaceQuery(api.workspace.settings.get, {})
   const save = useMutation(api.workspace.settings.updateConsentSettings)
-  return <div className="space-y-4" key={businessId}>
-    <PageHeader title="Consent and opt-out" />
-    {data ? <SaveForm save={form => save({
+  return <PageBody key={businessId}>
+    <PageHeader title="Consent and opt-out" description="Control who can receive marketing and keep a record of every change." />
+    {data ? <SaveForm title="Consent preferences" save={form => save({
       businessId, optOutKeywords: split(field(form, "keywords")), consentSources: split(field(form, "sources")),
       marketingRequiresExplicitConsent: form.has("marketing"), doubleOptIn: form.has("double"),
       importRequiresConsent: form.has("import"),
     })}>
-      <h2 className="font-semibold">Consent preferences</h2>
-      <TextField label="Opt-out keywords, separated by commas" name="keywords" required defaultValue={data.settings.consent.optOutKeywords.join(", ")} />
-      <TextField label="Consent sources, separated by commas" name="sources" defaultValue={data.settings.consent.consentSources.join(", ")} />
-      <Toggle label="Require explicit consent for marketing messages" name="marketing" checked={data.settings.consent.marketingRequiresExplicitConsent} />
-      <Toggle label="Require double opt-in" name="double" checked={data.settings.consent.doubleOptIn} />
-      <p className="text-xs text-muted-foreground">This saves your preference. Capture confirmation is pending.</p>
-      <Toggle label="Require consent for contact imports" name="import" checked={data.settings.consent.importRequiresConsent} />
+      <FormSection title="Keywords and sources" description="Replies with an opt-out keyword stop marketing messages.">
+        <TextField label="Opt-out keywords, separated by commas" name="keywords" required defaultValue={data.settings.consent.optOutKeywords.join(", ")} />
+        <TextField label="Consent sources, separated by commas" name="sources" defaultValue={data.settings.consent.consentSources.join(", ")} />
+      </FormSection>
+      <FormSection title="Rules" description="When Culio should ask for permission first.">
+        <div className={rowList}>
+          <Toggle label="Require explicit consent for marketing messages" name="marketing" checked={data.settings.consent.marketingRequiresExplicitConsent} />
+          <Toggle label="Require double opt-in" name="double" checked={data.settings.consent.doubleOptIn}
+            description="This saves your preference. Capture confirmation is pending." />
+          <Toggle label="Require consent for contact imports" name="import" checked={data.settings.consent.importRequiresConsent} />
+        </div>
+      </FormSection>
     </SaveForm> : <ListSkeleton label="Loading consent preferences…" />}
     <SuppressionList />
     <AuditLog />
-  </div>
+  </PageBody>
 }
 
 function useExport() {
@@ -124,39 +129,41 @@ function SuppressionList() {
       if (upload.current) upload.current.value = ""
     }
   }
-  return <section className="space-y-3">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="text-lg font-semibold">Suppression list</h2>
-      <div className="flex flex-wrap gap-2">
+  return <section className={panel}>
+    <PanelHeading title="Suppression list" description="Numbers on this list never receive messages on the chosen channel."
+      actions={<>
         <input className="hidden" type="file" accept=".csv,text/csv" ref={upload}
           onChange={event => { const file = event.target.files?.[0]; if (file) void importFile(file) }} />
         <Button variant="outline" onClick={() => upload.current?.click()} disabled={importing} loading={importing}>Import CSV</Button>
         <Button variant="outline" onClick={() => download(api.workspace.suppressions.list, { businessId, phone },
           ["phone", "channel", "reason", "created_at"], "suppression-list.csv", (row: Suppression) =>
             [row.phone, row.channel, row.reason, new Date(row.createdAt).toISOString()])} disabled={busy} loading={busy}>Export CSV</Button>
-      </div>
-    </div>
+      </>} />
     <SaveForm label="Suppress number" success="Suppression list updated." save={form =>
       add({ businessId, phone: field(form, "phone"), channel: field(form, "channel") as Channel })}>
       <div className="grid gap-3 sm:grid-cols-2">
         <TextField label="Phone number" name="phone" type="tel" required />
         <label className="grid gap-1.5 text-sm font-medium">Suppress on
-          <select name="channel" className={selectClass}><option value="all">All channels</option>
+          <select name="channel" className={cn(selectClass, "font-normal")}><option value="all">All channels</option>
             <option value="whatsapp">WhatsApp</option><option value="sms">SMS</option>
           </select>
         </label>
       </div>
     </SaveForm>
-    <Input value={phone} onChange={event => setPhone(event.target.value)} placeholder="Search by phone or country-code prefix" aria-label="Search suppressed numbers" />
-    <div className="divide-y rounded-md border">
+    <SearchField label="Search suppressed numbers" value={phone} onChange={event => setPhone(event.target.value)}
+      placeholder="Search by phone or country-code prefix" className="sm:max-w-sm" />
+    <div className={rowList}>
       {list.status === "LoadingFirstPage" ? <ListSkeleton label="Loading suppression entries…" className="p-3" /> : !list.results.length &&
-        <div className="space-y-2 p-3">
+        <div className="grid justify-items-start gap-2 p-4">
           <p role="status" className="text-sm text-muted-foreground">{phone.trim() ? "No matching suppression entries." : "No numbers are suppressed."}</p>
           {phone.trim() && <Button variant="outline" size="sm" onClick={() => setPhone("")}>Clear search</Button>}
         </div>}
-      {list.results.map(row => <div key={row._id} className="space-y-2 p-3">
+      {list.results.map(row => <div key={row._id} className="grid gap-3 px-3.5 py-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm">{row.phone} · {row.channel} · {row.reason}</span>
+          <span className="grid min-w-0">
+            <span className="text-sm font-medium tabular-nums">{row.phone}</span>
+            <span className="text-xs text-muted-foreground"><span className="capitalize">{row.channel}</span> · {row.reason}</span>
+          </span>
           <Button size="sm" variant="ghost" onClick={() => setRemoving(row._id)}>Remove</Button>
         </div>
         {removing === row._id && <SaveForm label="Remove suppression" success="Suppression removed." save={async form => {
@@ -169,7 +176,7 @@ function SuppressionList() {
         </SaveForm>}
       </div>)}
     </div>
-    {list.status === "CanLoadMore" && <Button variant="outline" onClick={() => list.loadMore(25)}>Load more</Button>}
+    {list.status === "CanLoadMore" && <div><Button variant="outline" onClick={() => list.loadMore(25)}>Load more</Button></div>}
   </section>
 }
 
@@ -196,36 +203,40 @@ function AuditLog() {
       "suppression-audit.csv", (row: SuppressionEvent) => [new Date(row.at).toISOString(), row.action, row.metadata?.phone, row.metadata?.channel, row.metadata?.reason])
 
   return <section className={panel}>
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="text-lg font-semibold">Consent audit log</h2>
-      <Button variant="outline" onClick={exportLog} disabled={busy} loading={busy}>Export audit CSV</Button>
-    </div>
+    <PanelHeading title="Consent audit log" description="Every consent and suppression change, newest first."
+      actions={<Button variant="outline" onClick={exportLog} disabled={busy} loading={busy}>Export audit CSV</Button>} />
     <div className="flex flex-wrap items-end gap-3">
-      <label className="grid gap-1 text-sm">Log
-        <select className={selectClass} value={kind} onChange={event => setKind(event.target.value as typeof kind)}>
+      <label className="grid gap-1.5 text-sm font-medium">Log
+        <select className={cn(selectClass, "font-normal")} value={kind} onChange={event => setKind(event.target.value as typeof kind)}>
           <option value="consent">Consent events</option><option value="suppression">Suppression changes</option>
         </select>
       </label>
-      {kind === "consent" ? <label className="grid gap-1 text-sm">Status
-        <select className={selectClass} value={status ?? ""} onChange={event => setStatus((event.target.value || undefined) as Status | undefined)}>
+      {kind === "consent" ? <label className="grid gap-1.5 text-sm font-medium">Status
+        <select className={cn(selectClass, "font-normal")} value={status ?? ""} onChange={event => setStatus((event.target.value || undefined) as Status | undefined)}>
           <option value="">All statuses</option>{statuses.map(value => <option key={value} value={value}>{value.replaceAll("_", " ")}</option>)}
-        </select></label> : <label className="grid gap-1 text-sm">Action
-        <select className={selectClass} value={action ?? ""} onChange={event => setAction((event.target.value || undefined) as AuditAction | undefined)}>
+        </select></label> : <label className="grid gap-1.5 text-sm font-medium">Action
+        <select className={cn(selectClass, "font-normal")} value={action ?? ""} onChange={event => setAction((event.target.value || undefined) as AuditAction | undefined)}>
           <option value="">All actions</option><option value="suppression.added">Added</option><option value="suppression.removed">Removed</option>
         </select></label>}
       <TextField label="From (UTC)" type="date" value={from} onChange={event => setFrom(event.target.value)} />
       <TextField label="Through (UTC)" type="date" value={to} onChange={event => setTo(event.target.value)} />
-      {(status || action || from || to) && <Button size="sm" variant="outline" onClick={() => {
+      {(status || action || from || to) && <Button variant="ghost" onClick={() => {
         setStatus(undefined); setAction(undefined); setFrom(""); setTo("")
       }}>Clear audit filters</Button>}
     </div>
-    <ul className="divide-y rounded-md border">
+    <ul className={rowList}>
       {result.status === "LoadingFirstPage" ? <li><ListSkeleton label="Loading audit entries…" className="p-3" /></li> : !result.results.length &&
-        <li className="p-3 text-sm text-muted-foreground"><span role="status">No matching entries.</span></li>}
+        <li className="px-3.5 py-6 text-center text-sm text-muted-foreground"><span role="status">No matching entries.</span></li>}
       {kind === "consent" ? consent.results.map(row =>
-        <li className="p-3 text-sm" key={row._id} data-defer-row={result.results.length > 25 ? true : undefined}>{date.format(row.at)} · {row.phone} · {row.to.replaceAll("_", " ")} · {row.source}</li>
+        <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-3.5 py-3 text-sm" key={row._id} data-defer-row={result.results.length > 25 ? true : undefined}>
+          <span className="min-w-0"><span className="font-medium tabular-nums">{row.phone}</span> · <span className="capitalize">{row.to.replaceAll("_", " ")}</span> · <span className="text-muted-foreground">{row.source}</span></span>
+          <span className="text-xs text-muted-foreground">{date.format(row.at)}</span>
+        </li>
       ) : suppression.results.map(row =>
-        <li className="p-3 text-sm" key={row._id} data-defer-row={result.results.length > 25 ? true : undefined}>{date.format(row.at)} · {row.summary} {row.metadata?.phone} {row.metadata?.reason}</li>
+        <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-3.5 py-3 text-sm" key={row._id} data-defer-row={result.results.length > 25 ? true : undefined}>
+          <span className="min-w-0">{row.summary} <span className="text-muted-foreground">{row.metadata?.phone} {row.metadata?.reason}</span></span>
+          <span className="text-xs text-muted-foreground">{date.format(row.at)}</span>
+        </li>
       )}
     </ul>
     {result.status === "CanLoadMore" && <div><Button variant="outline" onClick={() => result.loadMore(25)}>Load more</Button></div>}

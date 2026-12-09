@@ -1,6 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import { IconChevronDown } from "@tabler/icons-react"
+import { useState, type ReactNode } from "react"
+import { ChartCard, Panel, selectClassName } from "@/components/dashboard/kit"
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts"
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { useMediaQuery } from "@/components/dashboard/kit/use-media-query"
@@ -14,7 +16,7 @@ function dayLabel(day: string) {
   return format.format(new Date(day + "T00:00:00Z"))
 }
 
-export const card = "min-w-0 rounded-xl border bg-card p-4 md:p-5"
+export const card = "min-w-0 rounded-xl border border-edge bg-card p-4 md:p-5"
 export const number = (value: number) => value.toLocaleString()
 export function rate(count: number, denominator: number) {
   return denominator ? count * 100 / denominator : null
@@ -23,6 +25,33 @@ export function percentage(value: number | null) {
   return value === null ? "—" : value.toLocaleString(undefined, { maximumFractionDigits: 1 }) + "%"
 }
 
+/** The heading row of a report: section title on the left, report actions on the right. */
+export function ReportHeading({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
+  return <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="min-w-0">
+      <h2 className="text-base leading-tight font-medium tracking-tight">{title}</h2>
+      {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
+    </div>
+    {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+  </div>
+}
+
+/** A muted in-card placeholder for charts and lists with nothing to show yet. */
+export function NoData({ children }: { children: ReactNode }) {
+  return <p className="grid min-h-32 place-items-center rounded-lg border border-dashed border-edge bg-muted/25 px-4 text-center text-sm text-muted-foreground">{children}</p>
+}
+
+/** "Daily values" disclosure under a chart, styled as a subtle muted toggle. */
+export function DailyValues({ children }: { children: ReactNode }) {
+  return <details className="group text-sm">
+    <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+      <IconChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" />Daily values
+    </summary>
+    <div className="mt-2 max-h-56 overflow-auto rounded-lg border border-edge">{children}</div>
+  </details>
+}
+export const dailyTable = "w-full text-left text-xs [&_td]:border-t [&_td]:border-edge [&_td]:px-3 [&_td]:py-1.5 [&_td]:tabular-nums [&_th]:px-3 [&_th]:py-2 [&_th]:font-medium [&_thead]:sticky [&_thead]:top-0 [&_thead]:bg-muted [&_thead]:text-muted-foreground"
+
 export function Trend({ title, current, previous }: { title: string; current: Point[]; previous: Point[] | null }) {
   const [metric, setMetric] = useState<Metric>("sent")
   const wideChart = useMediaQuery("(min-width: 768px)")
@@ -30,15 +59,13 @@ export function Trend({ title, current, previous }: { title: string; current: Po
     day: point.day, priorDay: previous?.[i]?.day, current: point[metric], previous: previous?.[i]?.[metric],
   }))
   const config = { current: { label: "Selected period", color: "var(--primary)" }, previous: { label: "Previous period", color: "var(--muted-foreground)" } }
-  return <section className={card}>
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <h2 className="font-semibold">{title}</h2>
-      <label className="flex items-center gap-2 text-sm">Metric
-        <select aria-label="Metric" className="rounded-md border bg-background px-2 py-1" value={metric} onChange={event => setMetric(event.target.value as Metric)}>
-          {Object.entries(metrics).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-      </label>
-    </div>
+  return <Panel title={title} actions={
+    <label className="flex items-center gap-2 text-sm text-muted-foreground"><span className="sr-only sm:not-sr-only">Metric</span>
+      <select aria-label="Metric" className={selectClassName} value={metric} onChange={event => setMetric(event.target.value as Metric)}>
+        {Object.entries(metrics).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+      </select>
+    </label>
+  }>
     {chart.some(row => row.current || row.previous) ? <>
       <ChartContainer config={config} className="aspect-auto h-44 w-full min-w-0 md:h-56" aria-label={metrics[metric] + " by day"}>
         <LineChart data={chart} accessibilityLayer margin={{ left: 0, right: 12 }}>
@@ -51,32 +78,28 @@ export function Trend({ title, current, previous }: { title: string; current: Po
         </LineChart>
       </ChartContainer>
       {previous && <p className="hidden text-xs text-muted-foreground md:block">Dashed line is the previous period, aligned by day number.</p>}
-      <details className="mt-3 text-sm">
-        <summary className="cursor-pointer">Daily values</summary>
-        <div className="mt-2 max-h-56 overflow-auto">
-          <table className="w-full text-left">
-            <thead><tr><th className="p-1">Day</th><th className="p-1">Selected</th>{previous && <th className="p-1">Previous</th>}</tr></thead>
-            <tbody>{chart.map(point => <tr key={point.day} className="border-t"><td className="p-1">{point.day}</td>
-              <td className="p-1">{number(point.current)}</td>
-              {previous && <td className="p-1">{number(point.previous ?? 0)} · {point.priorDay}</td>}</tr>)}</tbody>
-          </table>
-        </div>
-      </details>
-    </> : <p className="text-sm text-muted-foreground">No {metrics[metric].toLowerCase()} activity in this range.</p>}
-  </section>
+      <DailyValues>
+        <table className={dailyTable}>
+          <thead><tr><th>Day</th><th>Selected</th>{previous && <th>Previous</th>}</tr></thead>
+          <tbody>{chart.map(point => <tr key={point.day}><td>{point.day}</td>
+            <td>{number(point.current)}</td>
+            {previous && <td>{number(point.previous ?? 0)} · {point.priorDay}</td>}</tr>)}</tbody>
+        </table>
+      </DailyValues>
+    </> : <NoData>No {metrics[metric].toLowerCase()} activity in this range.</NoData>}
+  </Panel>
 }
 
 export function Bars({ title, rows }: { title: string; rows: { key: string; label: string; value: number | null; display: string }[] }) {
   const max = Math.max(1, ...rows.map(row => row.value ?? 0))
-  return <section className={card}>
-    <h2 className="mb-3 font-semibold">{title}</h2>
+  return <ChartCard title={title}>
     {rows.length ? <ol className="grid gap-3 text-sm">
-      {rows.map(row => <li key={row.key} className="space-y-1">
-        <div className="flex justify-between gap-2"><span className="break-words">{row.label}</span><span className="tabular-nums">{row.display}</span></div>
-        <div aria-hidden className="h-2 overflow-hidden rounded bg-muted">
-          <div className="h-full rounded bg-primary" style={{ width: ((row.value ?? 0) * 100 / max) + "%" }} />
+      {rows.map(row => <li key={row.key} className="space-y-1.5">
+        <div className="flex justify-between gap-2"><span className="break-words">{row.label}</span><span className="font-medium tabular-nums">{row.display}</span></div>
+        <div aria-hidden className="h-2 overflow-hidden rounded-full bg-primary/10">
+          <div className="h-full rounded-full bg-primary" style={{ width: ((row.value ?? 0) * 100 / max) + "%" }} />
         </div>
       </li>)}
-    </ol> : <p className="text-sm text-muted-foreground">No matching campaign activity.</p>}
-  </section>
+    </ol> : <NoData>No matching campaign activity.</NoData>}
+  </ChartCard>
 }

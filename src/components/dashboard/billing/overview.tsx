@@ -9,10 +9,12 @@ import { useAction, useQuery } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
 import { api } from "../../../../convex/_generated/api"
 import { usageMeterLabels } from "../../../../convex/lib/plans"
+import { IconArrowRight, IconBrandWhatsapp, IconCoins, IconMessage, IconMessages } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { LocalBillingSwitch, useBillingSummary } from "@/components/onboarding/billing-controls"
 import type { BillingSummary } from "../../../../convex/lib/billing"
-import { PageBody, PageHeader, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "../kit"
+import { Panel, PageBody, PageHeader, Pill, StatCard, StatGrid, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "../kit"
 import { CreditDialog } from "./credit-dialog"
 
 type Overview = FunctionReturnType<typeof api.plans.queries.overview>
@@ -20,8 +22,12 @@ const planNames = { trial: "Free Trial", starter: "Starter", growth: "Growth", p
 const statusNames = { trialing: "Trial active", trial_expired: "Trial ended", active: "Active", past_due: "Payment overdue" }
 const reasons = { purchase: "Purchase", grant: "Grant", send: "Message charge", reserve: "Campaign reservation",
   release: "Reservation release", refund: "Refund", adjustment: "Adjustment" }
-const box = "min-w-0 space-y-3 rounded-xl border bg-card p-4 md:p-5"
 const number = (value: number) => value.toLocaleString()
+const segments = 20
+const headRow = "text-xs text-muted-foreground md:bg-muted/45"
+const th = "h-10 px-3 text-left font-medium first:pl-4 last:pr-4"
+const td = "px-3 py-3 first:pl-4 last:pr-4 md:border-t md:border-edge"
+const row = "bg-card transition-colors md:hover:bg-muted/35"
 
 function PortalButton({ children }: { children: string }) {
   const { businessId } = useWorkspace()
@@ -38,23 +44,31 @@ function PortalButton({ children }: { children: string }) {
   }}>{children}</Button>
 }
 
+/** A usage bar split into even segments, filled in orange as the meter climbs. */
+function SegmentedBar({ label, used, limit, level }: { label: string; used: number; limit: number; level: number }) {
+  const portion = Math.min(100, used / Math.max(limit, 1) * 100)
+  const filled = used > 0 ? Math.max(1, Math.round(portion / (100 / segments))) : 0
+  return <div role="progressbar" aria-label={label + " used"} aria-valuemin={0} aria-valuemax={Math.max(limit, 1)}
+    aria-valuenow={Math.min(used, limit)} aria-valuetext={number(used) + " of " + number(limit)}
+    className="flex h-2 gap-0.5">
+    {Array.from({ length: segments }, (_, index) => <span key={index} aria-hidden className={cn("min-w-0 flex-1 rounded-[2px]",
+      index < filled ? level >= 100 ? "bg-destructive" : "bg-primary" : "bg-muted")} />)}
+  </div>
+}
+
 function Meter({ label, used, limit, level }: { label: string; used: number; limit: number | null; level: number }) {
-  const portion = limit ? Math.min(100, used / limit * 100) : 0
-  return <article className={box}>
-    <h3 className="text-sm font-medium text-muted-foreground">{label}</h3>
-    <p className="text-xl font-semibold tabular-nums">{number(used)} <span className="text-sm font-normal text-muted-foreground">
-      {limit === null ? "· Unlimited" : "/ " + number(limit)}
-    </span></p>
-    {limit !== null && <div role="progressbar" aria-label={label + " used"} aria-valuemin={0} aria-valuemax={Math.max(limit, 1)}
-      aria-valuenow={Math.min(used, limit)} aria-valuetext={number(used) + " of " + number(limit)}
-      className="h-2 overflow-hidden rounded-full bg-muted">
-      <div className={`h-full rounded-full ${level >= 100 ? "bg-destructive" : "bg-primary"}`} style={{ width: portion + "%" }} />
-    </div>}
+  return <article className="grid min-w-0 content-start gap-2.5">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+      <h3 className="text-sm font-medium">{label}</h3>
+      <p className="text-sm text-muted-foreground tabular-nums"><span className="font-medium text-foreground">{number(used)}</span>
+        {limit === null ? " · Unlimited" : " / " + number(limit)}</p>
+    </div>
+    {limit !== null && <SegmentedBar label={label} used={used} limit={limit} level={level} />}
   </article>
 }
 
 function Stat({ label, value }: { label: string; value: number }) {
-  return <div><dt className="text-sm text-muted-foreground">{label}</dt><dd className="text-lg font-semibold tabular-nums">{number(value)}</dd></div>
+  return <div className="grid gap-0.5"><dt className="text-xs text-muted-foreground">{label}</dt><dd className="text-xl font-semibold tracking-tight tabular-nums">{number(value)}</dd></div>
 }
 
 function DevelopmentAccess() {
@@ -73,23 +87,24 @@ function Account({ data, date }: { data: Overview; date: (value: number) => stri
   const trial = !account.hasAccess && data.trialEndsAt && !account.paymentIssue
   const label = trial || account.prepaid ? "Access expires" : account.cancelAtPeriodEnd || account.testAccess ? "Access ends" : "Current period ends"
   const end = trial ? data.trialEndsAt : period
-  return <section className={box}>
+  const tone = account.paymentIssue || data.status === "past_due" || data.status === "trial_expired" ? "red" : data.status === "trialing" ? "orange" : "green"
+  return <section className="grid min-w-0 content-start gap-4 rounded-2xl border border-primary/20 bg-primary/5 p-4 sm:p-5">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h2 className="text-sm font-medium text-muted-foreground">Current plan</h2>
-        <p className="text-2xl font-semibold">{planNames[data.plan]}</p>
+      <div className="min-w-0">
+        <h2 className="text-sm text-muted-foreground">Current plan</h2>
+        <p className="mt-1 text-2xl font-semibold tracking-tight">{planNames[data.plan]}</p>
       </div>
-      <p className={`rounded-md px-2 py-1 text-sm font-medium ${account.paymentIssue ? "bg-destructive/10 text-destructive" : "bg-muted"}`}>
-        {account.paymentIssue ? "Payment issue" : statusNames[data.status]}
-      </p>
+      <Pill tone={tone}>{account.paymentIssue ? "Payment issue" : statusNames[data.status]}</Pill>
     </div>
-    {end && <div className="text-sm"><span className="text-muted-foreground">{label} </span>{date(end)}</div>}
-    {account.frequency && account.hasAccess && <p className="text-sm text-muted-foreground">
-      <span className="capitalize">{account.frequency}</span> billing{account.prepaid ? " · Prepaid" : ""}
-    </p>}
-    <div className="flex flex-wrap items-center gap-3">
-      <Link className="text-sm font-medium underline underline-offset-4" href="/dashboard/billing/plans">
-        {data.canManage ? "Change plan" : "Compare plans"}
+    <div className="grid gap-1 text-sm">
+      {end && <p><span className="text-muted-foreground">{label} </span><span className="font-medium">{date(end)}</span></p>}
+      {account.frequency && account.hasAccess && <p className="text-muted-foreground">
+        <span className="capitalize">{account.frequency}</span> billing{account.prepaid ? " · Prepaid" : ""}
+      </p>}
+    </div>
+    <div className="flex flex-wrap items-center gap-3 border-t border-primary/15 pt-4">
+      <Link className="inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline" href="/dashboard/billing/plans">
+        {data.canManage ? "Change plan" : "Compare plans"} <IconArrowRight aria-hidden className="size-4" />
       </Link>
       {data.canManage && account.paymentIssue && account.hasPortal && <PortalButton>Update billing</PortalButton>}
     </div>
@@ -99,52 +114,48 @@ function Account({ data, date }: { data: Overview; date: (value: number) => stri
 
 function History({ date, canManage, hasPortal }: { date: (value: number) => string; canManage: boolean; hasPortal: boolean }) {
   const payments = useWorkspacePaginatedQuery(api.plans.queries.prepaidInvoices, {}, 10)
-  return <section className={box}>
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="font-semibold">Payment method and invoices</h2>
-      {canManage && hasPortal && <PortalButton>Open Bachs portal</PortalButton>}
-    </div>
-    <p className="text-sm text-muted-foreground">{hasPortal
+  return <Panel title="Payment method and invoices" description={hasPortal
       ? canManage ? "View payment methods and subscription invoices in the Bachs portal." : "The workspace owner can view payment methods and subscription invoices in Bachs."
-      : "Prepaid payments appear here once confirmed."}</p>
-    {payments.status === "LoadingFirstPage" ? <ListSkeleton label="Loading invoices…" />
-      : !payments.results.length ? <p className="text-sm text-muted-foreground">No prepaid payments.</p> : <div className="overflow-x-auto">
-        <table role="table" data-responsive-table className="w-full whitespace-nowrap text-left text-sm">
-          <thead role="rowgroup"><tr role="row" className="border-b text-muted-foreground">
-            {["Paid on", "Billing period", "Amount", "Access through"].map(label => <th role="columnheader" className="px-2 py-2 font-medium" scope="col" key={label}>{label}</th>)}
+      : "Prepaid payments appear here once confirmed."}
+    actions={canManage && hasPortal && <PortalButton>Open Bachs portal</PortalButton>}
+    bodyClassName="overflow-hidden p-3 sm:p-3 md:p-0">
+    {payments.status === "LoadingFirstPage" ? <ListSkeleton label="Loading invoices…" className="p-4" />
+      : !payments.results.length ? <p className="px-4 py-8 text-center text-sm text-muted-foreground">No prepaid payments.</p> : <div className="min-w-0 overflow-x-auto">
+        <table role="table" data-responsive-table className="w-full text-sm whitespace-nowrap">
+          <thead role="rowgroup"><tr role="row" className={headRow}>
+            {["Paid on", "Billing period", "Amount", "Access through"].map(label => <th role="columnheader" className={th} scope="col" key={label}>{label}</th>)}
           </tr></thead>
-          <tbody role="rowgroup">{payments.results.map(row => <tr role="row" className="border-b last:border-0" key={row._id}>
-            <td role="cell" data-label="Paid on" className="px-2 py-2">{date(row.paidAt)}</td>
-            <td role="cell" data-label="Billing period" className="px-2 py-2 capitalize">{row.frequency}</td>
-            <td role="cell" data-label="Amount" className="px-2 py-2">{new Intl.NumberFormat(undefined, { style: "currency", currency: row.currency }).format(row.amount)}</td>
-            <td role="cell" data-label="Access through" className="px-2 py-2">{date(row.accessUntil)}</td>
+          <tbody role="rowgroup">{payments.results.map(item => <tr role="row" className={row} key={item._id}>
+            <td role="cell" data-label="Paid on" className={td}>{date(item.paidAt)}</td>
+            <td role="cell" data-label="Billing period" className={cn(td, "capitalize")}>{item.frequency}</td>
+            <td role="cell" data-label="Amount" className={cn(td, "font-medium tabular-nums")}>{new Intl.NumberFormat(undefined, { style: "currency", currency: item.currency }).format(item.amount)}</td>
+            <td role="cell" data-label="Access through" className={cn(td, "text-muted-foreground")}>{date(item.accessUntil)}</td>
           </tr>)}</tbody>
         </table>
       </div>}
-    {payments.status === "CanLoadMore" && <Button variant="outline" size="sm" onClick={() => payments.loadMore(10)}>More payments</Button>}
-  </section>
+    {payments.status === "CanLoadMore" && <div className="border-t border-edge px-4 py-3"><Button variant="outline" size="sm" onClick={() => payments.loadMore(10)}>More payments</Button></div>}
+  </Panel>
 }
 
 function CreditLedger({ date }: { date: (value: number) => string }) {
   const ledger = useWorkspacePaginatedQuery(api.plans.queries.creditLedger, {}, 15)
-  return <section className={box}>
-    <h2 className="font-semibold">SMS credit activity</h2>
-    {ledger.status === "LoadingFirstPage" ? <ListSkeleton label="Loading activity…" />
-      : !ledger.results.length ? <p className="text-sm text-muted-foreground">No credit activity yet.</p> : <div className="overflow-x-auto">
-        <table role="table" data-responsive-table className="w-full whitespace-nowrap text-left text-sm">
-          <thead role="rowgroup"><tr role="row" className="border-b text-muted-foreground">
-            {["Date", "Activity", "Change in available credits"].map(label => <th role="columnheader" className="px-2 py-2 font-medium" scope="col" key={label}>{label}</th>)}
+  return <Panel title="SMS credit activity" bodyClassName="overflow-hidden p-3 sm:p-3 md:p-0">
+    {ledger.status === "LoadingFirstPage" ? <ListSkeleton label="Loading activity…" className="p-4" />
+      : !ledger.results.length ? <p className="px-4 py-8 text-center text-sm text-muted-foreground">No credit activity yet.</p> : <div className="min-w-0 overflow-x-auto">
+        <table role="table" data-responsive-table className="w-full text-sm whitespace-nowrap">
+          <thead role="rowgroup"><tr role="row" className={headRow}>
+            {["Date", "Activity", "Change in available credits"].map(label => <th role="columnheader" className={th} scope="col" key={label}>{label}</th>)}
           </tr></thead>
-          <tbody role="rowgroup">{ledger.results.map(row => <tr role="row" className="border-b last:border-0" key={row._id}>
-            <td role="cell" data-label="Date" className="px-2 py-2">{date(row.createdAt)}</td>
-            <td role="cell" data-label="Activity" className="px-2 py-2">{reasons[row.reason]}</td>
-            <td role="cell" data-label="Change in available credits" className="px-2 py-2 tabular-nums">{row.delta > 0 && "+"}{number(row.delta)}</td>
+          <tbody role="rowgroup">{ledger.results.map(item => <tr role="row" className={row} key={item._id}>
+            <td role="cell" data-label="Date" className={cn(td, "text-muted-foreground")}>{date(item.createdAt)}</td>
+            <td role="cell" data-label="Activity" className={td}>{reasons[item.reason]}</td>
+            <td role="cell" data-label="Change in available credits" className={cn(td, "font-medium tabular-nums", item.delta > 0 && "text-green-700 dark:text-green-400")}>{item.delta > 0 && "+"}{number(item.delta)}</td>
           </tr>)}</tbody>
         </table>
       </div>}
     {(ledger.status === "CanLoadMore" || ledger.status === "LoadingMore") &&
-      <Button variant="outline" size="sm" loading={ledger.status === "LoadingMore"} onClick={() => ledger.loadMore(15)}>More credit activity</Button>}
-  </section>
+      <div className="border-t border-edge px-4 py-3"><Button variant="outline" size="sm" loading={ledger.status === "LoadingMore"} onClick={() => ledger.loadMore(15)}>More credit activity</Button></div>}
+  </Panel>
 }
 
 export function BillingOverview() {
@@ -169,41 +180,42 @@ function WorkspaceBilling() {
     }
   }
   const date = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: business.timezone })
-  if (!data) return <PageBody><PageHeader title="Billing" /><ListSkeleton label="Loading billing…" /></PageBody>
+  if (!data) return <PageBody><PageHeader title="Billing" description="Your plan, usage, SMS credits, and invoices." /><ListSkeleton label="Loading billing…" /></PageBody>
   const month = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric", timeZone: "UTC" })
     .format(new Date(data.period + "-01T00:00:00Z"))
   return <PageBody>
-    <PageHeader title="Billing" />
+    <PageHeader title="Billing" description="Your plan, usage, SMS credits, and invoices." />
     <div className="grid gap-3 lg:grid-cols-2">
       <Account data={data} date={value => date.format(value)} />
-      <section className={box} aria-label="SMS credit balance">
+      <section className="grid min-w-0 content-start gap-4 rounded-2xl border border-edge bg-card p-4 sm:p-5" aria-label="SMS credit balance">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-semibold">SMS credits</h2>
+          <h2 className="text-base font-medium tracking-tight">SMS credits</h2>
           {data.canManage && <Button onClick={() => dialogChange(true)}>Add SMS credits</Button>}
         </div>
-        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        <dl className="grid grid-cols-2 gap-4 lg:grid-cols-3">
           <Stat label="Available" value={data.credits.available} /><Stat label="Reserved for campaigns" value={data.credits.reserved} />
           <Stat label="Total balance" value={data.credits.balance} />
         </dl>
         {!data.canManage && <p className="text-sm text-muted-foreground">Ask the workspace owner to add credits.</p>}
       </section>
     </div>
-    <section className="space-y-3">
-      <h2 className="text-lg font-semibold">Plan usage</h2>
-      <div className="grid gap-3 sm:grid-cols-3">
-        {(Object.keys(usageMeterLabels) as (keyof typeof usageMeterLabels)[]).map(key =>
-          <Meter key={key} label={usageMeterLabels[key]} used={data.used[key]} limit={data.limits[key]} level={data.levels[key]} />)}
+    <Panel title="Plan usage" bodyClassName="sm:grid-cols-3 gap-5 sm:gap-6">
+      {(Object.keys(usageMeterLabels) as (keyof typeof usageMeterLabels)[]).map(key =>
+        <Meter key={key} label={usageMeterLabels[key]} used={data.used[key]} limit={data.limits[key]} level={data.levels[key]} />)}
+    </Panel>
+    <section className="grid gap-3" aria-labelledby="messaging-usage">
+      <div>
+        <h2 id="messaging-usage" className="text-base font-medium tracking-tight">Messaging usage · {month}</h2>
+        <p className="mt-0.5 text-sm text-muted-foreground">{data.liveChannels
+          ? "Your plan includes access to live channels. SMS sends use credits."
+          : "Your plan includes demo messaging. Live usage appears here once live channels are available."}</p>
       </div>
-    </section>
-    <section className={box}>
-      <h2 className="font-semibold">Messaging usage · {month}</h2>
-      <p className="text-sm text-muted-foreground">{data.liveChannels
-        ? "Your plan includes access to live channels. SMS sends use credits."
-        : "Your plan includes demo messaging. Live usage appears here once live channels are available."}</p>
-      <dl className="grid grid-cols-2 gap-4 md:grid-cols-4">
-        <Stat label="Live WhatsApp messages" value={data.whatsapp} /><Stat label="Recorded live SMS sends" value={data.smsMessages} />
-        <Stat label="Live SMS segments" value={data.smsSegments} /><Stat label="Recorded SMS credits used" value={data.creditsUsed} />
-      </dl>
+      <StatGrid>
+        <StatCard label="Live WhatsApp messages" value={number(data.whatsapp)} tint="green" icon={<IconBrandWhatsapp aria-hidden />} />
+        <StatCard label="Recorded live SMS sends" value={number(data.smsMessages)} tint="sky" icon={<IconMessage aria-hidden />} />
+        <StatCard label="Live SMS segments" value={number(data.smsSegments)} tint="indigo" icon={<IconMessages aria-hidden />} />
+        <StatCard label="Recorded SMS credits used" value={number(data.creditsUsed)} tint="orange" icon={<IconCoins aria-hidden />} />
+      </StatGrid>
     </section>
     <CreditLedger date={value => date.format(value)} />
     <History date={value => date.format(value)} canManage={data.canManage} hasPortal={data.account.hasPortal} />

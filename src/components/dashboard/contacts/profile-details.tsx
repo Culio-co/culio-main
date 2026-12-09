@@ -1,5 +1,8 @@
 "use client"
 
+import { Panel as KitPanel } from "@/components/dashboard/kit/presentation"
+import { selectClassName } from "@/components/dashboard/kit"
+import { cn } from "@/lib/utils"
 import { useState, type FormEvent, type ReactNode } from "react"
 import { useMutation } from "convex/react"
 import type { FunctionArgs, FunctionReturnType } from "convex/server"
@@ -53,15 +56,7 @@ export function Panel({
   action?: ReactNode
   children: ReactNode
 }) {
-  return (
-    <section className="grid gap-4 rounded-lg border bg-card p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold">{title}</h2>
-        {action}
-      </div>
-      {children}
-    </section>
-  )
+  return <KitPanel title={title} actions={action}>{children}</KitPanel>
 }
 
 export function SelectField({
@@ -81,9 +76,9 @@ export function SelectField({
 }) {
   return (
     <label className="grid gap-1.5 text-sm">
-      {label}
+      <span className="text-muted-foreground">{label}</span>
       <select
-        className="h-9 min-w-0 rounded border bg-background px-2 focus-visible:outline-2 focus-visible:outline-ring"
+        className={cn(selectClassName, "h-9 min-w-0")}
         name={name}
         defaultValue={current ?? ""}
         required={required}
@@ -105,8 +100,8 @@ export function SelectField({
 export function Field({ label, children }: { label: string; children?: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="mb-1 text-sm text-muted-foreground">{label}</dt>
-      <dd className="break-words">{children ?? "—"}</dd>
+      <dt className="mb-0.5 text-xs text-muted-foreground">{label}</dt>
+      <dd className="text-sm break-words">{children ?? "—"}</dd>
     </div>
   )
 }
@@ -174,7 +169,7 @@ export function ProfileDetails({ profile, options, settings }: OverviewProps) {
             </dl>
             {!!customFields.length && (
               <div className="grid gap-3 border-t pt-4">
-                <h3 className="font-medium">Custom fields</h3>
+                <h3 className="text-sm font-medium">Custom fields</h3>
                 <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {customFields.map((field) => {
                     const value = contact.customFields[field.key]
@@ -296,19 +291,19 @@ function DetailsForm({
   return (
     <form className="grid gap-4" onSubmit={save}>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <label className="grid gap-1 text-sm">
+        <label className="grid gap-1.5 text-sm">
           First name
           <Input name="firstName" defaultValue={initial.firstName} autoComplete="given-name" />
         </label>
-        <label className="grid gap-1 text-sm">
+        <label className="grid gap-1.5 text-sm">
           Last name
           <Input name="lastName" defaultValue={initial.lastName} autoComplete="family-name" />
         </label>
-        <label className="grid gap-1 text-sm">
+        <label className="grid gap-1.5 text-sm">
           Phone
           <Input name="phone" type="tel" defaultValue={initial.phone} required autoComplete="tel" />
         </label>
-        <label className="grid gap-1 text-sm">
+        <label className="grid gap-1.5 text-sm">
           Email
           <Input name="email" type="email" defaultValue={initial.email} autoComplete="email" />
         </label>
@@ -339,17 +334,17 @@ function DetailsForm({
           choices={branches}
           empty="None"
         />
-        <label className="grid gap-1 text-sm">
+        <label className="grid gap-1.5 text-sm">
           Preferred service
           <Input name="preferredService" defaultValue={initial.preferredService} />
         </label>
-        <label className="grid gap-1 text-sm">Requested date
+        <label className="grid gap-1.5 text-sm">Requested date
           <Input name="leadDate" type="date" defaultValue={initial.leadDate} />
         </label>
-        <label className="grid gap-1 text-sm">Budget
+        <label className="grid gap-1.5 text-sm">Budget
           <Input name="leadBudget" maxLength={100} defaultValue={initial.leadBudget} />
         </label>
-        <label className="grid gap-1 text-sm">
+        <label className="grid gap-1.5 text-sm">
           Birthday
           <Input
             name="birthday"
@@ -358,14 +353,14 @@ function DetailsForm({
             defaultValue={initial.birthday}
           />
         </label>
-        <label className="grid gap-1 text-sm">
+        <label className="grid gap-1.5 text-sm">
           Last visit
           <Input name="lastVisitAt" type="date" defaultValue={visitDay} />
         </label>
       </div>
       {!!customFields.length && (
         <fieldset className="grid gap-4 border-t pt-4 sm:grid-cols-2 lg:grid-cols-3">
-          <legend className="pr-2 font-medium">Custom fields</legend>
+          <legend className="pr-2 text-sm font-medium">Custom fields</legend>
           {customFields.map((field) => {
             const name = "custom:" + field.key
             const value = initial.customFields[field.key]
@@ -387,7 +382,7 @@ function DetailsForm({
               )
             }
             return (
-              <label className="grid gap-1 text-sm" key={field._id}>
+              <label className="grid gap-1.5 text-sm" key={field._id}>
                 {field.label}
                 <Input
                   name={name}
@@ -511,7 +506,7 @@ function ConsentDetails({ profile, sources }: { profile: Profile; sources: strin
         </Button>
       )}
       {edit && (
-        <form className="grid gap-3 rounded border p-3" onSubmit={save}>
+        <form className="grid gap-3 rounded-xl border border-edge bg-muted/30 p-3" onSubmit={save}>
           <div className="grid gap-3 sm:grid-cols-2">
             {edit === "consent" && (
               <SelectField
@@ -570,8 +565,8 @@ function ConsentDetails({ profile, sources }: { profile: Profile; sources: strin
         </form>
       )}
       {!!profile.consentHistory.length && (
-        <details className="border-t pt-3">
-          <summary className="cursor-pointer text-sm font-medium">Consent history</summary>
+        <details className="border-t border-dashed pt-3">
+          <summary className="cursor-pointer text-sm font-medium text-muted-foreground hover:text-foreground">Consent history</summary>
           <ul className="mt-2 divide-y text-sm">
             {profile.consentHistory.map((event) => (
               <li key={event._id} className="flex flex-wrap justify-between gap-2 py-2">

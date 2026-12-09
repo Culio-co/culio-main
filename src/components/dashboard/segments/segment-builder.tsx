@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
 import { useMutation } from "convex/react"
@@ -8,11 +7,13 @@ import { toast } from "sonner"
 import type { Doc, Id } from "../../../../convex/_generated/dataModel"
 import { api } from "../../../../convex/_generated/api"
 import { validateRules, type Rule, type Rules } from "../../../../convex/segments/rules"
-import { DataTable, PageBody, PageHeader, StatusBadge, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { BackLink, DataTable, PageBody, PageHeader, Panel, selectClassName, StatusBadge, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
-import { FormField, LinkButton, Panel, selectClass } from "@/components/dashboard/messaging/form"
+import { FormField, LinkButton } from "@/components/dashboard/messaging/form"
+import { cn } from "@/lib/utils"
+import { IconPlus, IconTrash } from "@tabler/icons-react"
 import { defaultValue, ENUM_OPTIONS, FIELD_LABELS, OP_LABELS, operatorsFor, valueKind, type CustomField } from "./rule-catalog"
 
 type Options = NonNullable<ReturnType<typeof useOptions>>
@@ -26,7 +27,7 @@ const EMPTY: Rules = { match: "all", include: [], exclude: [] }
 export function SegmentBuilder({ segmentId }: { segmentId?: Id<"segments"> }) {
     const data = useWorkspaceQuery(api.segments.queries.get, segmentId ? { segmentId } : "skip")
     const options = useOptions()
-    if ((segmentId && data === undefined) || !options) return <PageBody><Skeleton className="h-96" /></PageBody>
+    if ((segmentId && data === undefined) || !options) return <PageBody><Skeleton className="h-12 w-64 rounded-xl" /><Skeleton className="h-96 rounded-2xl" /></PageBody>
     return <BuilderForm key={data?.segment._id ?? "new"} segment={data?.segment} summary={data?.summary} options={options} />
 }
 
@@ -59,14 +60,14 @@ function BuilderForm({ segment, summary, options }: { segment?: Doc<"segments">;
 
     return (
         <PageBody>
-            <PageHeader title={segment ? segment.name : "New segment"} breadcrumb={<Link className="text-sm text-muted-foreground hover:underline" href="/dashboard/segments">Segments</Link>}
+            <PageHeader title={segment ? segment.name : "New segment"} breadcrumb={<BackLink href="/dashboard/segments">Segments</BackLink>}
                 actions={segment && <div className="flex flex-wrap items-center gap-2">
                     <StatusBadge status={segment.type} />
                     {segment.archivedAt && <StatusBadge status="archived" />}
-                    {can("campaigns.manage") && !segment.archivedAt && <LinkButton variant="outline" href={`/dashboard/campaigns/new?segmentId=${segment._id}`}>Use in campaign</LinkButton>}
+                    {can("campaigns.manage") && !segment.archivedAt && <LinkButton href={`/dashboard/campaigns/new?segmentId=${segment._id}`}>Use in campaign</LinkButton>}
                 </div>} />
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-                <form className="grid content-start gap-6" onSubmit={event => { event.preventDefault(); void save() }}>
+            <div className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+                <form className="grid min-w-0 content-start gap-5" onSubmit={event => { event.preventDefault(); void save() }}>
                     <Panel title="Details">
                         <fieldset disabled={!editable} className="grid gap-4">
                             <FormField id="seg-name" label="Name"><Input id="seg-name" value={name} onChange={event => setName(event.target.value)} maxLength={80} required /></FormField>
@@ -83,15 +84,15 @@ function BuilderForm({ segment, summary, options }: { segment?: Doc<"segments">;
                         </>
                     )}
                     {editable && (
-                        <div className="flex flex-wrap gap-2">
-                            <Button type="submit" loading={saving} disabled={!name.trim() || (!isStatic && errors.length > 0)}>{segment ? "Save segment" : "Create segment"}</Button>
+                        <div className="flex flex-wrap justify-end gap-2 border-t border-sidebar-border pt-4">
                             {segment && !isStatic && <Button type="button" variant="outline" onClick={() => run(() => recount({ businessId, segmentId: segment._id }))}>Recount now</Button>}
+                            <Button type="submit" loading={saving} disabled={!name.trim() || (!isStatic && errors.length > 0)}>{segment ? "Save segment" : "Create segment"}</Button>
                         </div>
                     )}
                 </form>
-                <aside className="lg:sticky lg:top-4 lg:self-start">
+                <aside className="min-w-0 lg:sticky lg:top-4 lg:self-start">
                     {isStatic ? (
-                        <Panel title="Contacts"><p className="text-3xl font-semibold tabular-nums">{segment!.contactCount}</p><p className="text-sm text-muted-foreground">{summary}</p></Panel>
+                        <Panel title="Contacts" bodyClassName="gap-1"><p className="text-3xl leading-none font-semibold tracking-tight tabular-nums">{segment!.contactCount}</p><p className="mt-1 text-sm text-muted-foreground">{summary}</p></Panel>
                     ) : <Preview rules={rules} valid={errors.length === 0} saved={segment} />}
                 </aside>
             </div>
@@ -104,22 +105,22 @@ function RuleGroup({ title, description, rules, onChange, options, disabled, mat
     match?: Rules["match"]; onMatch?: (match: Rules["match"]) => void
 }) {
     return (
-        <Panel title={title} description={description} actions={onMatch && rules.length > 1 && (
-            <label className="flex items-center gap-2 text-sm">Match
-                <select className={`${selectClass} w-auto`} value={match} disabled={disabled} onChange={event => onMatch(event.target.value as Rules["match"])}>
+        <Panel title={title} description={description} bodyClassName="gap-3 bg-muted/30" actions={onMatch && rules.length > 1 && (
+            <label className="flex items-center gap-2 text-sm text-muted-foreground">Match
+                <select className={selectClassName} value={match} disabled={disabled} onChange={event => onMatch(event.target.value as Rules["match"])}>
                     <option value="all">all rules</option><option value="any">any rule</option>
                 </select>
             </label>
         )}>
-            {rules.length === 0 && <p className="text-sm text-muted-foreground">{onMatch ? "No rules: every contact is included." : "Nothing excluded."}</p>}
-            <ul className="grid gap-3">
+            {rules.length === 0 && <p className="rounded-xl border border-dashed border-edge px-4 py-5 text-center text-sm text-muted-foreground">{onMatch ? "No rules: every contact is included." : "Nothing excluded."}</p>}
+            <ul className="grid gap-2 empty:hidden">
                 {rules.map((rule, index) => (
                     <li key={index}><RuleRow rule={rule} options={options} disabled={disabled}
                         onChange={next => onChange(rules.map((item, i) => i === index ? next : item))}
                         onRemove={() => onChange(rules.filter((_, i) => i !== index))} /></li>
                 ))}
             </ul>
-            {!disabled && <Button type="button" variant="outline" size="sm" className="w-fit" onClick={() => onChange([...rules, { field: "lastInteractionAt", op: "more_than_days_ago", value: 60 }])}>Add rule</Button>}
+            {!disabled && <Button type="button" variant="ghost" size="sm" className="w-fit text-primary hover:bg-primary/8 hover:text-primary" onClick={() => onChange([...rules, { field: "lastInteractionAt", op: "more_than_days_ago", value: 60 }])}><IconPlus aria-hidden />Add rule</Button>}
         </Panel>
     )
 }
@@ -138,42 +139,42 @@ function RuleRow({ rule, options, disabled, onChange, onRemove }: { rule: Rule; 
     }
     const value = rule.value as never
     const pick = (items: Array<{ value: string; label: string }>, placeholder: string) => (
-        <select aria-label="Value" className={`${selectClass} min-w-40 flex-1`} value={(value as string) ?? ""} disabled={disabled} onChange={event => onChange({ ...rule, value: event.target.value })}>
+        <select aria-label="Value" className={cn(selectClassName, "min-w-40 flex-1")} value={(value as string) ?? ""} disabled={disabled} onChange={event => onChange({ ...rule, value: event.target.value })}>
             <option value="">{placeholder}</option>
             {items.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
         </select>
     )
     const customField = custom.find(item => `custom.${item.key}` === rule.field)
     return (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg border p-2">
-            <select aria-label="Field" className={`${selectClass} w-48`} value={rule.field} disabled={disabled} onChange={event => setField(event.target.value)}>
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-edge bg-card p-2.5 shadow-xs">
+            <select aria-label="Field" className={cn(selectClassName, "w-48")} value={rule.field} disabled={disabled} onChange={event => setField(event.target.value)}>
                 {Object.entries(FIELD_LABELS).map(([field, label]) => <option key={field} value={field}>{label}</option>)}
                 {custom.length > 0 && <optgroup label="Custom fields">{custom.map(item => <option key={item.key} value={`custom.${item.key}`}>{item.label}</option>)}</optgroup>}
             </select>
-            <select aria-label="Condition" className={`${selectClass} w-52`} value={rule.op} disabled={disabled} onChange={event => setOp(event.target.value)}>
+            <select aria-label="Condition" className={cn(selectClassName, "w-52")} value={rule.op} disabled={disabled} onChange={event => setOp(event.target.value)}>
                 {ops.map(op => <option key={op} value={op}>{OP_LABELS[op] ?? op}</option>)}
             </select>
-            {kind === "days" && <Input aria-label="Days" type="number" min={0} max={3650} className="w-24" value={value ?? ""} disabled={disabled} onChange={event => onChange({ ...rule, value: event.target.value === "" ? "" : Number(event.target.value) })} />}
-            {kind === "date" && <Input aria-label="Date" type="date" className="w-44" value={typeof value === "string" ? value : ""} disabled={disabled} onChange={event => onChange({ ...rule, value: event.target.value })} />}
-            {kind === "number" && <Input aria-label="Number" type="number" className="w-28" value={value ?? ""} disabled={disabled} onChange={event => onChange({ ...rule, value: event.target.value === "" ? "" : Number(event.target.value) })} />}
+            {kind === "days" && <Input aria-label="Days" type="number" min={0} max={3650} className="h-8 w-24 rounded-lg" value={value ?? ""} disabled={disabled} onChange={event => onChange({ ...rule, value: event.target.value === "" ? "" : Number(event.target.value) })} />}
+            {kind === "date" && <Input aria-label="Date" type="date" className="h-8 w-44 rounded-lg" value={typeof value === "string" ? value : ""} disabled={disabled} onChange={event => onChange({ ...rule, value: event.target.value })} />}
+            {kind === "number" && <Input aria-label="Number" type="number" className="h-8 w-28 rounded-lg" value={value ?? ""} disabled={disabled} onChange={event => onChange({ ...rule, value: event.target.value === "" ? "" : Number(event.target.value) })} />}
             {kind === "text" && (customField?.type === "select" && customField.options
                 ? pick(customField.options.map(option => ({ value: option, label: option })), "Choose…")
-                : <Input aria-label="Value" className="min-w-40 flex-1" value={(value as string) ?? ""} disabled={disabled} onChange={event => onChange({ ...rule, value: event.target.value })} />)}
+                : <Input aria-label="Value" className="h-8 min-w-40 flex-1 rounded-lg" value={(value as string) ?? ""} disabled={disabled} onChange={event => onChange({ ...rule, value: event.target.value })} />)}
             {kind === "enum" && pick(ENUM_OPTIONS[rule.field] ?? [], "Choose…")}
             {kind === "tag" && pick(options.tags.map(tag => ({ value: tag._id, label: tag.name })), options.tags.length ? "Choose a tag" : "No tags yet")}
             {kind === "member" && pick(options.members.map(member => ({ value: member.userId, label: member.name })), "Choose a team member")}
             {kind === "branch" && pick(options.branches.map(branch => ({ value: branch._id, label: branch.name })), "Choose a branch")}
             {kind === "campaign" && pick(options.campaigns.map(campaign => ({ value: campaign._id, label: campaign.name })), options.campaigns.length ? "Choose a campaign" : "No campaigns sent yet")}
             {kind === "campaignText" && <>
-                <select aria-label="Campaign" className={`${selectClass} min-w-40 flex-1`} value={(rule.value as { campaignId?: string })?.campaignId ?? ""} disabled={disabled}
+                <select aria-label="Campaign" className={cn(selectClassName, "min-w-40 flex-1")} value={(rule.value as { campaignId?: string })?.campaignId ?? ""} disabled={disabled}
                     onChange={event => onChange({ ...rule, value: { ...(rule.value as object), campaignId: event.target.value } })}>
                     <option value="">Choose a campaign</option>
                     {options.campaigns.map(campaign => <option key={campaign._id} value={campaign._id}>{campaign.name}</option>)}
                 </select>
-                <Input aria-label="Words" className="min-w-32 flex-1" placeholder="e.g. book" value={(rule.value as { text?: string })?.text ?? ""} disabled={disabled}
+                <Input aria-label="Words" className="h-8 min-w-32 flex-1 rounded-lg" placeholder="e.g. book" value={(rule.value as { text?: string })?.text ?? ""} disabled={disabled}
                     onChange={event => onChange({ ...rule, value: { ...(rule.value as object), text: event.target.value } })} />
             </>}
-            {!disabled && <Button type="button" variant="ghost" size="sm" onClick={onRemove} aria-label="Remove rule">Remove</Button>}
+            {!disabled && <Button type="button" variant="ghost" size="icon-sm" className="ml-auto text-muted-foreground hover:text-destructive" onClick={onRemove} aria-label="Remove rule"><IconTrash aria-hidden /></Button>}
         </div>
     )
 }
@@ -189,20 +190,22 @@ function Preview({ rules, valid, saved }: { rules: Rules; valid: boolean; saved?
     return (
         <Panel title="Estimated contacts">
             {!valid ? <p className="text-sm text-muted-foreground">Finish the rules to see who&apos;s included.</p> : !preview ? <Skeleton className="h-32" /> : (
-                <div className="grid gap-3" aria-live="polite">
-                    <p className="text-3xl font-semibold tabular-nums">{preview.estimatedCount.toLocaleString()}{!preview.exact && <span className="ml-1 text-sm font-normal text-muted-foreground">estimated</span>}</p>
-                    <p className="text-sm text-muted-foreground">{preview.summary}</p>
-                    <dl className="grid grid-cols-2 gap-2 text-sm">
-                        <dt className="text-muted-foreground">On WhatsApp</dt><dd className="tabular-nums">{preview.channel.whatsapp}</dd>
-                        <dt className="text-muted-foreground">SMS only</dt><dd className="tabular-nums">{preview.channel.smsOnly}</dd>
+                <div className="grid gap-4" aria-live="polite">
+                    <div>
+                        <p className="text-3xl leading-none font-semibold tracking-tight tabular-nums">{preview.estimatedCount.toLocaleString()}{!preview.exact && <span className="ml-1.5 text-sm font-normal tracking-normal text-muted-foreground">estimated</span>}</p>
+                        <p className="mt-2 text-sm text-muted-foreground">{preview.summary}</p>
+                    </div>
+                    <dl className="grid grid-cols-2 divide-x divide-edge rounded-lg border border-edge bg-muted/30 text-sm">
+                        <div className="grid gap-0.5 px-3 py-2"><dt className="text-xs text-muted-foreground">On WhatsApp</dt><dd className="font-medium tabular-nums">{preview.channel.whatsapp}</dd></div>
+                        <div className="grid gap-0.5 px-3 py-2"><dt className="text-xs text-muted-foreground">SMS only</dt><dd className="font-medium tabular-nums">{preview.channel.smsOnly}</dd></div>
                     </dl>
-                    {preview.warnings.map(warning => <p key={warning} className="rounded-md bg-muted p-2 text-sm">{warning}</p>)}
+                    {preview.warnings.map(warning => <p key={warning} className="rounded-lg border border-amber-500/25 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">{warning}</p>)}
                     {preview.sample.length > 0 && (
-                        <div><h3 className="text-sm font-medium">Sample</h3>
-                            <ul className="mt-1 text-sm text-muted-foreground">{preview.sample.map(contact => <li key={contact._id}>{[contact.firstName, contact.lastName].filter(Boolean).join(" ") || contact.phone}</li>)}</ul>
+                        <div><h3 className="text-xs font-medium text-muted-foreground">Sample</h3>
+                            <ul className="mt-1 divide-y divide-edge text-sm">{preview.sample.map(contact => <li className="py-1.5" key={contact._id}>{[contact.firstName, contact.lastName].filter(Boolean).join(" ") || contact.phone}</li>)}</ul>
                         </div>
                     )}
-                    {saved && <p className="text-xs text-muted-foreground">Saved count: {saved.countStatus === "fresh" ? saved.contactCount.toLocaleString() : "updating…"}</p>}
+                    {saved && <p className="border-t border-edge pt-3 text-xs text-muted-foreground">Saved count: {saved.countStatus === "fresh" ? saved.contactCount.toLocaleString() : "updating…"}</p>}
                 </div>
             )}
         </Panel>

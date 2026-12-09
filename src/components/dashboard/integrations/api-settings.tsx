@@ -2,16 +2,17 @@
 
 import { Checkbox } from "@/components/ui/checkbox"
 import { useState } from "react"
+import { IconKey, IconPlus } from "@tabler/icons-react"
 import { useAction, useMutation } from "convex/react"
 import { toast } from "sonner"
 import type { Id } from "../../../../convex/_generated/dataModel"
 import { api } from "../../../../convex/_generated/api"
 import { ConfirmDialog, DataTable, EmptyState, PageBody, PageHeader, RelativeTime, StatusBadge, useRunAction, useUpgradeGate, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { StackedInput } from "@/components/ui/stacked-input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog"
-import { FormField, Panel } from "@/components/dashboard/messaging/form"
+import { Panel } from "@/components/dashboard/messaging/form"
 import { CodeBlock, SCOPE_LABELS, SecretDialog } from "./shared"
 import { WebhooksPanel } from "./webhooks-panel"
 
@@ -55,21 +56,25 @@ export function ApiSettings() {
     return (
         <PageBody>
             <PageHeader title="API and webhooks" description="Connect Culio to your own systems: create contacts, send messages and receive events."
-                actions={<Button disabled={data.locked} onClick={() => setCreating(true)}>Create API key</Button>} />
+                actions={<Button disabled={data.locked} onClick={() => setCreating(true)}><IconPlus aria-hidden />Create API key</Button>} />
             {data.locked && <EmptyState title="The API is on the Pro plan" body="Upgrade to create API keys and webhooks. Existing keys stop working while the plan doesn't include the API."
                 actions={<Button onClick={() => upgrade({ message: "The API and webhooks require a different plan." })}>Upgrade</Button>} />}
-            <Panel title="API keys" description="Keys are shown once when you create them. Revoked keys stop working immediately.">
+            <section aria-labelledby="api-keys" className="grid gap-3">
+                <div>
+                    <h2 id="api-keys" className="text-base font-medium tracking-tight">API keys</h2>
+                    <p className="mt-0.5 text-sm text-muted-foreground">Keys are shown once when you create them. Revoked keys stop working immediately.</p>
+                </div>
                 <DataTable rows={data.keys} getRowId={row => row._id}
-                    empty={<EmptyState title="No API keys yet" body="Create a key for each tool that connects to Culio, so you can revoke one without affecting the others." />}
+                    empty={<EmptyState icon={<IconKey aria-hidden />} title="No API keys yet" body="Create a key for each tool that connects to Culio, so you can revoke one without affecting the others." />}
                     columns={[
                         { id: "name", header: "Name", accessorFn: row => row.name, cell: ({ row }) => <span className="font-medium">{row.original.name}</span> },
-                        { id: "key", header: "Key", accessorFn: row => row.prefix, cell: ({ row }) => <code className="text-xs">{row.original.prefix}…</code> },
-                        { id: "scopes", header: "Can", accessorFn: row => row.scopes.join(", "), cell: ({ row }) => <span className="text-xs">{row.original.scopes.join(", ")}</span> },
-                        { id: "used", header: "Last used", accessorFn: row => row.lastUsedAt ?? 0, cell: ({ row }) => row.original.lastUsedAt ? <RelativeTime at={row.original.lastUsedAt} /> : "Never" },
+                        { id: "key", header: "Key", accessorFn: row => row.prefix, cell: ({ row }) => <code className="rounded-md bg-muted/70 px-1.5 py-0.5 font-mono text-xs">{row.original.prefix}…</code> },
+                        { id: "scopes", header: "Can", accessorFn: row => row.scopes.join(", "), cell: ({ row }) => <span className="flex flex-wrap gap-1">{row.original.scopes.map(scope => <code key={scope} className="rounded-md bg-muted/70 px-1.5 py-0.5 font-mono text-xs text-muted-foreground">{scope}</code>)}</span> },
+                        { id: "used", header: "Last used", accessorFn: row => row.lastUsedAt ?? 0, cell: ({ row }) => <span className="text-muted-foreground">{row.original.lastUsedAt ? <RelativeTime at={row.original.lastUsedAt} /> : "Never"}</span> },
                         { id: "status", header: "Status", accessorFn: row => (row.revokedAt ? "revoked" : "active"), cell: ({ row }) => <StatusBadge status={row.original.revokedAt ? "revoked" : "active"} /> },
-                        { id: "actions", header: "", cell: ({ row }) => row.original.revokedAt ? null : <Button size="sm" variant="ghost" onClick={() => setRevoking(row.original)}>Revoke</Button> },
+                        { id: "actions", header: "", cell: ({ row }) => row.original.revokedAt ? null : <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setRevoking(row.original)}>Revoke</Button> },
                     ]} />
-            </Panel>
+            </section>
             <Panel title="API reference" description="Send the key as a Bearer token. Each key can make 60 requests a minute. Errors return JSON: {&quot;error&quot;:{&quot;code&quot;,&quot;message&quot;}}.">
                 {data.baseUrl ? (
                     <div className="grid gap-4">
@@ -110,13 +115,16 @@ function CreateKeyDialog({ open, onOpenChange, scopes, onCreate }: { open: boole
                 <DialogTitle>Create an API key</DialogTitle>
                 <DialogDescription>Give each tool its own key and only the permissions it needs.</DialogDescription>
                 <div className="grid gap-4">
-                    <FormField id="key-name" label="Name"><Input id="key-name" required maxLength={60} value={name} onChange={event => setName(event.target.value)} placeholder="Zapier" /></FormField>
+                    <StackedInput id="key-name" label="Name" required maxLength={60} value={name} onChange={event => setName(event.target.value)} placeholder="Zapier" />
                     <fieldset className="grid gap-2">
-                        <legend className="text-sm font-medium">Permissions</legend>
+                        <legend className="mb-2 text-sm text-muted-foreground">Permissions</legend>
                         {scopes.map(scope => (
-                            <label key={scope} className="flex items-center gap-2 text-sm">
+                            <label key={scope} className="flex cursor-pointer items-center gap-3 rounded-xl border border-edge bg-card p-3 text-sm has-[[data-checked]]:border-primary/40 has-[[data-checked]]:bg-primary/5">
                                 <Checkbox checked={chosen.includes(scope)} onCheckedChange={checked => setChosen(current => checked ? [...current, scope] : current.filter(item => item !== scope))} />
-                                {SCOPE_LABELS[scope] ?? scope} <code className="text-xs text-muted-foreground">{scope}</code>
+                                <span className="grid min-w-0 gap-0.5">
+                                    <span className="font-medium">{SCOPE_LABELS[scope] ?? scope}</span>
+                                    <code className="font-mono text-xs text-muted-foreground">{scope}</code>
+                                </span>
                             </label>
                         ))}
                     </fieldset>

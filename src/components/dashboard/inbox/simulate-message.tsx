@@ -1,5 +1,7 @@
 "use client"
 
+import { cn } from "@/lib/utils"
+import { selectClassName } from "@/components/dashboard/kit"
 import { useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useMutation } from "convex/react"
@@ -77,15 +79,15 @@ function SimulationForm({ channels, conversationId, defaultChannel = "whatsapp" 
       <DialogContent>
         <DialogTitle>Simulate customer message</DialogTitle>
         <DialogDescription>Receive a test message on your demo channel.</DialogDescription>
-        <form className="space-y-3" onSubmit={event => { event.preventDefault(); void submit() }}>
-          {!conversationId && <label className="block text-sm">Customer phone<Input type="tel" name="phone" required value={phone} disabled={busy} onChange={event => setPhone(event.target.value)} /></label>}
-          <label className="block text-sm">Channel
-            <select className="block h-8 w-full rounded-md border bg-background px-2" value={channel} disabled={busy} onChange={event => setChannel(event.target.value as Channel)}>
+        <form className="grid gap-3" onSubmit={event => { event.preventDefault(); void submit() }}>
+          {!conversationId && <label className="grid gap-1.5 text-sm"><span className="text-muted-foreground">Customer phone</span><Input type="tel" name="phone" required value={phone} disabled={busy} onChange={event => setPhone(event.target.value)} /></label>}
+          <label className="grid gap-1.5 text-sm"><span className="text-muted-foreground">Channel</span>
+            <select className={cn(selectClassName, "w-full")} value={channel} disabled={busy} onChange={event => setChannel(event.target.value as Channel)}>
               {channels.map(type => <option key={type} value={type}>{type === "sms" ? "SMS" : "WhatsApp"}</option>)}
             </select>
           </label>
-          <label className="block text-sm">Message<Textarea required value={body} maxLength={4096} disabled={busy} onChange={event => setBody(event.target.value)} /></label>
-          <Button loading={busy} disabled={!body.trim() || (!conversationId && !phone.trim())} type="submit">Simulate message</Button>
+          <label className="grid gap-1.5 text-sm"><span className="text-muted-foreground">Message</span><Textarea required value={body} maxLength={4096} disabled={busy} onChange={event => setBody(event.target.value)} /></label>
+          <Button className="w-fit" loading={busy} disabled={!body.trim() || (!conversationId && !phone.trim())} type="submit">Simulate message</Button>
         </form>
       </DialogContent>
     </Dialog>

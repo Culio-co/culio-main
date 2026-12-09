@@ -24,15 +24,16 @@ export function priceLabel(amount: number, currency: string) {
   return new Intl.NumberFormat(undefined, { style: "currency", currency, maximumFractionDigits: 2 }).format(amount)
 }
 
-export function PlanCheckoutButton({ businessId, plan, frequency, portal, children }: {
+export function PlanCheckoutButton({ businessId, plan, frequency, portal, children, className, variant }: {
   businessId: Id<"businesses">; plan: Offer["key"]; frequency: Frequency; portal?: boolean; children: string
+  className?: string; variant?: "default" | "outline"
 }) {
   const checkout = useAction(api.bachs.createCheckout)
   const manage = useAction(api.bachs.openPortal)
   const [pending, setPending] = useState(false)
   const [message, setMessage] = useState("")
   return <div className="space-y-1">
-    <Button loading={pending} onClick={async () => {
+    <Button className={className} variant={variant} loading={pending} onClick={async () => {
       if (pending) return
       setPending(true)
       setMessage("")

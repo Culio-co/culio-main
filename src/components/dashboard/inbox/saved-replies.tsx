@@ -82,13 +82,13 @@ export function SavedRepliesDialog({ onClose, onInsert }: { onClose: () => void;
         <DialogDescription>Save responses your team can reuse in the Inbox.</DialogDescription>
         {editor ? (
           <div key={edited?._id ?? "new"} className="grid gap-3">
-            <label className="grid gap-1 text-sm">Title<Input name="title" maxLength={80} defaultValue={edited?.title} required /></label>
-            <label className="grid gap-1 text-sm">Shortcut (optional)<Input name="shortcut" maxLength={33} placeholder="/hours" defaultValue={edited?.shortcut} /></label>
-            <label className="grid gap-1 text-sm">Reply text<Textarea name="body" maxLength={4096} defaultValue={edited?.body} required /></label>
+            <label className="grid gap-1.5 text-sm"><span className="text-muted-foreground">Title</span><Input name="title" maxLength={80} defaultValue={edited?.title} required /></label>
+            <label className="grid gap-1.5 text-sm"><span className="text-muted-foreground">Shortcut (optional)</span><Input name="shortcut" maxLength={33} placeholder="/hours" defaultValue={edited?.shortcut} /></label>
+            <label className="grid gap-1.5 text-sm"><span className="text-muted-foreground">Reply text</span><Textarea name="body" maxLength={4096} defaultValue={edited?.body} required /></label>
           </div>
         ) : deleting ? (
           <div className="grid gap-3">
-            <p>Delete “{deleting.title}” for the whole team?</p>
+            <p className="text-sm">Delete “{deleting.title}” for the whole team?</p>
           </div>
         ) : (
           <>
@@ -97,19 +97,19 @@ export function SavedRepliesDialog({ onClose, onInsert }: { onClose: () => void;
               <Button variant="outline" onClick={() => setEditor("new")}>New reply</Button>
             </div>
             {!matches ? <ListSkeleton label="Loading saved replies…" />
-              : matches.length === 0 ? <p>{query ? "No matching replies." : "No saved replies yet."}</p>
-                : <ul className="divide-y">
+              : matches.length === 0 ? <p role="status" className="py-4 text-center text-sm text-muted-foreground">{query ? "No matching replies." : "No saved replies yet."}</p>
+                : <ul className="divide-y divide-edge">
                   {matches.map(row => (
                     <li className="space-y-2 py-3" key={row._id}>
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h3 className="font-semibold">{row.title} {row.shortcut && <code className="font-normal text-muted-foreground">/{row.shortcut}</code>}</h3>
+                        <h3 className="text-sm font-medium">{row.title} {row.shortcut && <code className="ml-1 rounded bg-muted px-1 py-0.5 text-xs font-normal text-muted-foreground">/{row.shortcut}</code>}</h3>
                         <div className="flex flex-wrap gap-1">
                           {onInsert && <Button size="xs" onClick={() => onInsert(row.body)} aria-label={`Insert ${row.title}`}>Insert</Button>}
                           <Button size="xs" variant="outline" onClick={() => setEditor(row)} aria-label={`Edit ${row.title}`}>Edit</Button>
                           <Button size="xs" variant="ghost" onClick={() => setDeleting(row)} aria-label={`Delete ${row.title}`}>Delete</Button>
                         </div>
                       </div>
-                      <p className="line-clamp-3 whitespace-pre-wrap break-words text-muted-foreground">{row.body}</p>
+                      <p className="line-clamp-3 text-sm whitespace-pre-wrap break-words text-muted-foreground">{row.body}</p>
                     </li>
                   ))}
                 </ul>}

@@ -1,5 +1,7 @@
 "use client"
 
+import { cn } from "@/lib/utils"
+import { selectClassName } from "@/components/dashboard/kit"
 import { useRef, useState } from "react"
 import { insertAtTop, useAction, useConvexConnectionState, useMutation } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
@@ -14,10 +16,11 @@ import { SavedRepliesDialog } from "./saved-replies"
 import { InboxSmartHelper } from "./smart-helper"
 import type { WorkflowAction } from "./workflow"
 import { useRunAction, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import Link from "next/link"
+import { IconMessageBolt, IconPaperclip, IconSend, IconSparkles, IconX } from "@tabler/icons-react"
 
 export type ContactPanel = FunctionReturnType<typeof api.inbox.queries.contactPanel>
 export type Channel = "whatsapp" | "sms"
@@ -161,60 +164,79 @@ export function Composer({ panel, members, onWorkflow }: {
     }
   }
 
+  const savedRepliesButton = !note && entitlements.features.saved_replies && (
+    <Button type="button" variant="ghost" size="icon-sm" aria-label="Saved replies" title="Saved replies" className="text-muted-foreground"
+      disabled={busy} onClick={() => setSavedRepliesOpen(true)}><IconMessageBolt className="size-4" aria-hidden /></Button>
+  )
+  const smartHelperButton = (
+    <Button ref={smartButton} type="button" variant="ghost" size="sm" aria-haspopup="dialog" aria-expanded={smartOpen}
+      className="text-primary hover:bg-primary/10 hover:text-primary aria-expanded:bg-primary/10 aria-expanded:text-primary"
+      disabled={busy || business.deletionRequestedAt !== undefined} onClick={() => {
+        smartFinalFocus.current = smartButton.current
+        setSmartOpen(true)
+      }}><IconSparkles data-icon="inline-start" aria-hidden />Smart helper</Button>
+  )
+
   return (
     <>
-      <form className="space-y-2 overflow-y-auto border-t bg-background p-3" onSubmit={event => { event.preventDefault(); void submit() }}>
-        <div className="flex flex-wrap items-center gap-2">
+      <form className="overflow-hidden rounded-2xl border border-edge bg-card shadow-xs transition-[border-color,box-shadow] has-[textarea:focus-visible]:border-primary/50 has-[textarea:focus-visible]:ring-3 has-[textarea:focus-visible]:ring-primary/15"
+        onSubmit={event => { event.preventDefault(); void submit() }}>
+        <div className="flex flex-wrap items-center gap-2 px-2.5 pt-2.5">
+          <div role="group" aria-label="Message type" className="inline-flex gap-0.5 rounded-lg bg-muted p-0.5">
+            {([[false, "Reply"], [true, "Internal note"]] as const).map(([value, label]) => (
+              <button key={label} type="button" aria-pressed={note === value} disabled={busy}
+                className="h-6 cursor-pointer rounded-md px-2.5 text-xs font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-xs dark:aria-pressed:bg-input/50"
+                onClick={() => setNote(value)}>{label}</button>
+            ))}
+          </div>
           {!note && reachable.length > 0 && (
-            <select aria-label="Reply channel" className="h-8 rounded-md border bg-background px-2 text-sm" value={type} disabled={busy}
+            <select aria-label="Reply channel" className={cn(selectClassName, "ml-auto h-7 text-xs")} value={type} disabled={busy}
               onChange={event => { setChannel(event.target.value as Channel); clearOptions() }}>
               {reachable.map(item => <option key={item.id} value={item.type}>{item.type === "sms" ? "SMS" : "WhatsApp"}{item.demo ? " (demo)" : ""}</option>)}
             </select>
           )}
-          <Button type="button" variant="outline" size="sm" aria-pressed={note} disabled={busy}
-            onClick={() => { setNote(!note) }}>{note ? "Back to reply" : "Add private note"}</Button>
-          {!note && entitlements.features.saved_replies && (
-            <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setSavedRepliesOpen(true)}>Saved replies</Button>
-          )}
-          <Button ref={smartButton} type="button" variant="outline" size="sm" aria-haspopup="dialog" aria-expanded={smartOpen}
-            disabled={busy || business.deletionRequestedAt !== undefined} onClick={() => {
-              smartFinalFocus.current = smartButton.current
-              setSmartOpen(true)
-            }}>Smart helper</Button>
         </div>
         {!note && (stopped || noConsent || !channel || conversation.status === "spam") ? (
-          <p className="text-sm text-muted-foreground">
-            {stopped ? "This contact opted out of messages on this channel."
-              : !channel ? "Connect a reachable channel to reply."
-              : noConsent ? "This contact has no service consent or recent inbound message."
-              : "Reopen this conversation before replying."}
-          </p>
+          <div className="grid gap-2 px-3.5 py-3">
+            <p className="text-sm text-muted-foreground">
+              {stopped ? "This contact opted out of messages on this channel."
+                : !channel ? "Connect a reachable channel to reply."
+                : noConsent ? "This contact has no service consent or recent inbound message."
+                : "Reopen this conversation before replying."}
+            </p>
+            <div className="flex items-center gap-0.5">{savedRepliesButton}{smartHelperButton}</div>
+          </div>
         ) : (
           <>
-            {!note && closedWindow && <p className="text-sm text-muted-foreground">The 24-hour reply window has closed. Send an approved template to restart the conversation.</p>}
-            {!note && type === "whatsapp" && (
-              <select ref={templateSelect} aria-label="Approved WhatsApp template" className="h-8 w-full rounded-md border bg-background px-2 text-sm" disabled={busy}
-                value={templateId ?? ""} onChange={event => { clearOptions(); setTemplateId((event.target.value || undefined) as Id<"templates"> | undefined) }}>
-                <option value="">{closedWindow ? "Choose an approved template" : "Write a reply or choose a template"}</option>
-                {templates?.map(item => <option key={item._id} value={item._id}>{item.name}</option>)}
-              </select>
-            )}
-            {!note && closedWindow && templates?.length === 0 && <Link href="/dashboard/templates" className="text-sm underline">Manage templates</Link>}
-            {template && !note && (
-              <div className="space-y-2 rounded-md border p-2 text-sm">
-                <p className="whitespace-pre-wrap">{template.body}</p>
-                {template.variables.map(variable => (
-                  <label className="block" key={variable}>{variable}
-                    <Input placeholder="Use contact or workspace value" disabled={busy} value={variables[variable] ?? ""} onChange={event => {
-                      request.current = undefined
-                      setVariables({ ...variables, [variable]: event.target.value })
-                    }} />
-                  </label>
-                ))}
+            {!note && (closedWindow || type === "whatsapp" || template) && (
+              <div className="grid gap-2 px-2.5 pt-2.5">
+                {closedWindow && <p className="text-sm text-muted-foreground">The 24-hour reply window has closed. Send an approved template to restart the conversation.</p>}
+                {type === "whatsapp" && (
+                  <select ref={templateSelect} aria-label="Approved WhatsApp template" className={cn(selectClassName, "h-8 w-full")} disabled={busy}
+                    value={templateId ?? ""} onChange={event => { clearOptions(); setTemplateId((event.target.value || undefined) as Id<"templates"> | undefined) }}>
+                    <option value="">{closedWindow ? "Choose an approved template" : "Write a reply or choose a template"}</option>
+                    {templates?.map(item => <option key={item._id} value={item._id}>{item.name}</option>)}
+                  </select>
+                )}
+                {closedWindow && templates?.length === 0 && <Link href="/dashboard/templates" className="w-fit text-sm font-medium text-primary underline-offset-4 hover:underline">Manage templates</Link>}
+                {template && (
+                  <div className="grid gap-3 rounded-xl bg-muted/50 p-3 text-sm">
+                    <p className="whitespace-pre-wrap">{template.body}</p>
+                    {template.variables.map(variable => (
+                      <label className="grid gap-1.5" key={variable}><span className="text-muted-foreground">{variable}</span>
+                        <Input placeholder="Use contact or workspace value" disabled={busy} value={variables[variable] ?? ""} onChange={event => {
+                          request.current = undefined
+                          setVariables({ ...variables, [variable]: event.target.value })
+                        }} />
+                      </label>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
             {(note || (!template && !closedWindow)) && (
               <Textarea ref={replyInput} aria-label={note ? "Private note" : "Reply"} placeholder={note ? "Write a private note…" : "Write a reply…"} maxLength={4096} value={body}
+                className="max-h-60 min-h-20 resize-none border-0 bg-transparent px-3.5 py-3 text-sm shadow-none focus-visible:ring-0 md:text-sm dark:bg-transparent"
                 disabled={busy} onChange={event => {
                   if (note) setNoteBody(event.target.value)
                   else {
@@ -236,34 +258,45 @@ export function Composer({ panel, members, onWorkflow }: {
                 }} />
             )}
             {!note && type === "sms" && (
-              <div className="text-xs text-muted-foreground">
+              <div className="px-3.5 pb-1 text-xs text-muted-foreground">
                 {text.length} characters · {segments} {segments === 1 ? "segment" : "segments"} · {cost} {cost === 1 ? "credit" : "credits"}
                 {cost > panel.smsCreditsAvailable && <p className="text-destructive">Insufficient SMS credits.</p>}
                 {channel && !channel.twoWay && <p>Replies cannot arrive on this SMS channel.</p>}
               </div>
             )}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              {!note && type === "whatsapp" && !closedWindow && !template && (
-                <div className="flex min-w-0 flex-1 items-center gap-2">
-                  <Input ref={fileInput} aria-label="Attach image or PDF" className="min-w-0 max-w-56" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"
-                    disabled={busy} onChange={event => {
-                      const next = event.target.files?.[0]
-                      if (next && (!next.size || next.size > 5 * 1024 * 1024)) {
-                        toast.error("Choose an attachment up to 5 MB.")
-                        event.target.value = ""
-                        return
-                      }
-                      request.current = undefined
-                      setFile(next)
-                    }} />
-                  {file && <Button className="max-w-44 truncate" title={file.name} type="button" variant="ghost" size="sm" disabled={busy}
-                    onClick={() => { setFile(undefined); request.current = undefined; if (fileInput.current) fileInput.current.value = "" }}>Remove {file.name}</Button>}
-                </div>
-              )}
+            <div className="flex flex-wrap items-center justify-between gap-2 px-2.5 pt-1 pb-2.5">
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5">
+                {!note && type === "whatsapp" && !closedWindow && !template && (
+                  <>
+                    <label title="Attach image or PDF"
+                      className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "cursor-pointer text-muted-foreground has-focus-visible:ring-2 has-focus-visible:ring-primary/40 has-disabled:pointer-events-none has-disabled:opacity-50")}>
+                      <IconPaperclip className="size-4" aria-hidden />
+                      <input ref={fileInput} aria-label="Attach image or PDF" className="sr-only" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"
+                        disabled={busy} onChange={event => {
+                          const next = event.target.files?.[0]
+                          if (next && (!next.size || next.size > 5 * 1024 * 1024)) {
+                            toast.error("Choose an attachment up to 5 MB.")
+                            event.target.value = ""
+                            return
+                          }
+                          request.current = undefined
+                          setFile(next)
+                        }} />
+                    </label>
+                    {file && <Button className="max-w-44 truncate" title={file.name} type="button" variant="secondary" size="xs" disabled={busy}
+                      onClick={() => { setFile(undefined); request.current = undefined; if (fileInput.current) fileInput.current.value = "" }}>
+                      <IconX data-icon="inline-start" aria-hidden />Remove {file.name}</Button>}
+                  </>
+                )}
+                {savedRepliesButton}
+                {smartHelperButton}
+              </div>
               <div className="ml-auto flex flex-wrap justify-end gap-2">
                 {!note && <Button size="sm" type="button" variant="outline" disabled={busy || reconnecting || !canSend || !members.length}
                   onClick={() => setFollowUpOpen(true)}>Send and schedule follow-up</Button>}
-                <Button size="sm" loading={busy} disabled={reconnecting || !canSend} type="submit">{note ? "Save note" : "Send"}</Button>
+                <Button size="sm" loading={busy} disabled={reconnecting || !canSend} type="submit">
+                  {note ? "Save note" : <>Send reply <IconSend data-icon="inline-end" aria-hidden /></>}
+                </Button>
               </div>
             </div>
           </>

@@ -6,7 +6,9 @@ import type { api } from "../../../../convex/_generated/api"
 import type { Doc } from "../../../../convex/_generated/dataModel"
 import type { Filters } from "../../../../convex/contacts/lib"
 import { addDays, isDayKey, startOfDay } from "../../../../convex/lib/time"
-import { TagPicker } from "@/components/dashboard/kit"
+import { selectClassName, TagPicker } from "@/components/dashboard/kit"
+import { cn } from "@/lib/utils"
+import { IconChevronDown, IconFilter } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 
@@ -44,8 +46,7 @@ const sourceOptions = {
 } satisfies Record<Doc<"contacts">["source"], string>
 
 const availability = { yes: "Available", no: "Unavailable", unknown: "Unknown" } as const
-const selectClass =
-  "h-9 w-full rounded border bg-background px-2 text-sm focus-visible:outline-2 focus-visible:outline-ring"
+const selectClass = cn(selectClassName, "h-9 w-full")
 
 function FilterSelect({
   name,
@@ -57,8 +58,8 @@ function FilterSelect({
   options: Record<string, string>
 }) {
   return (
-    <label className="grid gap-1 text-sm">
-      {label}
+    <label className="grid gap-1.5 text-sm">
+      <span className="text-muted-foreground">{label}</span>
       <select name={name} className={selectClass}>
         <option value="">Any</option>
         {Object.entries(options).map(([value, text]) => (
@@ -127,10 +128,13 @@ export function ContactFilters({
   }
 
   return (
-    <details className="rounded-lg border bg-card p-3">
-      <summary className="cursor-pointer text-sm font-medium">Filters</summary>
+    <details className="group/filters">
+      <summary className="inline-flex h-8 cursor-pointer list-none items-center gap-1.5 rounded-lg border border-edge bg-card px-2.5 text-sm font-medium shadow-xs hover:bg-muted/40 group-open/filters:border-primary/30 group-open/filters:bg-primary/5 group-open/filters:text-primary [&::-webkit-details-marker]:hidden">
+        <IconFilter aria-hidden className="size-4" /> More filters
+        <IconChevronDown aria-hidden className="size-3.5 transition-transform group-open/filters:rotate-180" />
+      </summary>
       <form
-        className="mt-4 grid gap-4"
+        className="mt-2 grid gap-4 rounded-xl border border-edge bg-card p-4"
         onSubmit={apply}
         onReset={() => {
           setTags([])
@@ -157,16 +161,16 @@ export function ContactFilters({
           />
           <FilterSelect label="WhatsApp" name="whatsapp" options={availability} />
           <FilterSelect label="SMS" name="sms" options={availability} />
-          <label className="grid gap-1 text-sm">
-            Preferred service
+          <label className="grid gap-1.5 text-sm">
+            <span className="text-muted-foreground">Preferred service</span>
             <Input name="service" />
           </label>
-          <label className="grid gap-1 text-sm">
-            Last interaction from
+          <label className="grid gap-1.5 text-sm">
+            <span className="text-muted-foreground">Last interaction from</span>
             <Input type="date" name="from" />
           </label>
-          <label className="grid gap-1 text-sm">
-            Last interaction through
+          <label className="grid gap-1.5 text-sm">
+            <span className="text-muted-foreground">Last interaction through</span>
             <Input type="date" name="to" />
           </label>
           {customFields.map((field) => {
@@ -190,8 +194,8 @@ export function ContactFilters({
                 />
               )
             return (
-              <label key={field._id} className="grid gap-1 text-sm">
-                {field.label}
+              <label key={field._id} className="grid gap-1.5 text-sm">
+                <span className="text-muted-foreground">{field.label}</span>
                 <Input
                   name={name}
                   type={field.type === "number" || field.type === "date" ? field.type : "text"}
@@ -220,7 +224,9 @@ export function ContactFilters({
                 <Button
                   key={tag._id}
                   type="button"
+                  size="sm"
                   variant="outline"
+                  className="rounded-full border-primary/30 bg-primary/5 text-primary"
                   onClick={() => setTags((current) => current.filter((id) => id !== tag._id))}
                 >
                   {tag.name}
@@ -231,15 +237,15 @@ export function ContactFilters({
           </div>
         )}
         {error && (
-          <p role="alert" className="text-destructive">
+          <p role="alert" className="text-sm text-destructive">
             {error}
           </p>
         )}
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit">Apply filters</Button>
+        <div className="-mx-4 -mb-4 flex flex-wrap justify-end gap-2 rounded-b-xl border-t border-edge bg-muted/30 px-4 py-3">
           <Button type="reset" variant="outline">
             Clear filters
           </Button>
+          <Button type="submit">Apply filters</Button>
         </div>
       </form>
     </details>
