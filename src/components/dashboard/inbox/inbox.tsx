@@ -3,19 +3,21 @@
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
-import { IconArrowLeft } from "@tabler/icons-react"
+import { IconArrowLeft, IconLayoutSidebarRight, IconMessagePlus, IconMessages } from "@tabler/icons-react"
 import { useMutation } from "convex/react"
 import { useVirtualizer } from "@tanstack/react-virtual"
 import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
-import { DashboardQueryBoundary, ListSkeleton, RelativeTime, StatusBadge, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { DashboardQueryBoundary, ListSkeleton, Pill, RelativeTime, StatusBadge, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { ChannelGlyph } from "@/components/dashboard/messaging/channel-icon"
 import { MessageBubble } from "@/components/dashboard/messaging/message-bubble"
-import { Button } from "@/components/ui/button"
+import { ProfileAvatar } from "@/components/ui/avatar"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { useMediaQuery } from "@/components/dashboard/kit/use-media-query"
 import { deepLinks } from "@/lib/dashboard/deep-links"
+import { cn } from "@/lib/utils"
 import { Composer, type ContactPanel } from "./composer"
 import { ConversationList, inboxUrl } from "./conversation-list"
 import { SimulateMessage } from "./simulate-message"
@@ -45,17 +47,24 @@ function WorkspaceInbox({ conversationId }: { conversationId?: Id<"conversations
       <Thread conversationId={conversationId} tabletOrLarger={showListPane} desktopContext={showContextPane} />
     </DashboardQueryBoundary>
   ) : (
-    <section className="grid h-full flex-1 place-content-center p-6 text-center">
-      {contactId ? <StartConversation key={contactId} contactId={contactId} /> : <p className="text-sm text-muted-foreground">Choose a conversation to see its messages.</p>}
+    <section className="grid h-full flex-1 place-content-center bg-card p-6 text-center">
+      {contactId ? <StartConversation key={contactId} contactId={contactId} /> : (
+        <div className="grid justify-items-center gap-3">
+          <span aria-hidden className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15 ring-inset">
+            <IconMessages className="size-5" />
+          </span>
+          <p className="max-w-60 text-sm text-muted-foreground">Choose a conversation to see its messages.</p>
+        </div>
+      )}
     </section>
   )
   return (
-    <div className="min-h-0 min-w-0 flex-1 overflow-hidden border-b bg-background">
+    <div className="min-h-0 min-w-0 flex-1 overflow-hidden bg-card">
       <ResizablePanelGroup orientation="horizontal">
         {showListPane && (
-          <ResizablePanel id="conversation-list" defaultSize="30%" minSize="13.4375rem" maxSize="30rem">{list}</ResizablePanel>
+          <ResizablePanel id="conversation-list" defaultSize="20rem" minSize="13.4375rem" maxSize="30rem">{list}</ResizablePanel>
         )}
-        {showListPane && <ResizableHandle />}
+        {showListPane && <ResizableHandle className="bg-edge" />}
         <ResizablePanel id="conversation-main" minSize={mainMinSize}>
           {showListPane || conversationId || contactId ? main : list}
         </ResizablePanel>
@@ -72,8 +81,11 @@ function StartConversation({ contactId }: { contactId: Id<"contacts"> }) {
   const run = useRunAction()
   const [busy, setBusy] = useState(false)
   return (
-    <div className="space-y-3">
-      <p>Open a new thread for this contact.</p>
+    <div className="grid max-w-72 justify-items-center gap-3">
+      <span aria-hidden className="grid size-11 place-items-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/15 ring-inset">
+        <IconMessagePlus className="size-5" />
+      </span>
+      <p className="text-sm font-medium">Open a new thread for this contact.</p>
       <Button loading={busy} onClick={async () => {
         setBusy(true)
         try {
@@ -83,8 +95,8 @@ function StartConversation({ contactId }: { contactId: Id<"contacts"> }) {
           setBusy(false)
         }
       }}>Start conversation</Button>
-      <Link className="block text-sm underline" href={deepLinks.contact(contactId)}>Back to contact</Link>
-      <Link className="block text-sm underline md:hidden" href={inboxUrl("/dashboard/inbox", new URLSearchParams(params))}>Back to Inbox</Link>
+      <Link className="block text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline" href={deepLinks.contact(contactId)}>Back to contact</Link>
+      <Link className="block text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline md:hidden" href={inboxUrl("/dashboard/inbox", new URLSearchParams(params))}>Back to Inbox</Link>
     </div>
   )
 }
@@ -160,40 +172,43 @@ function Thread({ conversationId, tabletOrLarger, desktopContext }: {
   const name = contact && ([contact.firstName, contact.lastName].filter(Boolean).join(" ") || contact.phone)
   const date = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: business.timezone })
   const thread = (
-    <section aria-label="Conversation" className="flex h-full min-w-0 flex-col">
-      <header className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b px-3 py-1.5 md:py-2.5">
+    <section aria-label="Conversation" className="flex h-full min-w-0 flex-col bg-card">
+      <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-edge px-3 py-2.5 md:px-4">
         <Link href={inboxUrl("/dashboard/inbox", new URLSearchParams(params))} aria-label="Back to Inbox"
-          className="grid size-10 shrink-0 place-items-center rounded-md hover:bg-muted md:hidden">
+          className="-mr-1 grid size-9 shrink-0 place-items-center rounded-lg hover:bg-muted md:hidden">
           <IconArrowLeft className="size-4.75" aria-hidden />
         </Link>
-        <div className="min-w-0 flex-1 basis-[calc(100%-3rem)] md:basis-full xl:basis-auto">
-          <h2 className="truncate font-semibold">{name ?? "Conversation"}{contact?.isSample && <span className="ml-2 text-xs font-normal text-muted-foreground">(Sample)</span>}</h2>
-          {panel && <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            <ChannelGlyph channel={panel.conversation.lastChannel} />
-            {name !== panel.contact.phone && <span>{panel.contact.phone}</span>}<StatusBadge status={panel.conversation.status} />
-          </div>}
+        <div className="flex min-w-0 flex-1 basis-[calc(100%-3.5rem)] items-center gap-3 md:basis-full xl:basis-auto">
+          {name && <ProfileAvatar seed={name} aria-hidden="true" className="size-9" />}
+          <div className="min-w-0">
+            <h2 className="truncate text-sm font-medium">{name ?? "Conversation"}{contact?.isSample && <span className="ml-1.5 text-xs font-normal text-muted-foreground">(Sample)</span>}</h2>
+            {panel && <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+              <ChannelGlyph channel={panel.conversation.lastChannel} />
+              {name !== panel.contact.phone && <span className="tabular-nums">{panel.contact.phone}</span>}<StatusBadge status={panel.conversation.status} />
+            </div>}
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <SimulateMessage channels={channels} conversationId={conversationId} defaultChannel={panel?.conversation.lastChannel} sampleContact={contact?.isSample} />
           {panel && (desktopContext ? (
             <Button variant="outline" size="sm" aria-expanded={contextOpen} onClick={() => setContextOpen(value => !value)}>
-              {contextOpen ? "Hide details" : "Contact details"}
+              <IconLayoutSidebarRight aria-hidden /> {contextOpen ? "Hide details" : "Contact details"}
             </Button>
           ) : (
-            <SheetTrigger render={<Button variant="outline" size="sm" />}>Contact details</SheetTrigger>
+            <SheetTrigger render={<Button variant="outline" size="sm" />}><IconLayoutSidebarRight aria-hidden /> Contact details</SheetTrigger>
           ))}
+          {panel && <ThreadActions panel={panel} members={members} onOpen={setAction} />}
         </div>
-        {panel && <ThreadActions panel={panel} members={members} onOpen={setAction} />}
       </header>
       {panel && failures.length > 0 && <FailedDeliveries failures={failures} contactId={panel.contact._id} />}
       {canPage && (
-        <div className="flex justify-center border-b px-3 py-1">
+        <div className="flex justify-center border-b border-edge px-3 py-1">
           <Button variant="ghost" size="xs" loading={status === "LoadingMore"} onClick={() => loadMore(40)}>Load older messages</Button>
         </div>
       )}
-      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-muted/25 px-3 [overflow-anchor:none] [overflow-wrap:anywhere] md:px-4" aria-label="Messages">
+      <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 [overflow-anchor:none] [overflow-wrap:anywhere] md:px-5" aria-label="Messages">
         {status === "LoadingFirstPage" && <ListSkeleton label="Loading messages…" className="py-3" />}
-        {status === "Exhausted" && !results.length && <p role="status" className="py-4 text-sm text-muted-foreground">No messages yet. Use the composer to start the conversation.</p>}
+        {status === "Exhausted" && !results.length && <p role="status" className="py-6 text-center text-sm text-muted-foreground">No messages yet. Use the composer to start the conversation.</p>}
         <div className="relative" style={{ height: virtual.getTotalSize() }}>
           {rows.map(row => {
             const index = row.index
@@ -203,8 +218,10 @@ function Thread({ conversationId, tabletOrLarger, desktopContext }: {
             return (
               <div key={row.key} data-index={row.index} ref={virtual.measureElement}
                 data-latest-inbound={message._id === newestInbound ? "" : undefined}
-                className="absolute inset-x-0 top-0 space-y-1" style={{ transform: `translateY(${row.start}px)` }}>
-                {(!previous || date.format(previous.createdAt) !== day) && <p className="py-1 text-center text-xs text-muted-foreground">{day}</p>}
+                className="absolute inset-x-0 top-0 space-y-1.5" style={{ transform: `translateY(${row.start}px)` }}>
+                {(!previous || date.format(previous.createdAt) !== day) && (
+                  <p className="flex justify-center py-2"><span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground">{day}</span></p>
+                )}
                 <MessageBubble message={message} authorName={message.authorName} sourceLabel={message.sourceLabel} demo={message.demo} timeZone={business.timezone}
                   retrying={retrying === message._id} onRetry={async () => {
                     setRetrying(message._id)
@@ -215,26 +232,26 @@ function Thread({ conversationId, tabletOrLarger, desktopContext }: {
                     }
                   }} />
                 {message.mediaUrl && <div className={message.direction === "outbound" ? "text-right" : undefined}>
-                  <a className="text-xs underline underline-offset-4" href={message.mediaUrl} target="_blank" rel="noreferrer">Open {message.media?.fileName ?? "attachment"}</a>
+                  <a className="text-xs font-medium text-primary underline-offset-4 hover:underline" href={message.mediaUrl} target="_blank" rel="noreferrer">Open {message.media?.fileName ?? "attachment"}</a>
                 </div>}
               </div>
             )
           })}
         </div>
       </div>
-      {panel && <div className="max-h-[55%] shrink-0 overflow-y-auto overscroll-contain md:max-h-[48%]"><Composer panel={panel} members={members} onWorkflow={setAction} /></div>}
+      {panel && <div className="max-h-[55%] shrink-0 overflow-y-auto overscroll-contain px-3 pt-1 pb-3 md:max-h-[48%] md:px-4 md:pb-4"><Composer panel={panel} members={members} onWorkflow={setAction} /></div>}
     </section>
   )
   return (
     <Sheet open={!desktopContext && sheetOpen} onOpenChange={setSheetOpen}>
       <ResizablePanelGroup orientation="horizontal">
         <ResizablePanel id="thread" minSize={desktopContext ? "17.5rem" : "0%"}>{thread}</ResizablePanel>
-        {panel && desktopContext && contextOpen && <ResizableHandle />}
+        {panel && desktopContext && contextOpen && <ResizableHandle className="bg-edge" />}
         {panel && desktopContext && contextOpen && (
           <ResizablePanel id="contact-context" defaultSize="44%" minSize="14.375rem" maxSize="28.75rem">
-            <aside aria-label="Contact context" className="h-full overflow-y-auto overscroll-contain p-4 [overflow-wrap:anywhere]">
-              <h2 className="mb-3 font-semibold">Contact details</h2>
-              <ContextDetails panel={panel} members={members} onOpen={setAction} />
+            <aside aria-label="Contact context" className="h-full overflow-y-auto overscroll-contain bg-card [overflow-wrap:anywhere]">
+              <h2 className="sticky top-0 z-10 border-b border-edge bg-card px-4 py-3 text-sm font-medium">Contact details</h2>
+              <ContextDetails className="p-4" panel={panel} members={members} onOpen={setAction} />
             </aside>
           </ResizablePanel>
         )}
@@ -242,7 +259,7 @@ function Thread({ conversationId, tabletOrLarger, desktopContext }: {
       {panel && !desktopContext && (
         <SheetContent side={tabletOrLarger ? "bottom" : "right"}
           className="max-h-dvh overflow-y-auto overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))] [overflow-wrap:anywhere] data-[side=bottom]:max-h-[80dvh] data-[side=bottom]:px-[max(1rem,calc((100vw-40rem)/2))] data-[side=right]:w-[min(90%,24rem)]">
-          <SheetTitle className="pr-10">Contact details</SheetTitle>
+          <SheetTitle className="pr-10 text-base font-medium tracking-tight">Contact details</SheetTitle>
           <ContextDetails panel={panel} members={members} onOpen={value => { setSheetOpen(false); setAction(value) }} />
         </SheetContent>
       )}
@@ -251,29 +268,65 @@ function Thread({ conversationId, tabletOrLarger, desktopContext }: {
   )
 }
 
-function ContextDetails({ panel, members, onOpen }: { panel: ContactPanel; members: InboxMember[]; onOpen: (action: WorkflowAction) => void }) {
-  const { contact, campaign, notes, timeline, tasks, activeRun, conversions } = panel
+function ContextDetails({ panel, members, onOpen, className }: { panel: ContactPanel; members: InboxMember[]; onOpen: (action: WorkflowAction) => void; className?: string }) {
+  const { contact, conversation, campaign, notes, timeline, tasks, activeRun, conversions } = panel
+  const name = [contact.firstName, contact.lastName].filter(Boolean).join(" ") || contact.phone
+  const row = "flex items-start justify-between gap-3 py-1.5"
+  const term = "shrink-0 text-muted-foreground"
+  const value = "min-w-0 text-right font-medium"
+  const heading = "mb-2 text-sm font-medium tracking-tight"
   return (
-    <div className="space-y-4 text-sm">
-      <dl className="space-y-2">
-        <div><dt className="text-muted-foreground">Phone</dt><dd>{contact.phone}</dd></div>
-        {contact.email && <div><dt className="text-muted-foreground">Email</dt><dd className="break-all">{contact.email}</dd></div>}
-        <div><dt className="text-muted-foreground">Consent</dt><dd><StatusBadge status={contact.consent.status} /></dd></div>
-        <div><dt className="text-muted-foreground">Lead source</dt><dd className="capitalize">{contact.source.replaceAll("_", " ")}</dd></div>
-        {contact.preferredService && <div><dt className="text-muted-foreground">Preferred service</dt><dd>{contact.preferredService}</dd></div>}
-        {contact.leadDate && <div><dt className="text-muted-foreground">Requested date</dt><dd>{contact.leadDate}</dd></div>}
-        {contact.leadBudget && <div><dt className="text-muted-foreground">Budget</dt><dd>{contact.leadBudget}</dd></div>}
-        {contact.lastInteractionAt && <div><dt className="text-muted-foreground">Last interaction</dt><dd><RelativeTime at={contact.lastInteractionAt} /></dd></div>}
-        {contact.lastVisitAt && <div><dt className="text-muted-foreground">Last visit</dt><dd><RelativeTime at={contact.lastVisitAt} /></dd></div>}
-        {campaign && <div><dt className="text-muted-foreground">Last campaign</dt><dd>{campaign.name}</dd></div>}
-        {conversions[0] && <div><dt className="text-muted-foreground">Last conversion</dt><dd className="capitalize">{conversions[0].type}</dd></div>}
-        {activeRun && <div><dt className="text-muted-foreground">Automation</dt><dd>Active run</dd></div>}
-      </dl>
+    <div className={cn("grid gap-5 text-sm", className)}>
+      <section aria-label="Contact summary" className="overflow-hidden rounded-xl border border-edge bg-card">
+        <div aria-hidden className="h-14 bg-linear-to-r from-orange-200 via-primary/70 to-orange-300 dark:from-orange-950 dark:via-primary/50 dark:to-orange-900" />
+        <div className="px-3.5 pb-3.5">
+          <span className="-mt-7 inline-flex rounded-full bg-card p-1">
+            <ProfileAvatar seed={name} aria-hidden="true" className="size-12" />
+          </span>
+          <p className="mt-1 text-base leading-tight font-medium tracking-tight">{name}</p>
+          {name !== contact.phone && <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">{contact.phone}</p>}
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <StatusBadge status={conversation.status} />
+            {contact.isSample && <Pill>Sample contact</Pill>}
+          </div>
+        </div>
+      </section>
+      <section>
+        <h3 className={heading}>Customer at a glance</h3>
+        <dl className="divide-y divide-edge">
+          <div className={row}><dt className={term}>Phone</dt><dd className={cn(value, "tabular-nums")}>{contact.phone}</dd></div>
+          {contact.email && <div className={row}><dt className={term}>Email</dt><dd className={cn(value, "break-all")}>{contact.email}</dd></div>}
+          <div className={row}><dt className={term}>Consent</dt><dd><StatusBadge status={contact.consent.status} /></dd></div>
+          {contact.preferredService && <div className={row}><dt className={term}>Preferred service</dt><dd className={value}>{contact.preferredService}</dd></div>}
+          {contact.leadDate && <div className={row}><dt className={term}>Requested date</dt><dd className={value}>{contact.leadDate}</dd></div>}
+          {contact.leadBudget && <div className={row}><dt className={term}>Budget</dt><dd className={value}>{contact.leadBudget}</dd></div>}
+          {contact.lastInteractionAt && <div className={row}><dt className={term}>Last interaction</dt><dd className={value}><RelativeTime at={contact.lastInteractionAt} /></dd></div>}
+          {contact.lastVisitAt && <div className={row}><dt className={term}>Last visit</dt><dd className={value}><RelativeTime at={contact.lastVisitAt} /></dd></div>}
+        </dl>
+      </section>
       <ContextTools panel={panel} members={members} onOpen={onOpen} />
-      {notes.length > 0 && <section><h3 className="font-medium">Contact notes</h3><ul className="space-y-2">{notes.slice(0, 3).map(note => <li className="whitespace-pre-wrap break-words text-muted-foreground" key={note._id}>{note.body}</li>)}</ul></section>}
+      <section>
+        <h3 className={heading}>How they got here</h3>
+        <dl className="divide-y divide-edge">
+          <div className={row}><dt className={term}>Lead source</dt><dd className={cn(value, "capitalize")}>{contact.source.replaceAll("_", " ")}</dd></div>
+          {campaign && <div className={row}><dt className={term}>Last campaign</dt><dd className={value}>{campaign.name}</dd></div>}
+          {conversions[0] && <div className={row}><dt className={term}>Last conversion</dt><dd className={cn(value, "capitalize")}>{conversions[0].type}</dd></div>}
+          {activeRun && <div className={row}><dt className={term}>Automation</dt><dd className={value}>Active run</dd></div>}
+        </dl>
+      </section>
+      {notes.length > 0 && <section><h3 className={heading}>Contact notes</h3><ul className="grid gap-2">{notes.slice(0, 3).map(note => <li className="rounded-lg bg-muted/50 px-3 py-2 whitespace-pre-wrap break-words text-muted-foreground" key={note._id}>{note.body}</li>)}</ul></section>}
       <OpenTasks tasks={tasks} />
-      {timeline.length > 0 && <section><h3 className="font-medium">Recent activity</h3><ul className="space-y-2">{timeline.slice(0, 4).map(item => <li className="text-muted-foreground" key={item._id}>{item.summary}</li>)}</ul></section>}
-      <Link className="inline-block underline underline-offset-4" href={deepLinks.contact(contact._id)}>View contact profile</Link>
+      {timeline.length > 0 && (
+        <section>
+          <h3 className={heading}>Recent activity</h3>
+          <ul className="ml-1.5 grid border-l border-edge">
+            {timeline.slice(0, 4).map(item => (
+              <li key={item._id} className="relative py-2 pl-4 text-muted-foreground before:absolute before:top-3 before:-left-[5.5px] before:size-2.5 before:rounded-full before:border-2 before:border-primary before:bg-card">{item.summary}</li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <Link className={buttonVariants({ variant: "outline", size: "sm", className: "w-full" })} href={deepLinks.contact(contact._id)}>View contact profile</Link>
     </div>
   )
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import { IconLock, IconPaperclip, IconRefresh } from "@tabler/icons-react"
+import { IconLock, IconPaperclip, IconRefresh, IconSpeakerphone } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { ChannelGlyph } from "./channel-icon"
@@ -44,7 +44,7 @@ export function MessageBubble({ message, sourceLabel, authorName, demo, onRetry,
     if (message.kind === "system") {
         return (
             <div className={cn("flex justify-center py-1", className)} role="note">
-                <span className="max-w-[80%] text-center text-xs text-muted-foreground">{message.body} · {time(message.createdAt, timeZone)}</span>
+                <span className="max-w-[80%] rounded-full bg-muted px-2.5 py-0.5 text-center text-xs text-muted-foreground">{message.body} · {time(message.createdAt, timeZone)}</span>
             </div>
         )
     }
@@ -52,39 +52,53 @@ export function MessageBubble({ message, sourceLabel, authorName, demo, onRetry,
     const outgoing = message.direction === "outbound"
     const failed = message.status === "failed"
     const canRetry = failed && !!onRetry && !!message.failureReason && RETRYABLE_REASONS.includes(message.failureReason)
+    const stamp = <time dateTime={new Date(message.createdAt).toISOString()}>{time(message.createdAt, timeZone)}</time>
+
+    if (note) {
+        return (
+            <div className={cn("flex w-full", className)}>
+                <div className="w-full min-w-0 rounded-xl border border-edge bg-card px-3.5 py-2.5 text-sm shadow-xs">
+                    <div className="mb-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <IconLock className="size-3.5 shrink-0" aria-hidden stroke={1.75} />
+                        <span className="min-w-0 flex-1 truncate font-medium">{authorName ? `${authorName} · internal note` : "Internal note"}</span>
+                        <span className="sr-only">Only your team can see this.</span>
+                        {demo && <DemoLabel />}
+                        {stamp}
+                    </div>
+                    {message.media && <Attachment media={message.media} />}
+                    {message.body && <p className="whitespace-pre-wrap break-words text-foreground">{message.body}</p>}
+                </div>
+            </div>
+        )
+    }
+
+    const solid = outgoing && !failed
     return (
-        <div className={cn("flex w-full", outgoing || note ? "justify-end" : "justify-start", className)}>
-            <div className="flex max-w-[min(85%,36rem)] flex-col gap-1">
-                {(sourceLabel || (note && authorName)) && (
-                    <span className={cn("text-xs text-muted-foreground", (outgoing || note) && "self-end")}>
-                        {note ? `${authorName} · internal note` : sourceLabel}
+        <div className={cn("flex w-full", outgoing ? "justify-end" : "justify-start", className)}>
+            <div className={cn("flex max-w-[min(85%,36rem)] flex-col gap-1", outgoing ? "items-end" : "items-start")}>
+                {sourceLabel && (
+                    <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                        <IconSpeakerphone className="size-3.5 shrink-0" aria-hidden stroke={1.75} /> {sourceLabel}
                     </span>
                 )}
                 <div
                     className={cn(
-                        "border px-3 py-2 text-sm",
-                        note && "border-dashed border-border bg-muted text-foreground",
-                        outgoing && !note && "border-primary/20 bg-primary/10 text-foreground",
-                        !outgoing && !note && "border-border bg-card text-card-foreground",
-                        failed && "border-destructive/40",
+                        "rounded-2xl px-3.5 py-2.5 text-sm",
+                        solid && "rounded-br-md bg-primary text-primary-foreground",
+                        outgoing && failed && "rounded-br-md bg-destructive/5 text-foreground ring-1 ring-destructive/30 ring-inset",
+                        !outgoing && "rounded-bl-md bg-muted text-foreground",
                     )}
                 >
-                    {note && (
-                        <span className="mb-1 flex items-center gap-1 text-xs text-muted-foreground">
-                            <IconLock className="size-3" aria-hidden stroke={1.75} /> Only your team can see this
-                        </span>
-                    )}
-                    {message.media && (
-                        <span className="mb-1 flex items-center gap-1 text-xs text-muted-foreground">
-                            <IconPaperclip className="size-3" aria-hidden stroke={1.75} /> {message.media.fileName ?? message.media.mimeType}
-                        </span>
-                    )}
+                    {message.media && <Attachment media={message.media} />}
                     {message.body && <p className="whitespace-pre-wrap break-words">{message.body}</p>}
-                    <span className="mt-1 flex items-center justify-end gap-1.5 text-xs text-muted-foreground">
-                        {demo && <span className="border border-border px-1 text-[10px] uppercase tracking-wide">Demo</span>}
-                        {message.channelType && <ChannelGlyph channel={message.channelType} />}
-                        <time dateTime={new Date(message.createdAt).toISOString()}>{time(message.createdAt, timeZone)}</time>
-                        {outgoing && <DeliveryState status={message.status} failureReason={message.failureReason} />}
+                    <span className={cn("mt-1 flex items-center justify-end gap-1.5 text-[11px]", solid ? "text-primary-foreground/80" : "text-muted-foreground")}>
+                        {demo && <DemoLabel />}
+                        {message.channelType && <ChannelGlyph channel={message.channelType} className="size-3" />}
+                        {stamp}
+                        {outgoing && (
+                            <DeliveryState status={message.status} failureReason={message.failureReason}
+                                className={cn(solid && (message.status === "read" ? "text-primary-foreground" : "text-primary-foreground/80"))} />
+                        )}
                     </span>
                 </div>
                 {failed && (
@@ -101,5 +115,17 @@ export function MessageBubble({ message, sourceLabel, authorName, demo, onRetry,
                 )}
             </div>
         </div>
+    )
+}
+
+function DemoLabel() {
+    return <span className="rounded-sm px-1 text-[10px] font-medium tracking-wide uppercase ring-1 ring-current/30 ring-inset">Demo</span>
+}
+
+function Attachment({ media }: { media: NonNullable<BubbleMessage["media"]> }) {
+    return (
+        <span className="mb-1 flex items-center gap-1 text-xs opacity-80">
+            <IconPaperclip className="size-3.5 shrink-0" aria-hidden stroke={1.75} /> {media.fileName ?? media.mimeType}
+        </span>
     )
 }

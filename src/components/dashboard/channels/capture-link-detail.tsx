@@ -1,21 +1,23 @@
 "use client"
 
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useState } from "react"
+import { IconCopy, IconDownload, IconMessage, IconPencil, IconScan, IconUserPlus } from "@tabler/icons-react"
 import { useMutation } from "convex/react"
 import QRCode from "qrcode"
 import { toast } from "sonner"
 import type { Id } from "../../../../convex/_generated/dataModel"
 import { api } from "../../../../convex/_generated/api"
-import { ConfirmDialog, PageBody, PageHeader, PermissionGate, StatCard, useRunAction, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { BackLink, ConfirmDialog, PageBody, PageHeader, PermissionGate, StatCard, useRunAction, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
+import { StackedInput, StackedTextarea } from "@/components/ui/stacked-input"
 import { PhonePreview } from "@/components/dashboard/messaging"
 import { FormField, Panel } from "@/components/dashboard/messaging/form"
 import { CAPTURE_KIND_LABELS } from "./capture-labels"
+import { CaptureKindIcon } from "./capture-links"
 
 function download(href: string, fileName: string) {
     const anchor = document.createElement("a")
@@ -61,36 +63,38 @@ export function CaptureLinkDetail({ linkId }: { linkId: Id<"captureLinks"> }) {
 
     return (
         <PageBody>
-            <PageHeader title={link.name} breadcrumb={<Link className="text-sm text-muted-foreground hover:underline" href="/dashboard/channels/qr">QR codes and links</Link>}
+            <PageHeader title={<span className="flex items-center gap-2.5"><CaptureKindIcon kind={link.kind} className="size-8 rounded-lg [&>svg]:size-4" />{link.name}</span>} breadcrumb={<BackLink href="/dashboard/channels/qr">QR codes and links</BackLink>}
                 description={`${CAPTURE_KIND_LABELS[link.kind]} · opens ${link.destination === "sms" ? "SMS" : "WhatsApp"}${link.demo ? " on the demo channel" : ""}${link.archivedAt ? " · archived" : ""}`}
                 actions={!link.archivedAt && <PermissionGate permission="channels.manage"><div className="flex gap-2">
-                    <Button variant="outline" onClick={() => { setName(link.name); setMessage(link.openingMessage); setEditing(true) }}>Edit</Button>
-                    <Button variant="ghost" onClick={() => setArchiving(true)}>Archive</Button>
+                    <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setArchiving(true)}>Archive</Button>
+                    <Button variant="outline" onClick={() => { setName(link.name); setMessage(link.openingMessage); setEditing(true) }}><IconPencil aria-hidden />Edit</Button>
                 </div></PermissionGate>} />
-            <div className="grid gap-4 sm:grid-cols-3">
-                <StatCard label="Scans" value={link.stats.scans} />
-                <StatCard label="Messages" value={link.stats.messages} />
-                <StatCard label="New leads" value={link.stats.leads} />
-            </div>
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-                <div className="grid content-start gap-6">
+            <section aria-label="Link results" className="grid gap-3 sm:grid-cols-3">
+                <StatCard label="Scans" value={link.stats.scans.toLocaleString()} icon={<IconScan aria-hidden />} tint="orange" />
+                <StatCard label="Messages" value={link.stats.messages.toLocaleString()} icon={<IconMessage aria-hidden />} tint="sky" />
+                <StatCard label="New leads" value={link.stats.leads.toLocaleString()} icon={<IconUserPlus aria-hidden />} tint="green" />
+            </section>
+            <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+                <div className="grid content-start gap-5">
                     <Panel title="Share">
-                        <div className="flex flex-wrap items-start gap-6">
-                            {/* eslint-disable-next-line @next/next/no-img-element -- generated data: URL, nothing to optimise */}
-                            {png ? <img src={png} alt={`QR code for ${link.name}`} width={200} height={200} className="size-50 rounded-md border bg-white p-2" /> : <Skeleton className="size-[200px]" />}
+                        <div className="flex flex-wrap items-start gap-5">
+                            <div className="rounded-xl border border-edge bg-sidebar p-2">
+                                {/* eslint-disable-next-line @next/next/no-img-element -- generated data: URL, nothing to optimise */}
+                                {png ? <img src={png} alt={`QR code for ${link.name}`} width={200} height={200} className="size-50 rounded-lg bg-white p-2" /> : <Skeleton className="size-50 rounded-lg" />}
+                            </div>
                             <div className="grid min-w-64 flex-1 gap-3">
-                                <FormField id="link-url" label="Link"><Input id="link-url" readOnly value={url} onFocus={event => event.target.select()} /></FormField>
+                                <FormField id="link-url" label="Link"><Input id="link-url" readOnly value={url} className="bg-muted/50 font-mono text-xs" onFocus={event => event.target.select()} /></FormField>
                                 <div className="flex flex-wrap gap-2">
-                                    <Button variant="outline" onClick={() => navigator.clipboard.writeText(url).then(() => toast.success("Link copied"))}>Copy link</Button>
-                                    <Button variant="outline" disabled={!png} onClick={() => download(png, `${fileName}.png`)}>Download PNG</Button>
+                                    <Button variant="outline" onClick={() => navigator.clipboard.writeText(url).then(() => toast.success("Link copied"))}><IconCopy aria-hidden />Copy link</Button>
+                                    <Button variant="outline" disabled={!png} onClick={() => download(png, `${fileName}.png`)}><IconDownload aria-hidden />Download PNG</Button>
                                     <Button variant="outline" onClick={async () => {
                                         const svg = await QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M" })
                                         download(URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })), `${fileName}.svg`)
-                                    }}>Download SVG</Button>
+                                    }}><IconDownload aria-hidden />Download SVG</Button>
                                 </div>
                                 {link.kind === "website_widget" && (
                                     <FormField id="link-snippet" label="Website snippet" hint="Paste this before </body> on your website to show a chat button.">
-                                        <Textarea id="link-snippet" readOnly rows={2} value={snippet} onFocus={event => event.target.select()} className="text-xs" />
+                                        <Textarea id="link-snippet" readOnly rows={2} value={snippet} onFocus={event => event.target.select()} className="bg-muted/50 font-mono text-xs" />
                                     </FormField>
                                 )}
                             </div>
@@ -99,9 +103,9 @@ export function CaptureLinkDetail({ linkId }: { linkId: Id<"captureLinks"> }) {
                     {editing && (
                         <Panel title="Edit link" description="The code and reference never change, so printed QR codes keep working.">
                             <form className="grid gap-4" onSubmit={event => { event.preventDefault(); void saveEdit() }}>
-                                <FormField id="edit-name" label="Name"><Input id="edit-name" value={name} onChange={event => setName(event.target.value)} maxLength={80} required /></FormField>
-                                <FormField id="edit-message" label="Opening message"><Textarea id="edit-message" value={message} onChange={event => setMessage(event.target.value)} maxLength={300} rows={3} required /></FormField>
-                                <div className="flex gap-2"><Button type="submit">Save</Button><Button type="button" variant="outline" onClick={() => setEditing(false)}>Cancel</Button></div>
+                                <StackedInput id="edit-name" label="Name" value={name} onChange={event => setName(event.target.value)} maxLength={80} required />
+                                <StackedTextarea id="edit-message" label="Opening message" value={message} onChange={event => setMessage(event.target.value)} maxLength={300} rows={3} required />
+                                <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setEditing(false)}>Cancel</Button><Button type="submit">Save</Button></div>
                             </form>
                         </Panel>
                     )}
@@ -122,7 +126,7 @@ export function CaptureLinkDetail({ linkId }: { linkId: Id<"captureLinks"> }) {
                 </div>
                 <Panel title="What customers see">
                     <PhonePreview channel={link.destination} body={link.prefilledText} senderName="You → business" />
-                    <p className="text-xs text-muted-foreground">The reference at the end lets Culio attribute the lead to this code; it&apos;s hidden in your Inbox.</p>
+                    <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">The reference at the end lets Culio attribute the lead to this code; it&apos;s hidden in your Inbox.</p>
                 </Panel>
             </div>
             <ConfirmDialog open={archiving} onOpenChange={setArchiving} title="Archive this code?" destructive confirmLabel="Archive"

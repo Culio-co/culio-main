@@ -1,6 +1,5 @@
 "use client"
 
-import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useRef, useState } from "react"
 import { useMutation } from "convex/react"
@@ -8,7 +7,7 @@ import { toast } from "sonner"
 import type { Doc, Id } from "../../../../convex/_generated/dataModel"
 import { api } from "../../../../convex/_generated/api"
 import { TEMPLATE_CATEGORIES, TEMPLATE_VARIABLES, validateTemplate, WHATSAPP_BODY_LIMIT, type TemplateDraft } from "../../../../convex/templates/rules"
-import { ConfirmDialog, PageBody, PageHeader, StatusBadge, SystemBanner, useRunAction, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { BackLink, ConfirmDialog, PageBody, PageHeader, StatusBadge, SystemBanner, useRunAction, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -94,19 +93,19 @@ function EditorForm({ template, initial }: { template?: Doc<"templates">; initia
     const status = template?.status
     return (
         <PageBody>
-            <PageHeader title={template ? template.name : "New template"} breadcrumb={<Link className="text-sm text-muted-foreground hover:underline" href="/dashboard/templates">Templates</Link>}
+            <PageHeader title={template ? template.name : "New template"} breadcrumb={<BackLink href="/dashboard/templates">Templates</BackLink>}
                 description={template ? undefined : "Write once, reuse in campaigns, automations and the Inbox."}
                 actions={template && can("templates.manage") && (
                     <div className="flex flex-wrap items-center gap-2">
                         <StatusBadge status={status === "submitted" ? "pending_approval" : status!} />
-                        <Button variant="outline" onClick={async () => { const id = await run(() => duplicate({ businessId, templateId: template._id })); if (id) router.push(`/dashboard/templates/${id}`) }}>Duplicate</Button>
                         {status !== "archived" && <Button variant="ghost" onClick={() => setArchiving(true)}>Archive</Button>}
+                        <Button variant="outline" onClick={async () => { const id = await run(() => duplicate({ businessId, templateId: template._id })); if (id) router.push(`/dashboard/templates/${id}`) }}>Duplicate</Button>
                     </div>
                 )} />
             {status === "rejected" && <SystemBanner severity="critical">Rejected: {template?.rejectionReason ?? "No reason given."} Edit the message and resubmit.</SystemBanner>}
             {status === "submitted" && <SystemBanner>Waiting for WhatsApp approval. You can edit it again after the decision.</SystemBanner>}
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-                <form className="grid content-start gap-6" onSubmit={event => { event.preventDefault(); void save() }}>
+            <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
+                <form className="grid min-w-0 content-start gap-5" onSubmit={event => { event.preventDefault(); void save() }}>
                     <Panel title="Details">
                         <fieldset disabled={!editable} className="grid gap-4 sm:grid-cols-2">
                             <FormField id="tpl-name" label="Template name" error={errorFor("name")} className="sm:col-span-2">
@@ -138,7 +137,7 @@ function EditorForm({ template, initial }: { template?: Doc<"templates">; initia
                     </Panel>
                     <Panel title="Message" description={whatsapp ? WHATSAPP_APPROVAL_NOTE : undefined}>
                         <fieldset disabled={!editable} className="grid gap-4">
-                            <div className="flex flex-wrap gap-2" role="group" aria-label="Insert a variable">
+                            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-edge bg-muted/30 p-2" role="group" aria-label="Insert a variable">
                                 {TEMPLATE_VARIABLES.map(name => (
                                     <Button key={name} type="button" size="xs" variant="outline" onClick={() => insertVariable(name)}>{VARIABLE_LABELS[name] ?? name}</Button>
                                 ))}
@@ -160,15 +159,15 @@ function EditorForm({ template, initial }: { template?: Doc<"templates">; initia
                             </FormField>
                             {whatsapp && (
                                 <fieldset className="grid gap-2">
-                                    <legend className="text-sm font-medium">Buttons (up to 3 quick replies, or 2 link/call buttons)</legend>
+                                    <legend className="mb-2 text-sm font-medium">Buttons (up to 3 quick replies, or 2 link/call buttons)</legend>
                                     {form.buttons.map((button, index) => (
-                                        <div key={index} className="flex flex-wrap items-end gap-2">
-                                            <select aria-label="Button type" className={`${selectClass} w-36`} value={button.type} onChange={event => set("buttons", form.buttons.map((b, i) => i === index ? { ...b, type: event.target.value as Button_["type"] } : b))}>
+                                        <div key={index} className="flex flex-wrap items-center gap-2 rounded-xl border border-edge bg-muted/30 p-2">
+                                            <select aria-label="Button type" className={`${selectClass} w-36 bg-card`} value={button.type} onChange={event => set("buttons", form.buttons.map((b, i) => i === index ? { ...b, type: event.target.value as Button_["type"] } : b))}>
                                                 <option value="quick_reply">Quick reply</option><option value="url">Link</option><option value="call">Call</option>
                                             </select>
-                                            <Input aria-label="Button label" className="w-44" maxLength={25} value={button.text} onChange={event => set("buttons", form.buttons.map((b, i) => i === index ? { ...b, text: event.target.value } : b))} />
+                                            <Input aria-label="Button label" className="w-44 bg-card" maxLength={25} value={button.text} onChange={event => set("buttons", form.buttons.map((b, i) => i === index ? { ...b, text: event.target.value } : b))} />
                                             {button.type !== "quick_reply" && (
-                                                <Input aria-label={button.type === "url" ? "Link" : "Phone number"} className="min-w-48 flex-1" value={button.value ?? ""} placeholder={button.type === "url" ? "https://" : "+233…"}
+                                                <Input aria-label={button.type === "url" ? "Link" : "Phone number"} className="min-w-48 flex-1 bg-card" value={button.value ?? ""} placeholder={button.type === "url" ? "https://" : "+233…"}
                                                     onChange={event => set("buttons", form.buttons.map((b, i) => i === index ? { ...b, value: event.target.value } : b))} />
                                             )}
                                             <Button type="button" variant="ghost" size="sm" onClick={() => set("buttons", form.buttons.filter((_, i) => i !== index))}>Remove</Button>
@@ -178,26 +177,26 @@ function EditorForm({ template, initial }: { template?: Doc<"templates">; initia
                                     {form.buttons.length < 3 && <Button type="button" variant="outline" size="sm" className="w-fit" onClick={() => set("buttons", [...form.buttons, { type: "quick_reply", text: "" }])}>Add button</Button>}
                                 </fieldset>
                             )}
-                            {warnings.map(warning => <p key={warning} className="text-sm text-muted-foreground">{warning}</p>)}
+                            {warnings.map(warning => <p key={warning} className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">{warning}</p>)}
                         </fieldset>
                     </Panel>
                     {editable && (
-                        <div className="flex flex-wrap gap-2">
-                            <Button type="submit" loading={saving} disabled={errors.length > 0 || (!!template && !dirty)}>{template ? "Save changes" : "Create template"}</Button>
+                        <div className="flex flex-wrap items-center justify-end gap-2 rounded-xl border border-edge bg-card p-3">
                             {template && whatsapp && (status === "draft" || status === "rejected") && (
                                 <Button type="button" variant="outline" disabled={dirty || errors.length > 0} title={dirty ? "Save your changes first" : undefined}
                                     onClick={async () => { const done = await run(() => submit({ businessId, templateId: template._id })); if (done !== undefined) toast.success("Submitted for approval") }}>
                                     Submit for approval
                                 </Button>
                             )}
+                            <Button type="submit" loading={saving} disabled={errors.length > 0 || (!!template && !dirty)}>{template ? "Save changes" : "Create template"}</Button>
                         </div>
                     )}
                 </form>
-                <div className="grid content-start gap-4">
+                <Panel title="Preview" className="lg:sticky lg:top-4" bodyClassName="justify-items-center gap-5 bg-muted/30">
                     {whatsapp && <PhonePreview channel="whatsapp" body={form.body} footer={form.footer || undefined} buttons={form.buttons} senderName="Your business"
                         templateStatus={status ? STATUS_LABELS[status] : "Not submitted"} />}
                     {form.channel !== "whatsapp" && <PhonePreview channel="sms" body={(form.channel === "both" && form.smsBody ? form.smsBody : form.body) + (form.footer ? `\n${form.footer}` : "")} senderName="Your business" />}
-                </div>
+                </Panel>
             </div>
             {template && <ConfirmDialog open={archiving} onOpenChange={setArchiving} title="Archive this template?" destructive confirmLabel="Archive"
                 consequence="It disappears from pickers. Campaigns that already used it keep their history."

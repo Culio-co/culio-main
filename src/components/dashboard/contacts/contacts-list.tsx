@@ -8,6 +8,7 @@ import { api } from "../../../../convex/_generated/api"
 import type { Doc, Id } from "../../../../convex/_generated/dataModel"
 import type { Filters } from "../../../../convex/contacts/lib"
 import {
+  Avatar,
   ConsentBadge,
   DataTable,
   EmptyState,
@@ -15,14 +16,15 @@ import {
   PageBody,
   PageHeader,
   RelativeTime,
-  StatusBadge,
+  SearchField,
   TagChip,
+  tabClassName,
+  tabListClassName,
   useWorkspace,
   useWorkspacePaginatedQuery,
   useWorkspaceQuery,
 } from "@/components/dashboard/kit"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { deepLinks } from "@/lib/dashboard/deep-links"
 import { LoadSampleData } from "../home/sample-data"
 import { AddContact } from "./add-contact"
@@ -31,6 +33,13 @@ import { ContactFilters } from "./filters"
 import { ManageTags } from "./manage-tags"
 
 const pageSize = 50
+const contactViews: { label: string; lifecycleStage?: Filters["lifecycleStage"]; consent?: Filters["consent"] }[] = [
+  { label: "All contacts" },
+  { label: "New leads", lifecycleStage: "new_lead" },
+  { label: "Customers", lifecycleStage: "customer" },
+  { label: "VIP", lifecycleStage: "vip" },
+  { label: "Opted out", consent: "do_not_message" },
+]
 const phoneStatus = { yes: "Available", no: "Unavailable", unknown: "Unknown" }
 
 function nameOf(row: Doc<"contacts">) {
@@ -101,15 +110,16 @@ function WorkspaceContacts() {
   const exportReady = download?.status === "ready" && download.url && (download.expiresAt ?? 0) > now
   const empty = hasFilters ? (
     <EmptyState
+      icon={<IconSearch aria-hidden />}
       title={more ? "No matches on this page" : "No matching contacts"}
       body={more ? "Load the next page to keep looking." : "Try another search or clear your filters."}
       actions={<Button variant="outline" onClick={clearFilters}>Clear search and filters</Button>}
     />
   ) : (
     <EmptyState
-      title="Add your first contact"
-      body="Add customers to send campaigns and personalize follow-ups."
-      icon={<IconUsers aria-hidden className="mx-auto mb-3 size-8 text-muted-foreground" />}
+      title="A little context. Better conversations."
+      body="Add customers to send campaigns and personalize follow-ups. Bring your existing list, or start with your first contact."
+      icon={<IconUsers aria-hidden />}
       actions={
         canEdit && (
           <>
@@ -130,7 +140,7 @@ function WorkspaceContacts() {
     <PageBody>
       <PageHeader
         title="Contacts"
-        description={`${usage.contactCount.toLocaleString()} ${usage.contactCount === 1 ? "contact" : "contacts"} in ${business.name}`}
+        description={`Know your customers. ${usage.contactCount.toLocaleString()} ${usage.contactCount === 1 ? "contact" : "contacts"} in ${business.name}.`}
         actions={
           canEdit && (
             <div className="flex flex-wrap gap-2">
@@ -138,7 +148,7 @@ function WorkspaceContacts() {
                 <IconTag aria-hidden /> Manage tags
               </Button>
               <Link className={buttonVariants({ variant: "outline" })} href={deepLinks.importContacts}>
-                <IconUpload aria-hidden className="size-4" /> Import CSV
+                <IconUpload aria-hidden className="size-4" /> Import
               </Link>
               <Button onClick={showAdd}>
                 <IconPlus aria-hidden /> Add contact
@@ -152,7 +162,7 @@ function WorkspaceContacts() {
         <section
           role="status"
           aria-label="Contact export"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-3 text-sm"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm"
         >
           {exportReady ? (
             <>
@@ -183,24 +193,33 @@ function WorkspaceContacts() {
         </section>
       )}
 
+      <div role="tablist" aria-label="Contact views" className={tabListClassName}>
+        {contactViews.map((view) => {
+          const selected = view.lifecycleStage === applied.lifecycleStage && view.consent === applied.consent
+          return (
+            <button key={view.label} type="button" role="tab" aria-selected={selected} className={tabClassName}
+              onClick={() => {
+                setApplied((current) => ({ ...current, lifecycleStage: view.lifecycleStage, consent: view.consent }))
+                resetSelection()
+              }}>
+              {view.label}
+            </button>
+          )
+        })}
+      </div>
+
       <div className="grid gap-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative min-w-0 max-w-md flex-1 basis-64">
-            <IconSearch
-              aria-hidden
-              className="pointer-events-none absolute top-2 left-3 size-4 text-muted-foreground"
-            />
-            <Input
-              className="pl-9"
-              aria-label="Search contacts"
-              placeholder="Search name, phone, or email"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <SearchField
+            label="Search contacts"
+            placeholder="Search name, phone, or email"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
           {appliedCount > 0 && (
-            <span className="text-sm text-muted-foreground" role="status">
+            <span className="inline-flex h-8 items-center gap-2 rounded-lg bg-primary/8 px-2.5 text-sm text-primary" role="status">
               {appliedCount} active {appliedCount === 1 ? "filter" : "filters"}
+              <button type="button" className="font-medium underline-offset-4 hover:underline" onClick={clearFilters}>Clear</button>
             </span>
           )}
         </div>
@@ -259,10 +278,18 @@ function WorkspaceContacts() {
             cell: ({ row }) => (
               <Link
                 href={deepLinks.contact(row.original._id)}
-                className="font-medium hover:underline focus-visible:underline"
+                className="group/name flex min-w-0 items-center gap-2.5 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
-                {nameOf(row.original)}
-                {row.original.isSample && <span className="ml-2 text-xs text-muted-foreground">(Sample)</span>}
+                <span className="hidden shrink-0 md:inline-flex"><Avatar name={nameOf(row.original)} /></span>
+                <span className="grid min-w-0">
+                  <span className="truncate font-medium group-hover/name:underline">
+                    {nameOf(row.original)}
+                    {row.original.isSample && <span className="ml-1.5 text-xs font-normal text-muted-foreground">(Sample)</span>}
+                  </span>
+                  {nameOf(row.original) !== row.original.phone && (
+                    <span className="hidden text-xs text-muted-foreground tabular-nums md:block">{row.original.phone}</span>
+                  )}
+                </span>
               </Link>
             ),
           },
@@ -278,7 +305,9 @@ function WorkspaceContacts() {
             id: "whatsapp",
             header: "WhatsApp",
             accessorKey: "whatsapp",
-            cell: ({ row }) => <StatusBadge status={phoneStatus[row.original.whatsapp]} />,
+            cell: ({ row }) => (
+              <span className={row.original.whatsapp === "yes" ? "" : "text-muted-foreground"}>{phoneStatus[row.original.whatsapp]}</span>
+            ),
           },
           {
             id: "tags",

@@ -6,19 +6,19 @@ import { useState } from "react"
 import { useMutation } from "convex/react"
 import { api } from "../../../../convex/_generated/api"
 import type { Doc, Id } from "../../../../convex/_generated/dataModel"
-import { ConfirmDialog, FeatureGate, PageHeader, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { ConfirmDialog, FeatureGate, PageBody, PageHeader, Pill, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
-import { field, panel, SaveForm, selectClass, TextField } from "./forms"
+import { field, panel, PanelHeading, SaveForm, selectClass, TextField } from "./forms"
 
 const types = { text: "Text", number: "Number", date: "Date", select: "Select list", boolean: "Yes / No" }
 type Field = Doc<"customFields">
 
 export function CustomFieldSettings() {
-  return <div className="space-y-3">
-    <PageHeader title="Custom fields" />
+  return <PageBody>
+    <PageHeader title="Custom fields" description="Store the extra details you track about each contact." />
     <FeatureGate feature="custom_fields" label="Custom fields"><Editor /></FeatureGate>
-  </div>
+  </PageBody>
 }
 
 function Editor() {
@@ -29,18 +29,16 @@ function Editor() {
   const archive = useMutation(api.workspace.customFields.archive)
   const current = rows?.find(row => row._id === editing && row.archivedAt === undefined)
   const locked = business.deletionRequestedAt !== undefined
-  return <div className="space-y-3">
+  return <div className="grid gap-5">
     <section className={panel}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">Contact fields</h2>
-        {!locked && <Button onClick={() => setEditing("new")}>Create custom field</Button>}
-      </div>
-      {!rows ? <ListSkeleton label="Loading custom fields…" /> : !rows.length ? <p className="text-sm text-muted-foreground">No custom fields yet.</p> : (
-        <ul className="divide-y">
-          {rows.map(row => <li key={row._id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <div>
-              <p className="font-medium">{row.label}</p>
-              <p className="text-xs text-muted-foreground">{types[row.type]} · <code>{row.key}</code>{row.archivedAt !== undefined && " · Archived"}</p>
+      <PanelHeading title="Contact fields" description="Fields appear on every contact profile and in imports."
+        actions={!locked && <Button onClick={() => setEditing("new")}>Create custom field</Button>} />
+      {!rows ? <ListSkeleton label="Loading custom fields…" /> : !rows.length ? <p className="rounded-xl border border-dashed border-edge px-4 py-6 text-center text-sm text-muted-foreground">No custom fields yet.</p> : (
+        <ul className="divide-y divide-edge rounded-xl border border-edge">
+          {rows.map(row => <li key={row._id} className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-3">
+            <div className="grid min-w-0 gap-0.5">
+              <p className="flex flex-wrap items-center gap-2 text-sm font-medium">{row.label}{row.archivedAt !== undefined && <Pill>Archived</Pill>}</p>
+              <p className="text-xs text-muted-foreground">{types[row.type]} · <code className="rounded bg-muted px-1 py-px font-mono">{row.key}</code></p>
             </div>
             {row.archivedAt === undefined && !locked && <div className="flex gap-2">
               <Button variant="outline" size="sm" aria-label={"Edit " + row.label} onClick={() => setEditing(row._id)}>Edit</Button>
@@ -72,23 +70,20 @@ function FieldForm({ current, close }: { current?: Field; close: () => void }) {
     if (current) await update({ businessId, fieldId: current._id, label, options })
     else await create({ businessId, label, key: field(data, "key"), type, options })
     close()
-  }}>
-    <div className="flex items-center justify-between gap-2">
-      <h2 className="font-semibold">{current ? "Edit custom field" : "New custom field"}</h2>
-      <Button type="button" variant="ghost" onClick={close}>Cancel</Button>
-    </div>
+  }} title={current ? "Edit custom field" : "New custom field"}
+    actions={<Button type="button" variant="ghost" size="sm" onClick={close}>Cancel</Button>}>
     <TextField name="label" label="Field label" defaultValue={current?.label} required maxLength={80} />
-    {current ? <p className="text-sm">Key <code>{current.key}</code> · {types[current.type]}</p> : <>
+    {current ? <p className="text-sm text-muted-foreground">Key <code className="rounded bg-muted px-1 py-px font-mono text-foreground">{current.key}</code> · {types[current.type]}</p> : <>
       <TextField name="key" label="Field key" placeholder="preferred_style" required maxLength={64} pattern="[A-Za-z_][A-Za-z0-9_]*" />
       <p className="text-xs text-muted-foreground">The key and type stay fixed after creation.</p>
-      <label className="grid gap-1 text-sm font-medium">Field type
+      <label className="grid gap-1.5 text-sm font-medium">Field type
         <select aria-label="Field type" className={selectClass} value={type} onChange={event => setType(event.target.value as Field["type"])}>
           {Object.entries(types).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
         </select>
       </label>
     </>}
-    {type === "select" && <label className="grid gap-1 text-sm font-medium">Choices, one per line
-      <Textarea name="options" required defaultValue={current?.options?.join("\n")} />
+    {type === "select" && <label className="grid gap-1.5 text-sm font-medium">Choices, one per line
+      <Textarea className="font-normal" name="options" required defaultValue={current?.options?.join("\n")} />
     </label>}
   </SaveForm>
 }

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react"
 import { useMutation } from "convex/react"
 import { toast } from "sonner"
+import { IconArrowRight, IconSparkles } from "@tabler/icons-react"
 import { api } from "../../../../convex/_generated/api"
 import { useRunAction, useWorkspace } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
@@ -82,7 +83,7 @@ export function InboxSmartHelper({ open, onOpenChange, finalFocus, ...props }: H
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="md:max-w-xl" finalFocus={() => finalFocus.current ?? false}>
-        <DialogTitle>Inbox smart helper</DialogTitle>
+        <DialogTitle className="flex items-center gap-2"><IconSparkles className="size-5 text-primary" aria-hidden />Inbox smart helper</DialogTitle>
         <DialogDescription>Uses recent customer-facing messages. Review suggestions before using them.</DialogDescription>
         {open && <HelperContent {...props} onApplied={() => onOpenChange(false)} />}
       </DialogContent>
@@ -145,7 +146,8 @@ function HelperContent({ panel, onInsertReply, actions, onApplied }: Pick<Helper
     <div className="space-y-4">
       <div className="grid gap-2 sm:grid-cols-2">
         {Object.entries(taskLabels).map(([key, label]) => (
-          <Button type="button" key={key} variant={task === key ? "default" : "outline"} disabled={busy}
+          <Button type="button" key={key} variant="outline" aria-pressed={task === key} disabled={busy}
+            className="justify-start rounded-xl aria-pressed:border-primary/40 aria-pressed:bg-primary/5 aria-pressed:text-primary"
             onClick={() => void generate(key as InboxHelperTask)}>
             {label}
           </Button>
@@ -154,25 +156,28 @@ function HelperContent({ panel, onInsertReply, actions, onApplied }: Pick<Helper
       {remaining !== undefined && <p className="text-xs text-muted-foreground">{remaining} {remaining === 1 ? "request" : "requests"} left in your 24-hour limit.</p>}
       {busy && <p role="status" className="text-sm text-muted-foreground">Preparing suggestion…</p>}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      {busy && draft && <p className="whitespace-pre-wrap break-words rounded-md border bg-muted/30 p-3 text-sm">{draft}</p>}
+      {busy && draft && <p className="rounded-xl bg-muted/50 p-3 text-sm whitespace-pre-wrap break-words">{draft}</p>}
       {result?.task === "reply" && (
-        <div className="space-y-3">
-          <p className="whitespace-pre-wrap break-words rounded-md border bg-muted/30 p-3 text-sm">{result.text}</p>
+        <div className="grid gap-2 rounded-xl border border-primary/20 bg-primary/5 p-3.5">
+          <p className="flex items-center gap-1.5 text-sm font-medium text-primary"><IconSparkles className="size-4" aria-hidden />A little help with your reply</p>
+          <p className="text-sm whitespace-pre-wrap break-words">{result.text}</p>
           {onInsertReply
-            ? <Button type="button" onClick={() => onInsertReply(result.text)}>Insert into reply</Button>
+            ? <Button type="button" variant="ghost" size="sm" className="justify-self-end text-primary hover:bg-primary/10 hover:text-primary" onClick={() => onInsertReply(result.text)}>
+              Insert into reply <IconArrowRight data-icon="inline-end" aria-hidden />
+            </Button>
             : <p className="text-sm text-muted-foreground">Free-text replies are unavailable with the current composer settings.</p>}
         </div>
       )}
-      {result?.task === "summary" && <p className="whitespace-pre-wrap break-words rounded-md border bg-muted/30 p-3 text-sm">{result.text}</p>}
+      {result?.task === "summary" && <p className="rounded-xl bg-muted/50 p-3 text-sm whitespace-pre-wrap break-words">{result.text}</p>}
       {result?.task === "extract" && (
         <LeadReview contact={panel.contact} proposed={result.fields} canEdit={can("contacts.edit")} onApplied={onApplied} />
       )}
       {result?.task === "recommend" && (
-        <div className="space-y-2 rounded-md border p-3">
+        <div className="grid gap-2 rounded-xl border border-edge bg-card p-3.5">
           <h3 className="text-sm font-medium">{actionLabels[result.recommendation.action]}</h3>
           <p className="break-words text-sm text-muted-foreground">{result.recommendation.reason}</p>
           {result.recommendation.action !== "none" && actions[result.recommendation.action] && (
-            <Button type="button" variant="outline" onClick={actions[result.recommendation.action]}>Open action</Button>
+            <Button type="button" variant="outline" size="sm" className="w-fit" onClick={actions[result.recommendation.action]}>Open action</Button>
           )}
         </div>
       )}
@@ -222,18 +227,18 @@ function LeadReview({ contact, proposed, canEdit, onApplied }: {
   }
 
   return (
-    <form className="space-y-3 rounded-md border p-3" onSubmit={apply}>
+    <form className="grid gap-3 rounded-xl border border-edge bg-card p-3.5" onSubmit={apply}>
       <h3 className="text-sm font-medium">Review proposed contact details</h3>
       {fields.map(({ key, label, maxLength }) => (
-        <label key={key} className="grid gap-1 text-sm">
-          <span>{label}</span>
+        <label key={key} className="grid gap-1.5 text-sm">
+          <span className="text-muted-foreground">{label}</span>
           <Input name={key} type={key === "leadDate" ? "date" : "text"} maxLength={maxLength}
             defaultValue={proposed[key]} readOnly={!canEdit} />
           {contact[key] && <span className="break-words text-xs text-muted-foreground">Current value {contact[key]}</span>}
         </label>
       ))}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      {canEdit && <Button type="submit" loading={busy}>Apply to contact</Button>}
+      {canEdit && <Button type="submit" className="w-fit" loading={busy}>Apply to contact</Button>}
     </form>
   )
 }

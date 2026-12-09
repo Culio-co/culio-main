@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { IconCopy } from "@tabler/icons-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog"
@@ -20,12 +21,12 @@ export function copy(text: string, what = "Copied") {
 
 export function CodeBlock({ code, label }: { code: string; label?: string }) {
     return (
-        <div className="grid gap-1">
-            <div className="flex items-center justify-between gap-2">
-                {label ? <span className="text-sm font-medium">{label}</span> : <span />}
-                <Button size="sm" variant="ghost" onClick={() => copy(code)}>Copy</Button>
+        <div className="grid min-w-0 overflow-hidden rounded-xl border border-edge bg-muted/40">
+            <div className="flex min-h-9 items-center justify-between gap-2 border-b border-edge bg-card py-1 pr-1 pl-3">
+                {label ? <span className="min-w-0 truncate text-xs font-medium">{label}</span> : <span />}
+                <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => copy(code)}><IconCopy aria-hidden />Copy</Button>
             </div>
-            <pre className="max-h-80 overflow-auto rounded-md border bg-muted p-3 text-xs leading-relaxed"><code>{code}</code></pre>
+            <pre className="max-h-80 overflow-auto p-3 font-mono text-xs leading-relaxed"><code>{code}</code></pre>
         </div>
     )
 }
@@ -39,15 +40,15 @@ export function SecretDialog({ secret, title, description, onClose }: { secret: 
                 className="sm:max-w-lg"
                 footer={
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => { if (secret) { copy(secret); setCopied(true) } }}>{copied ? "Copied" : "Copy"}</Button>
+                        <Button variant="outline" onClick={() => { if (secret) { copy(secret); setCopied(true) } }}><IconCopy aria-hidden />{copied ? "Copied" : "Copy"}</Button>
                         <Button onClick={() => { setCopied(false); onClose() }}>Done</Button>
                     </DialogFooter>
                 }
             >
                 <DialogTitle>{title}</DialogTitle>
                 <DialogDescription>{description}</DialogDescription>
-                <code className="block break-all rounded-md border bg-muted p-3 text-sm">{secret}</code>
-                <p className="text-xs text-muted-foreground">You won&apos;t be able to see it again. Store it somewhere safe, such as your password manager.</p>
+                <code className="block rounded-xl border border-edge bg-muted/50 p-3 font-mono text-sm break-all">{secret}</code>
+                <p className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">You won&apos;t be able to see it again. Store it somewhere safe, such as your password manager.</p>
             </DialogContent>
         </Dialog>
     )

@@ -1,20 +1,24 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import Link from "next/link"
-import { IconArrowLeft, IconCalendarPlus, IconMessage, IconSpeakerphone } from "@tabler/icons-react"
+import { IconCalendarPlus, IconMessage, IconSpeakerphone } from "@tabler/icons-react"
 import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
 import {
+  Avatar,
+  BackLink,
   LifecycleBadge,
   ListSkeleton,
   PageBody,
   PageHeader,
+  Pill,
+  tabClassName,
+  tabListClassName,
   useWorkspace,
   useWorkspaceQuery,
 } from "@/components/dashboard/kit"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { deepLinks } from "@/lib/dashboard/deep-links"
 import { ProfileDetails } from "./profile-details"
 import { Activity, Conversation, History } from "./profile-history"
@@ -32,14 +36,7 @@ function WorkspaceContact({ contactId }: { contactId: Id<"contacts"> }) {
   const settings = useWorkspaceQuery(api.contacts.profile.settings, {})
   const [tab, setTab] = useState("overview")
   const [scheduling, setScheduling] = useState(false)
-  const back = (
-    <Link
-      href="/dashboard/contacts"
-      className="mb-3 inline-flex items-center gap-2 text-sm hover:underline"
-    >
-      <IconArrowLeft className="size-4" aria-hidden /> Contacts
-    </Link>
-  )
+  const back = <BackLink href="/dashboard/contacts">Contacts</BackLink>
   const tabs = [
     { id: "overview", label: "Overview" },
     ...(can("inbox.manage") ? [{ id: "conversation", label: "Conversation" }] : []),
@@ -60,87 +57,96 @@ function WorkspaceContact({ contactId }: { contactId: Id<"contacts"> }) {
   const name = [contact.firstName, contact.lastName].filter(Boolean).join(" ") || contact.phone
   const owner = options?.members.find((member) => member.userId === contact.ownerUserId)?.name
 
+  const panels: Record<string, ReactNode> = {
+    overview: <ProfileDetails profile={profile} options={options} settings={settings} />,
+    conversation: <Conversation profile={profile} />,
+    campaigns: <History profile={profile} type="campaigns" />,
+    automations: <History profile={profile} type="automations" />,
+    notes: <NotesAndTasks profile={profile} members={options?.members ?? []} onSchedule={() => setScheduling(true)} />,
+    activity: <Activity contactId={contactId} />,
+  }
+
   return (
     <PageBody>
-      <div className="grid gap-3">
-        <PageHeader
-          title={name}
-          breadcrumb={back}
-          description={name !== contact.phone ? contact.phone : undefined}
-          actions={
-            <div className="flex flex-wrap items-center gap-2">
-              {can("inbox.manage") && (
-                <Link
-                  href={
-                    profile.conversationId
-                      ? deepLinks.conversation(profile.conversationId)
-                      : deepLinks.message(contactId)
-                  }
-                  className={buttonVariants()}
-                >
-                  <IconMessage className="size-4" aria-hidden /> Message contact
-                </Link>
-              )}
-              {can("campaigns.manage") && (
-                <Link
-                  href={deepLinks.campaign({ contactIds: [contactId] })}
-                  className={buttonVariants({ variant: "outline" })}
-                >
-                  <IconSpeakerphone className="size-4" aria-hidden /> Add to campaign
-                </Link>
-              )}
-              {can("contacts.edit") && (
-                <Button variant="outline" onClick={() => setScheduling(true)}>
-                  <IconCalendarPlus aria-hidden /> Schedule follow-up
-                </Button>
-              )}
+      <PageHeader
+        title="Customer profile"
+        breadcrumb={back}
+        actions={
+          <>
+            {can("campaigns.manage") && (
+              <Link
+                href={deepLinks.campaign({ contactIds: [contactId] })}
+                className={buttonVariants({ variant: "outline" })}
+              >
+                <IconSpeakerphone className="size-4" aria-hidden /> Add to campaign
+              </Link>
+            )}
+            {can("contacts.edit") && (
+              <Button variant="outline" onClick={() => setScheduling(true)}>
+                <IconCalendarPlus aria-hidden /> Schedule follow-up
+              </Button>
+            )}
+            {can("inbox.manage") && (
+              <Link
+                href={
+                  profile.conversationId
+                    ? deepLinks.conversation(profile.conversationId)
+                    : deepLinks.message(contactId)
+                }
+                className={buttonVariants()}
+              >
+                <IconMessage className="size-4" aria-hidden /> Message contact
+              </Link>
+            )}
+          </>
+        }
+      />
+
+      <section aria-label="Contact summary" className="overflow-hidden rounded-2xl border border-edge bg-card">
+        <div aria-hidden className="h-20 bg-linear-to-r from-orange-200 via-primary/70 to-orange-300 dark:from-orange-950 dark:via-primary/50 dark:to-orange-900" />
+        <div className="flex flex-wrap items-end justify-between gap-4 px-4 pb-4 sm:px-5">
+          <div className="flex min-w-0 items-end gap-3">
+            <span className="-mt-8 inline-flex rounded-full bg-card p-1 [&>*]:size-16!">
+              <Avatar name={name} />
+            </span>
+            <div className="min-w-0 pb-0.5 wrap-anywhere">
+              <h2 className="text-lg leading-tight font-semibold tracking-tight">{name}</h2>
+              <p className="mt-0.5 text-sm text-muted-foreground tabular-nums">
+                {name !== contact.phone ? contact.phone : "No name saved"}
+              </p>
             </div>
-          }
-        />
-        <div className="flex flex-wrap items-center gap-3 text-sm">
-          <LifecycleBadge status={contact.lifecycleStage} />
-          {contact.isSample && <span className="text-muted-foreground">Sample contact</span>}
-          <span className="text-muted-foreground">
-            Owner · {owner ?? (contact.ownerUserId ? "Inactive member" : "Unassigned")}
-          </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <LifecycleBadge status={contact.lifecycleStage} />
+            {contact.isSample && <Pill>Sample contact</Pill>}
+            <span className="text-muted-foreground">
+              Owner · {owner ?? (contact.ownerUserId ? "Inactive member" : "Unassigned")}
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <div className="grid min-w-0 gap-4">
+        <div role="tablist" aria-label="Contact profile" className={tabListClassName}>
+          {tabs.map((item) => (
+            <button key={item.id} type="button" role="tab" id={`contact-tab-${item.id}`} aria-controls={`contact-panel-${item.id}`}
+              aria-selected={tab === item.id} tabIndex={tab === item.id ? 0 : -1} className={tabClassName}
+              onClick={() => setTab(item.id)}
+              onKeyDown={(event) => {
+                if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return
+                const index = tabs.findIndex(({ id }) => id === tab)
+                const next = tabs[(index + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length]
+                setTab(next.id)
+                document.getElementById(`contact-tab-${next.id}`)?.focus()
+              }}>
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <div role="tabpanel" id={`contact-panel-${tab}`} aria-labelledby={`contact-tab-${tab}`} className="min-w-0">
+          {panels[tab]}
         </div>
       </div>
-
-      <Tabs value={tab} onValueChange={(value) => setTab(String(value))} className="min-w-0 gap-4">
-        <div className="overflow-x-auto border-b">
-          <TabsList variant="line" aria-label="Contact profile">
-            {tabs.map((item) => (
-              <TabsTrigger key={item.id} value={item.id} className="px-3 text-sm">
-                {item.label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </div>
-        <TabsContent value="overview">
-          <ProfileDetails profile={profile} options={options} settings={settings} />
-        </TabsContent>
-        {can("inbox.manage") && (
-          <TabsContent value="conversation">
-            <Conversation profile={profile} />
-          </TabsContent>
-        )}
-        <TabsContent value="campaigns">
-          <History profile={profile} type="campaigns" />
-        </TabsContent>
-        <TabsContent value="automations">
-          <History profile={profile} type="automations" />
-        </TabsContent>
-        <TabsContent value="notes">
-          <NotesAndTasks
-            profile={profile}
-            members={options?.members ?? []}
-            onSchedule={() => setScheduling(true)}
-          />
-        </TabsContent>
-        <TabsContent value="activity">
-          <Activity contactId={contactId} />
-        </TabsContent>
-      </Tabs>
       {scheduling && can("contacts.edit") && (
         <ScheduleFollowUp
           profile={profile}

@@ -1,55 +1,113 @@
 import { ProfileAvatar } from "@/components/ui/avatar"
-import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
-import { IconBrandWhatsapp, IconMessage } from "@tabler/icons-react"
+import { IconAlertTriangle, IconBrandWhatsapp, IconChevronLeft, IconInfoCircle, IconMessage, IconSparkles, IconTag } from "@tabler/icons-react"
 import { formatDistanceToNow } from "date-fns"
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { CardTitleHelp } from "./card-title-help"
 
-export function PageBody({ children }: { children: ReactNode }) {
-  return <div className="grid w-full min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-5 p-4 md:gap-6 md:p-6 lg:p-8">{children}</div>
+/** The page canvas: a soft grey field that white cards and tables sit on. */
+export function PageBody({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={cn("grid min-h-full w-full min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-5 bg-sidebar px-4 pt-4 pb-8 md:px-6 md:pt-6", className)}>
+      {children}
+    </div>
+  )
 }
 
+/** The page title strip. As the first child of PageBody it runs edge to edge with a hairline under it. */
 export function PageHeader({
   title,
   description,
   breadcrumb,
   actions,
 }: {
-  title: string
-  description?: string
+  title: ReactNode
+  description?: ReactNode
   breadcrumb?: ReactNode
   actions?: ReactNode
 }) {
   return (
-    <header>
-      {breadcrumb}
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <header className="@container -mx-4 border-b border-sidebar-border px-4 py-3.5 first:-mt-4 md:-mx-6 md:px-6 md:first:-mt-6">
+      {breadcrumb && <div className="mb-1.5 text-sm text-muted-foreground">{breadcrumb}</div>}
+      <div className="flex flex-col items-start justify-between gap-3 @min-[32rem]:flex-row @min-[32rem]:items-center">
         <div className="min-w-0 wrap-anywhere">
-          <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{title}</h1>
-          {description && <p className="mt-2 text-muted-foreground">{description}</p>}
+          <h1 className="text-xl leading-tight font-medium tracking-tight">{title}</h1>
+          {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
         </div>
-        {actions}
+        {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
       </div>
     </header>
   )
 }
 
-export function PageTabs({ tabs, active }: { tabs: { label: string; href: string }[]; active: string }) {
+/** A back link for detail pages, shown above the title. */
+export function BackLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <nav aria-label="Sections" className="flex gap-5 overflow-x-auto border-b">
+    <Link href={href} className="inline-flex items-center gap-1 rounded-md text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+      <IconChevronLeft aria-hidden className="size-4" />
+      {children}
+    </Link>
+  )
+}
+
+export const tabClassName = cn(
+  "relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-t-lg px-3 text-sm text-muted-foreground transition-colors",
+  "hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
+  "aria-[current=page]:bg-primary/8 aria-[current=page]:font-medium aria-[current=page]:text-primary",
+  "aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-0 aria-[current=page]:after:-bottom-px aria-[current=page]:after:h-0.5 aria-[current=page]:after:bg-primary",
+  "aria-selected:bg-primary/8 aria-selected:font-medium aria-selected:text-primary",
+  "aria-selected:after:absolute aria-selected:after:inset-x-0 aria-selected:after:-bottom-px aria-selected:after:h-0.5 aria-selected:after:bg-primary",
+)
+export const tabListClassName = "flex min-w-0 gap-1 overflow-x-auto border-b border-sidebar-border [scrollbar-width:none]"
+
+export function PageTabs({ tabs, active }: { tabs: { label: ReactNode; href: string; count?: number }[]; active: string }) {
+  return (
+    <nav aria-label="Sections" className={tabListClassName}>
       {tabs.map((tab) => (
-        <Link
-          key={tab.href}
-          href={tab.href}
-          aria-current={active === tab.href ? "page" : undefined}
-          className="shrink-0 py-2 aria-[current=page]:border-b-2 aria-[current=page]:border-primary"
-        >
+        <Link key={tab.href} href={tab.href} aria-current={active === tab.href ? "page" : undefined} className={tabClassName}>
           {tab.label}
+          {tab.count !== undefined && <span className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground tabular-nums">{tab.count.toLocaleString()}</span>}
         </Link>
       ))}
     </nav>
+  )
+}
+
+/** A raised white card. Use `Panel` when the card has a heading. */
+export const cardClassName = "min-w-0 rounded-xl border border-edge bg-card"
+
+/** A titled card: heading strip on the soft frame, content on white, matching the home charts. */
+export function Panel({
+  title,
+  description,
+  actions,
+  children,
+  className,
+  bodyClassName,
+  id,
+}: {
+  title?: ReactNode
+  description?: ReactNode
+  actions?: ReactNode
+  children: ReactNode
+  className?: string
+  bodyClassName?: string
+  id?: string
+}) {
+  return (
+    <section id={id} className={cn("flex min-w-0 flex-col gap-1.5 rounded-[1.125rem] border bg-muted/65 p-1.5", className)}>
+      {(title || actions) && (
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-2 pt-1">
+          <div className="min-w-0">
+            {title && <h2 className="text-base leading-tight font-medium tracking-tight">{title}</h2>}
+            {description && <p className="mt-0.5 text-sm text-muted-foreground">{description}</p>}
+          </div>
+          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+        </div>
+      )}
+      <div className={cn("grid min-w-0 flex-1 content-start gap-4 rounded-xl border border-edge bg-card p-4 sm:p-5", bodyClassName)}>{children}</div>
+    </section>
   )
 }
 
@@ -58,47 +116,93 @@ export function EmptyState({
   body,
   icon,
   actions,
+  className,
+  children,
 }: {
   title: string
-  body: string
+  body: ReactNode
   icon?: ReactNode
   actions?: ReactNode
+  className?: string
+  children?: ReactNode
 }) {
   return (
-    <section className="rounded-xl border bg-card px-6 py-10 text-center">
-      {icon}
-      <h2 className="text-xl font-semibold">{title}</h2>
-      <p className="mx-auto mt-2 max-w-lg text-muted-foreground">{body}</p>
-      {actions && <div className="mt-5 flex flex-wrap justify-center gap-3">{actions}</div>}
+    <section className={cn("grid justify-items-center rounded-2xl border border-edge bg-card px-6 py-12 text-center", className)}>
+      <div aria-hidden className="mb-4 grid size-14 place-items-center rounded-2xl bg-primary/8 text-primary ring-1 ring-primary/10 [&>svg]:m-0! [&>svg]:size-6! [&>svg]:text-primary!">
+        {icon ?? <IconSparkles />}
+      </div>
+      <h2 className="text-base font-semibold tracking-tight">{title}</h2>
+      <p className="mt-1 max-w-md text-sm text-balance text-muted-foreground">{body}</p>
+      {actions && <div className="mt-5 flex flex-wrap justify-center gap-2">{actions}</div>}
+      {children && <div className="mt-6 w-full max-w-xl border-t border-dashed pt-6">{children}</div>}
     </section>
   )
 }
 
+const statTints = {
+  orange: "bg-orange-500",
+  indigo: "bg-indigo-500",
+  sky: "bg-sky-500",
+  green: "bg-green-600",
+  red: "bg-red-500",
+  slate: "bg-slate-500",
+} as const
+export type StatTint = keyof typeof statTints
+
+/** A metric tile in the home-card style: label on the soft frame, figure on white. */
 export function StatCard({
   label,
   value,
   comparison,
   split,
+  icon,
+  tint = "orange",
+  description,
 }: {
   label: string
   value: ReactNode
-  comparison?: string
+  comparison?: ReactNode
   split?: ReactNode
+  icon?: ReactNode
+  tint?: StatTint
+  description?: string
 }) {
   return (
-    <section className="min-w-0 rounded-xl border bg-card p-4 [overflow-wrap:anywhere] md:p-5">
-      <h2 className="text-sm text-muted-foreground">{label}</h2>
-      <p className="my-2 text-2xl font-semibold tabular-nums md:text-3xl">{value}</p>
-      {comparison && <p>{comparison}</p>}
-      {split}
+    <section className="flex min-w-0 flex-col gap-1.5 rounded-[1.125rem] border bg-muted/65 p-1.5 [overflow-wrap:anywhere]">
+      <div className="flex min-w-0 items-center gap-2 px-1.5 pt-1">
+        <span aria-hidden className={cn("grid size-5 shrink-0 place-items-center rounded-md text-white [&>svg]:size-3.5", statTints[tint])}>
+          {icon ?? <span className="size-1.5 rounded-full bg-white/90" />}
+        </span>
+        <h2 className="min-w-0 text-sm leading-tight font-medium tracking-tight">
+          {description ? <CardTitleHelp description={description}>{label}</CardTitleHelp> : label}
+        </h2>
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col justify-end rounded-xl border border-edge bg-card px-4 py-3.5">
+        <p className="text-2xl leading-none font-semibold tracking-tight tabular-nums md:text-[1.75rem]">{value}</p>
+        {comparison && <p className="mt-2 text-sm text-muted-foreground">{comparison}</p>}
+        {split && <div className="mt-1 text-xs text-muted-foreground">{split}</div>}
+      </div>
     </section>
   )
 }
+
+/** Four metric tiles in a row on wide screens. */
+export function StatGrid({ children, label }: { children: ReactNode; label?: string }) {
+  return (
+    <section aria-label={label} className="@container min-w-0">
+      <div className="grid gap-3 @min-[28rem]:grid-cols-2 @min-[56rem]:grid-cols-4">{children}</div>
+    </section>
+  )
+}
+
 export function InsightHint({ children }: { children: ReactNode }) {
   return (
-    <details className="text-sm text-muted-foreground">
-      <summary className="cursor-pointer">What this means</summary>
-      {children}
+    <details className="group text-sm text-muted-foreground">
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-md hover:text-foreground [&::-webkit-details-marker]:hidden">
+        <IconInfoCircle aria-hidden className="size-4" />
+        What this means
+      </summary>
+      <div className="mt-2 rounded-lg bg-muted/60 px-3 py-2">{children}</div>
     </details>
   )
 }
@@ -136,12 +240,45 @@ const labels: Record<string, string> = {
   new_lead: "New lead",
   waiting_on_customer: "Waiting on customer",
 }
-export function StatusBadge({ status }: { status: string }) {
-  const destructive = ["failed", "do_not_message", "disconnected"].includes(status)
+const tones = {
+  green: "bg-green-50 text-green-700 ring-green-600/15 dark:bg-green-500/10 dark:text-green-400 dark:ring-green-400/20",
+  red: "bg-red-50 text-red-700 ring-red-600/15 dark:bg-red-500/10 dark:text-red-400 dark:ring-red-400/20",
+  amber: "bg-amber-50 text-amber-800 ring-amber-600/20 dark:bg-amber-500/10 dark:text-amber-300 dark:ring-amber-400/20",
+  orange: "bg-primary/8 text-primary ring-primary/20",
+  blue: "bg-sky-50 text-sky-700 ring-sky-600/15 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-400/20",
+  gray: "bg-muted text-muted-foreground ring-border",
+} as const
+export type PillTone = keyof typeof tones
+
+/** A small soft-coloured label for states, roles and counts. */
+export function Pill({ tone = "gray", children, className, icon }: { tone?: PillTone; children: ReactNode; className?: string; icon?: ReactNode }) {
   return (
-    <Badge variant={destructive ? "destructive" : "secondary"}>
+    <span className={cn("inline-flex h-5.5 w-fit shrink-0 items-center gap-1 rounded-md px-1.5 text-xs font-medium whitespace-nowrap ring-1 ring-inset [&>svg]:size-3", tones[tone], className)}>
+      {icon}
+      {children}
+    </span>
+  )
+}
+
+const statusTones: Record<string, PillTone> = {
+  granted: "green", active: "green", live: "green", connected: "green", available: "green", approved: "green",
+  sent: "green", delivered: "green", read: "green", replied: "green", completed: "green", complete: "green",
+  published: "green", succeeded: "green", success: "green", paid: "green", converted: "green", booked: "green",
+  customer: "gray", vip: "orange", new_lead: "blue", lead: "blue",
+  failed: "red", do_not_message: "red", disconnected: "red", opted_out: "red", rejected: "red", unavailable: "red",
+  revoked: "red", error: "red", expired: "red", bounced: "red", suspended: "red", overdue: "red",
+  pending: "amber", sending: "amber", scheduled: "blue", running: "amber", queued: "amber", waiting: "amber",
+  waiting_on_customer: "amber", at_risk: "amber", paused: "amber", submitted: "amber", processing: "amber",
+  in_review: "amber", needs_attention: "amber", invited: "amber", trialing: "blue",
+  service_only: "gray", unknown: "gray", draft: "gray", archived: "gray", cancelled: "gray", canceled: "gray",
+}
+
+export function StatusBadge({ status }: { status: string }) {
+  const key = status.toLowerCase().replaceAll(" ", "_")
+  return (
+    <Pill tone={statusTones[key] ?? "gray"}>
       {labels[status] ?? status.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase())}
-    </Badge>
+    </Pill>
   )
 }
 export const ConsentBadge = StatusBadge
@@ -156,7 +293,7 @@ export function ChannelIcon({ channel }: { channel: "whatsapp" | "sms" }) {
   )
 }
 export function TagChip({ label }: { label: string }) {
-  return <Badge variant="outline">{label}</Badge>
+  return <Pill tone="orange" icon={<IconTag aria-hidden />}>{label}</Pill>
 }
 export function RelativeTime({ at }: { at: number }) {
   return (
@@ -179,15 +316,21 @@ export function SystemBanner({
   children: ReactNode
   severity?: "info" | "warning" | "critical"
 }) {
+  const Icon = severity === "info" ? IconInfoCircle : IconAlertTriangle
   return (
     <div
       role="status"
       className={cn(
-        "border-l-2 bg-muted px-4 py-2 text-sm",
-        severity === "critical" ? "border-destructive bg-destructive/10" : severity === "warning" ? "border-primary bg-primary/10" : "border-primary",
+        "flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm",
+        severity === "critical"
+          ? "border-destructive/25 bg-destructive/6 text-destructive"
+          : severity === "warning"
+            ? "border-amber-500/25 bg-amber-50 text-amber-900 dark:bg-amber-500/10 dark:text-amber-200"
+            : "border-primary/20 bg-primary/5 text-foreground",
       )}
     >
-      {children}
+      <Icon aria-hidden className={cn("mt-0.5 size-4 shrink-0", severity === "info" && "text-primary")} />
+      <div className="min-w-0 flex-1 [&_a]:font-medium [&_a]:underline [&_a]:underline-offset-4">{children}</div>
     </div>
   )
 }

@@ -31,9 +31,10 @@ export function ChannelPicker({ value, onChange, options, label = "Channel", cla
     return (
         <div className={cn("flex flex-col gap-1", className)}>
             <ToggleGroup
-                variant="outline"
                 size="sm"
+                spacing={1}
                 aria-label={label}
+                className="gap-0.5 rounded-lg bg-muted p-0.5"
                 value={value ? [value] : []}
                 onValueChange={next => { if (next[0]) onChange(next[0] as ChannelType) }}
             >
@@ -44,7 +45,7 @@ export function ChannelPicker({ value, onChange, options, label = "Channel", cla
                         disabled={!!reasons[index]}
                         title={reasons[index]}
                         aria-label={reasons[index] ? `${CHANNEL_LABELS[option.type]} (unavailable: ${reasons[index]})` : CHANNEL_LABELS[option.type]}
-                        className="gap-1.5"
+                        className="h-7 gap-1.5 rounded-md px-3 text-xs font-medium text-muted-foreground hover:bg-transparent hover:text-foreground aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-xs dark:aria-pressed:bg-input/50"
                     >
                         <ChannelGlyph channel={option.type} />
                         {CHANNEL_LABELS[option.type]}

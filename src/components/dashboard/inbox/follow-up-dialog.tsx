@@ -67,15 +67,15 @@ export function FollowUpDialog({
         <DialogTitle>{heading}</DialogTitle>
         <DialogDescription>The date and time use {business.timezone.replaceAll("_", " ")}.</DialogDescription>
         <div className="grid gap-3">
-          <label className="grid gap-1 text-sm">Title
+          <label className="grid gap-1.5 text-sm"><span className="text-muted-foreground">Title</span>
             <Input name="title" maxLength={160} required defaultValue={mode === "task" ? "" : "Follow up with contact"} />
           </label>
           <MemberPicker label="Assignee" value={owner} options={members} onChange={setOwner} disabled={busy} />
           <div className="grid grid-cols-2 gap-3">
-            <label className="grid gap-1 text-sm">Due date<Input required name="date" type="date" defaultValue={defaultDay} /></label>
-            <label className="grid gap-1 text-sm">Due time<Input required name="time" type="time" defaultValue="09:00" /></label>
+            <label className="grid gap-1.5 text-sm"><span className="text-muted-foreground">Due date</span><Input required name="date" type="date" defaultValue={defaultDay} /></label>
+            <label className="grid gap-1.5 text-sm"><span className="text-muted-foreground">Due time</span><Input required name="time" type="time" defaultValue="09:00" /></label>
           </div>
-          <label className="grid gap-1 text-sm">Note<Textarea name="note" maxLength={5000} /></label>
+          <label className="grid gap-1.5 text-sm"><span className="text-muted-foreground">Note</span><Textarea name="note" maxLength={5000} /></label>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         </div>
       </DialogContent>

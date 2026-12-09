@@ -1,5 +1,7 @@
 "use client"
 
+import { selectClassName } from "@/components/dashboard/kit"
+import { cn } from "@/lib/utils"
 import { useState, type FormEvent } from "react"
 import { useMutation } from "convex/react"
 import { ConvexError } from "convex/values"
@@ -9,7 +11,7 @@ import { api } from "../../../../convex/_generated/api"
 import type { Doc } from "../../../../convex/_generated/dataModel"
 import { useWorkspace, useUpgradeGate, upgradeReason } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { StackedInput } from "@/components/ui/stacked-input"
 import {
   Dialog,
   DialogContent,
@@ -88,43 +90,29 @@ export function AddContact({ onClose }: { onClose: () => void }) {
           </DialogFooter>
         }
       >
-        <DialogTitle>Add contact</DialogTitle>
+        <DialogTitle>Add a contact</DialogTitle>
         <DialogDescription>
-          Enter the customer’s details. Only a phone number is required.
+          Save their details now so your system picks it up. Only a phone number is required.
         </DialogDescription>
         <div className="grid gap-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <label className="grid gap-1 text-sm">
-              First name
-              <Input name="firstName" autoComplete="given-name" />
-            </label>
-            <label className="grid gap-1 text-sm">
-              Last name
-              <Input name="lastName" autoComplete="family-name" />
-            </label>
-            <label className="grid gap-1 text-sm">
-              Phone
-              <Input
-                name="phone"
-                type="tel"
-                autoComplete="tel"
-                required
-                placeholder={business.country === "GH" ? "+233" : undefined}
-              />
-            </label>
-            <label className="grid gap-1 text-sm">
-              Email
-              <Input name="email" type="email" autoComplete="email" />
-            </label>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <StackedInput name="firstName" label="First name" autoComplete="given-name" placeholder="Ama" />
+            <StackedInput name="lastName" label="Last name" autoComplete="family-name" placeholder="Mensah" />
+            <StackedInput
+              name="phone"
+              label={<>Phone number <span className="text-destructive">*</span></>}
+              type="tel"
+              autoComplete="tel"
+              required
+              placeholder={business.country === "GH" ? "+233 24 000 0000" : "+1 555 000 0000"}
+            />
+            <StackedInput name="email" label={<>Email <span className="text-muted-foreground">(Optional)</span></>} type="email" autoComplete="email" placeholder="example@culio.co" />
           </div>
-          <label className="grid gap-1 text-sm">
-            Preferred service
-            <Input name="service" />
-          </label>
-          <label className="grid gap-1 text-sm">
-            Consent
+          <StackedInput name="service" label={<>Preferred service <span className="text-muted-foreground">(Optional)</span></>} placeholder="Facial, haircut, delivery…" />
+          <label className="grid gap-1.5 text-sm">
+            <span className="text-muted-foreground">Marketing consent</span>
             <select
-              className="h-9 rounded border bg-background px-2"
+              className={cn(selectClassName, "h-9")}
               value={consent}
               onChange={(event) => setConsent(event.target.value as typeof consent)}
             >
@@ -136,10 +124,10 @@ export function AddContact({ onClose }: { onClose: () => void }) {
             </select>
           </label>
           {consent !== "unknown" && (
-            <label className="grid gap-1 text-sm">
-              Consent source
+            <label className="grid gap-1.5 text-sm">
+              <span className="text-muted-foreground">Consent source</span>
               <select
-                className="h-9 rounded border bg-background px-2"
+                className={cn(selectClassName, "h-9")}
                 value={source}
                 onChange={(event) => setSource(event.target.value)}
               >

@@ -148,9 +148,9 @@ export function Activity({ contactId }: { contactId: Id<"contacts"> }) {
   return (
     <Panel title="Activity">
       {results.length ? (
-        <ul className="divide-y text-sm">
+        <ul className="ml-1.5 grid border-l border-edge text-sm">
           {results.map((event) => (
-            <li key={event._id} data-defer-row={results.length > 25 ? true : undefined} className="flex flex-wrap justify-between gap-2 py-3">
+            <li key={event._id} data-defer-row={results.length > 25 ? true : undefined} className="relative flex flex-wrap justify-between gap-2 py-3 pl-5 before:absolute before:top-4.5 before:-left-[5.5px] before:size-2.5 before:rounded-full before:border-2 before:border-primary before:bg-card">
               <span>{event.summary}</span>
               <span className="text-muted-foreground">
                 <RelativeTime at={event.at} />

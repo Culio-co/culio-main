@@ -115,7 +115,7 @@ export function ScheduleFollowUp({
           The due date and time use {business.timezone.replaceAll("_", " ")}.
         </DialogDescription>
         <div className="grid gap-4">
-          <label className="grid gap-1 text-sm">
+          <label className="grid gap-1.5 text-sm">
             Title
             <Input required name="title" maxLength={160} defaultValue="Follow up with contact" />
           </label>
@@ -127,16 +127,16 @@ export function ScheduleFollowUp({
             required
           />
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className="grid gap-1 text-sm">
+            <label className="grid gap-1.5 text-sm">
               Due date
               <Input type="date" name="date" defaultValue={defaultDay} required />
             </label>
-            <label className="grid gap-1 text-sm">
+            <label className="grid gap-1.5 text-sm">
               Due time
               <Input type="time" name="time" defaultValue="09:00" required />
             </label>
           </div>
-          <label className="grid gap-1 text-sm">
+          <label className="grid gap-1.5 text-sm">
             Note
             <Textarea name="note" maxLength={5000} />
           </label>
@@ -222,7 +222,7 @@ export function NotesAndTasks({
       <Panel title="Notes">
         {canEdit && (
           <form className="grid gap-2" onSubmit={addNote}>
-            <label className="grid gap-1 text-sm">
+            <label className="grid gap-1.5 text-sm">
               New note
               <Textarea
                 value={note}

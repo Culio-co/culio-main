@@ -1,6 +1,8 @@
 "use client"
 
 import { Checkbox } from "@/components/ui/checkbox"
+import { IconBell, IconBolt, IconBrandWhatsapp, IconChecklist, IconClock, IconGitBranch, IconMessage, IconMessageQuestion, IconPlayerStop, IconTag, IconTrophy, IconUserEdit, IconUserShare } from "@tabler/icons-react"
+import type { ComponentType } from "react"
 import type { FunctionReturnType } from "convex/server"
 import type { Id } from "../../../../convex/_generated/dataModel"
 import type { api } from "../../../../convex/_generated/api"
@@ -10,6 +12,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { FormField, selectClass } from "@/components/dashboard/messaging/form"
 import { TemplatePicker } from "@/components/dashboard/templates/template-picker"
+import { cn } from "@/lib/utils"
 
 export type RuleOptions = FunctionReturnType<typeof api.segments.queries.ruleOptions>
 type Config = Record<string, unknown>
@@ -19,6 +22,34 @@ export const PALETTE: Array<{ group: string; blocks: BlockType[] }> = [
     { group: "Logic", blocks: ["wait", "condition", "stop"] },
     { group: "Actions", blocks: ["tag_contact", "update_contact", "assign_conversation", "create_task", "notify_team", "mark_converted"] },
 ]
+
+/** Icon and chip colour per block kind, shared by the canvas, the palette and step lists. */
+const BLOCK_STYLE: Record<BlockType, { icon: ComponentType<{ className?: string }>; tint: string }> = {
+    trigger: { icon: IconBolt, tint: "bg-orange-500" },
+    wait: { icon: IconClock, tint: "bg-slate-500" },
+    condition: { icon: IconGitBranch, tint: "bg-indigo-500" },
+    send_whatsapp: { icon: IconBrandWhatsapp, tint: "bg-green-600" },
+    send_sms: { icon: IconMessage, tint: "bg-sky-500" },
+    ask_question: { icon: IconMessageQuestion, tint: "bg-sky-600" },
+    tag_contact: { icon: IconTag, tint: "bg-amber-500" },
+    update_contact: { icon: IconUserEdit, tint: "bg-amber-600" },
+    assign_conversation: { icon: IconUserShare, tint: "bg-violet-500" },
+    create_task: { icon: IconChecklist, tint: "bg-violet-600" },
+    notify_team: { icon: IconBell, tint: "bg-pink-500" },
+    mark_converted: { icon: IconTrophy, tint: "bg-green-700" },
+    stop: { icon: IconPlayerStop, tint: "bg-red-500" },
+}
+
+/** A small coloured icon chip for a block kind. */
+export function BlockIcon({ type, className }: { type: string; className?: string }) {
+    const style = BLOCK_STYLE[type as BlockType] ?? { icon: IconBolt, tint: "bg-slate-500" }
+    const Icon = style.icon
+    return (
+        <span aria-hidden className={cn("grid size-6 shrink-0 place-items-center rounded-md text-white", style.tint, className)}>
+            <Icon className="size-3.5" />
+        </span>
+    )
+}
 
 export const BLOCK_DEFAULTS: Record<BlockType, Config> = {
     trigger: { type: "manual" }, wait: { amount: 1, unit: "days" }, condition: { contextKey: "answer", op: "is_set" },
@@ -95,13 +126,13 @@ export function BlockSettings({ node, options, disabled, onChange }: { node: Gra
     )
     const members: Array<[string, string]> = (options?.members ?? []).map(member => [member.userId, member.name])
     const tagChecks = (name: "add" | "remove", label: string) => (
-        <fieldset className="grid gap-1">
-            <legend className="text-sm font-medium">{label}</legend>
+        <fieldset className="grid gap-1.5">
+            <legend className="mb-1.5 text-sm font-medium">{label}</legend>
             {(options?.tags ?? []).length === 0 && <p className="text-xs text-muted-foreground">No tags yet.</p>}
             {(options?.tags ?? []).map(tag => {
                 const list = ((c[name] ?? []) as string[])
                 return (
-                    <label key={tag._id} className="flex items-center gap-2 text-sm">
+                    <label key={tag._id} className="flex items-center gap-2 rounded-lg border border-edge bg-card px-2.5 py-2 text-sm has-[[data-checked]]:border-primary/40 has-[[data-checked]]:bg-primary/5">
                         <Checkbox disabled={disabled} checked={list.includes(tag._id)} onCheckedChange={checked => set({ [name]: checked ? [...list, tag._id] : list.filter(item => item !== tag._id) })} />{tag.name}
                     </label>
                 )
@@ -122,7 +153,7 @@ export function BlockSettings({ node, options, disabled, onChange }: { node: Gra
                     </FormField>
                     {type === "inbound_message" && <>
                         {select("channel", "Channel", [["", "Any channel"], ["whatsapp", "WhatsApp"], ["sms", "SMS"]])}
-                        <label className="flex items-center gap-2 text-sm"><Checkbox disabled={disabled} checked={!!c.firstMessageOnly} onCheckedChange={checked => set({ firstMessageOnly: checked })} />Only a customer&apos;s first message</label>
+                        <label className="flex items-center gap-2 rounded-lg border border-edge bg-card px-2.5 py-2 text-sm"><Checkbox disabled={disabled} checked={!!c.firstMessageOnly} onCheckedChange={checked => set({ firstMessageOnly: checked })} />Only a customer&apos;s first message</label>
                         {text("keywordContains", "Only when the message contains (optional)")}
                     </>}
                     {type === "capture_link" && select("kind", "Link type", [["", "Any QR code or link"], ["qr", "QR codes"], ["whatsapp_link", "Chat links"], ["website_widget", "Website widget"], ["instagram", "Instagram"], ["google_business", "Google Business"]])}
@@ -165,7 +196,7 @@ export function BlockSettings({ node, options, disabled, onChange }: { node: Gra
                         {c.op !== "is_set" && text("value", "Value")}
                     </>}
                     {mode === "rules" && <p className="text-xs text-muted-foreground">This condition uses segment rules and can be edited by recreating it.</p>}
-                    <p className="text-xs text-muted-foreground">Connect the “yes” and “no” branches.</p>
+                    <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">Connect the “yes” and “no” branches.</p>
                 </div>
             )
         }

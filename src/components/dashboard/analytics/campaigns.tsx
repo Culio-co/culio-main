@@ -8,9 +8,10 @@ import type { FunctionReturnType } from "convex/server"
 import Papa from "papaparse"
 import { useState } from "react"
 import { api } from "../../../../convex/_generated/api"
-import { PageHeader, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { Panel, selectClassName, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
-import { Bars, card, number, percentage, rate, Trend } from "./charts"
+import { IconDownload } from "@tabler/icons-react"
+import { Bars, NoData, number, percentage, rate, ReportHeading, Trend } from "./charts"
 import { useReportScope } from "./filters"
 
 type Row = FunctionReturnType<typeof api.analytics.queries.campaignReport>["page"][number]
@@ -67,8 +68,8 @@ function Breakdowns({ rows, more }: { rows: Row[]; more: boolean }) {
     const value = rate(row.optOuts, row.delivered)
     return { key: row.id, label: row.name, value, display: percentage(value) }
   }))
-  return <section aria-label="Campaign breakdowns" className="space-y-2">
-    {more && <p className="text-xs text-muted-foreground">Breakdowns use the campaigns loaded in the table. Load more campaigns to include them.</p>}
+  return <section aria-label="Campaign breakdowns" className="grid gap-2">
+    {more && <p className="px-1 text-xs text-muted-foreground">Breakdowns use the campaigns loaded in the table. Load more campaigns to include them.</p>}
     <div className="grid gap-3 md:grid-cols-2">
       <Bars title="Campaign comparison by replies" rows={replies} />
       <Bars title="Reply rate by segment" rows={grouped(rows, "segment")} />
@@ -126,22 +127,19 @@ export function CampaignPerformance() {
     setSort({ column: index, ascending: sort.column === index ? !sort.ascending : index === 0 })
   }
 
-  return <div className="space-y-4">
-    <PageHeader title="Campaign performance" />
-    {scope.channel && <p className="text-sm text-muted-foreground">Older activity can appear in the all-channels report if a campaign channel breakdown was unavailable at the time.</p>}
+  return <div className="grid min-w-0 gap-5">
+    <ReportHeading title="Campaign performance"
+      description={scope.channel && "Older activity can appear in the all-channels report if a campaign channel breakdown was unavailable at the time."} />
     {trend ? <Trend title="Campaign performance over time" current={trend.current} previous={trend.previous} />
       : <ListSkeleton label="Loading campaign trends…" />}
-    <section className={card}>
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">Campaigns</h2>
-        {entitlements.features.advanced_analytics && <Button variant="outline" loading={exporting} onClick={exportCsv}>Export CSV</Button>}
-      </div>
-      {report.status === "LoadingFirstPage" ? <ListSkeleton label="Loading campaigns…" />
-        : !sorted.length ? <p className="text-sm text-muted-foreground">{more ? "No matching campaigns on this page." : "No matching campaign activity in this range."}</p>
+    <Panel title="Campaigns" bodyClassName="gap-0 overflow-hidden p-0 sm:p-0"
+      actions={entitlements.features.advanced_analytics && <Button size="sm" variant="outline" loading={exporting} onClick={exportCsv}><IconDownload aria-hidden />Export CSV</Button>}>
+      {report.status === "LoadingFirstPage" ? <div className="p-4"><ListSkeleton label="Loading campaigns…" /></div>
+        : !sorted.length ? <div className="p-4"><NoData>{more ? "No matching campaigns on this page." : "No matching campaign activity in this range."}</NoData></div>
         : <div className="min-w-0 overflow-x-auto">
-          <div className="mb-3 flex flex-wrap items-center gap-2 text-sm md:hidden">
-            <label className="flex min-w-0 items-center gap-2">Sort by
-              <select className="h-9 min-w-0 rounded border bg-background px-2" value={sort.column}
+          <div className="flex flex-wrap items-center gap-2 p-3 text-sm md:hidden">
+            <label className="flex min-w-0 items-center gap-2 text-muted-foreground">Sort by
+              <select className={selectClassName} value={sort.column}
                 onChange={event => sortBy(Number(event.target.value))}>
                 {columns.map((column, index) => <option key={column.label} value={index}>{column.label}</option>)}
               </select>
@@ -149,27 +147,30 @@ export function CampaignPerformance() {
             <Button size="sm" variant="outline" onClick={() => sortBy(sort.column)}>{sort.ascending ? "Ascending" : "Descending"}</Button>
           </div>
           <table role="table" data-responsive-table className="w-full whitespace-nowrap text-left text-sm">
-            <thead role="rowgroup"><tr role="row" className="border-b">{columns.map((column, index) => <th key={column.label} role="columnheader" scope="col"
+            <thead role="rowgroup" className="bg-muted/45 text-xs text-muted-foreground"><tr role="row">{columns.map((column, index) => <th key={column.label} role="columnheader" scope="col"
+              className="h-10 px-3 font-medium first:pl-4 last:pr-4"
               aria-sort={sort.column === index ? sort.ascending ? "ascending" : "descending" : undefined}>
               <span className="md:hidden">{column.label}</span>
-              <button type="button" className="hidden px-3 py-2 text-left font-medium hover:underline md:inline-flex"
+              <button type="button" className="hidden items-center gap-1 rounded-md text-left font-medium hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:inline-flex"
                 onClick={() => sortBy(index)}>
-                {column.label}{sort.column === index && <span aria-hidden> {sort.ascending ? "↑" : "↓"}</span>}
+                {column.label}{sort.column === index && <span aria-hidden className="text-foreground"> {sort.ascending ? "↑" : "↓"}</span>}
               </button>
             </th>)}</tr></thead>
-            <tbody role="rowgroup">{sorted.map(row => <tr key={row.id} role="row" className="border-b last:border-0">
-              <th role="rowheader" data-card-title scope="row" className="p-3 font-medium">{can("campaigns.manage")
+            <tbody role="rowgroup">{sorted.map(row => <tr key={row.id} role="row" className="transition-colors hover:bg-muted/35">
+              <th role="rowheader" data-card-title scope="row" className="border-t border-edge px-3 py-3 pl-4 font-medium">{can("campaigns.manage")
                 ? <Link className="underline-offset-4 hover:underline" href={`/dashboard/campaigns/${row.id}`}>{row.name}</Link> : row.name}</th>
               {columns.slice(1).map(column => {
                 const value = column.value(row)
-                return <td role="cell" data-label={column.label} className="p-3 tabular-nums" key={column.label}>{typeof value === "number" ? (column.format ?? number)(value) : value ?? "—"}</td>
+                return <td role="cell" data-label={column.label} className="border-t border-edge px-3 py-3 tabular-nums last:pr-4" key={column.label}>{typeof value === "number" ? (column.format ?? number)(value) : value ?? "—"}</td>
               })}
             </tr>)}</tbody>
           </table>
         </div>}
-      <p className="mt-3 text-xs text-muted-foreground">Cost shows recorded WhatsApp cost estimates in USD. Audience is the full campaign audience.</p>
-      {more && <Button className="mt-3" variant="outline" loading={report.status === "LoadingMore"} onClick={() => report.loadMore(8)}>Load more campaigns</Button>}
-    </section>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-edge bg-muted/25 px-4 py-3">
+        <p className="text-xs text-muted-foreground">Cost shows recorded WhatsApp cost estimates in USD. Audience is the full campaign audience.</p>
+        {more && <Button size="sm" variant="outline" loading={report.status === "LoadingMore"} onClick={() => report.loadMore(8)}>Load more campaigns</Button>}
+      </div>
+    </Panel>
     {report.status !== "LoadingFirstPage" && <Breakdowns rows={sorted} more={more} />}
   </div>
 }

@@ -12,7 +12,7 @@ import { IconDownload, IconFileTypeCsv, IconUpload } from "@tabler/icons-react"
 import { api } from "../../../../convex/_generated/api"
 import type { Doc, Id } from "../../../../convex/_generated/dataModel"
 import { MAX_FILE_BYTES, type DateFormat } from "../../../../convex/imports/fields"
-import {
+import { BackLink,
   EmptyState,
   PageBody,
   PageHeader,
@@ -141,9 +141,7 @@ function ImportRoute() {
       <PageHeader
         title="Import contacts"
         breadcrumb={
-          <Link href="/dashboard/contacts" className="mb-2 inline-block text-sm hover:underline">
-            ← Contacts
-          </Link>
+          <BackLink href="/dashboard/contacts">Contacts</BackLink>
         }
       />
       <div className="grid gap-5">{content}</div>
@@ -338,7 +336,7 @@ function ImportJobView({ job, startHref }: { job: ImportJob; startHref: string }
                 ["Skipped", job.counts.skipped],
               ] as const
             ).map(([label, value]) => (
-              <div key={label} className="rounded-lg border bg-card p-3">
+              <div key={label} className="rounded-xl border border-edge bg-card p-3">
                 <dt className="text-muted-foreground">{label}</dt>
                 <dd className="text-xl font-semibold tabular-nums">{value.toLocaleString()}</dd>
               </div>
@@ -476,7 +474,7 @@ function ConfigureImport({ job }: { job: ImportJob }) {
                 Choose the consent that applies to this file.
               </legend>
               {Object.entries(consentOptions).map(([value, label]) => (
-                <label className="flex items-start gap-2 rounded border bg-card p-3 text-sm" key={value}>
+                <label className="flex cursor-pointer items-start gap-2 rounded-xl border border-edge bg-card p-3 text-sm has-checked:border-primary/40 has-checked:bg-primary/5" key={value}>
                   <input
                     className="mt-0.5"
                     type="radio"

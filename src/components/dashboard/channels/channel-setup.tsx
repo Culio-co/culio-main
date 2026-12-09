@@ -1,16 +1,17 @@
 "use client"
 
-import Link from "next/link"
 import { useState } from "react"
+import { IconBrandWhatsapp, IconInfoCircle, IconMessage } from "@tabler/icons-react"
 import { useMutation } from "convex/react"
 import { toast } from "sonner"
 import type { Id } from "../../../../convex/_generated/dataModel"
 import { api } from "../../../../convex/_generated/api"
-import { ConfirmDialog, PageBody, PageHeader, PermissionGate, RelativeTime, StatusBadge, useRunAction, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { BackLink, ConfirmDialog, PageBody, PageHeader, PermissionGate, Pill, RelativeTime, StatusBadge, useRunAction, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { FormField, LinkButton, Panel } from "@/components/dashboard/messaging/form"
+import { cn } from "@/lib/utils"
 
 const STEPS = {
     whatsapp: ["Connect your Meta Business account", "Select your WhatsApp Business Account", "Add or select a phone number", "Verify the phone number",
@@ -35,6 +36,7 @@ export function ChannelSetup({ type }: { type: "whatsapp" | "sms" }) {
     const label = type === "whatsapp" ? "WhatsApp" : "SMS"
     const mine = channels?.filter(channel => channel.type === type) ?? []
     const connected = mine.some(channel => channel.status === "connected")
+    const ChannelIconGlyph = type === "whatsapp" ? IconBrandWhatsapp : IconMessage
 
     async function test() {
         setSending(true)
@@ -45,21 +47,24 @@ export function ChannelSetup({ type }: { type: "whatsapp" | "sms" }) {
 
     return (
         <PageBody>
-            <PageHeader title={type === "whatsapp" ? "WhatsApp Business" : "SMS"} breadcrumb={<Link className="text-sm text-muted-foreground hover:underline" href="/dashboard/channels">Channels</Link>}
+            <PageHeader title={type === "whatsapp" ? "WhatsApp Business" : "SMS"} breadcrumb={<BackLink href="/dashboard/channels">Channels</BackLink>}
                 description={type === "whatsapp" ? "Message customers on WhatsApp with your business name and number." : "Send texts to any phone, with or without WhatsApp."} />
             <Panel title={`Your ${label} channels`}>
                 {!channels ? <Skeleton className="h-16" /> : mine.length === 0 ? <p className="text-sm text-muted-foreground">No {label} channel yet.</p> : (
-                    <ul className="divide-y">
+                    <ul className="-my-3 divide-y divide-edge">
                         {mine.map(channel => (
                             <li key={channel._id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                                <div>
-                                    <p className="font-medium">{channel.displayName}{channel.phoneNumber ? ` · ${channel.phoneNumber}` : ""}</p>
-                                    <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                                        {channel.demo && <StatusBadge status="demo" />}<StatusBadge status={channel.status} />
-                                        {channel.isDefault && <span>Default</span>}
-                                        {channel.lastActivityAt && <span>Last activity <RelativeTime at={channel.lastActivityAt} /></span>}
-                                        {channel.qualityRating && <span>Quality {channel.qualityRating}</span>}
-                                    </p>
+                                <div className="flex min-w-0 items-start gap-3">
+                                    <span aria-hidden className={cn("grid size-9 shrink-0 place-items-center rounded-lg text-white", type === "whatsapp" ? "bg-green-600" : "bg-sky-500")}><ChannelIconGlyph className="size-4.5" /></span>
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-medium">{channel.displayName}{channel.phoneNumber ? ` · ${channel.phoneNumber}` : ""}</p>
+                                        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                                            {channel.demo && <StatusBadge status="demo" />}<StatusBadge status={channel.status} />
+                                            {channel.isDefault && <Pill tone="orange">Default</Pill>}
+                                            {channel.lastActivityAt && <span>Last activity <RelativeTime at={channel.lastActivityAt} /></span>}
+                                            {channel.qualityRating && <span>Quality {channel.qualityRating}</span>}
+                                        </p>
+                                    </div>
                                 </div>
                                 <PermissionGate permission="channels.manage">
                                     <div className="flex gap-2">
@@ -67,7 +72,7 @@ export function ChannelSetup({ type }: { type: "whatsapp" | "sms" }) {
                                             <Button size="sm" variant="outline" onClick={() => run(() => setDefault({ businessId, channelId: channel._id }))}>Make default</Button>
                                         )}
                                         {channel.status === "connected" ? (
-                                            <Button size="sm" variant="ghost" onClick={() => setConfirming(channel._id)}>Disconnect</Button>
+                                            <Button size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setConfirming(channel._id)}>Disconnect</Button>
                                         ) : channel.demo ? (
                                             <Button size="sm" variant="outline" onClick={() => run(() => connectDemo({ businessId }))}>Reconnect demo</Button>
                                         ) : null}
@@ -81,12 +86,17 @@ export function ChannelSetup({ type }: { type: "whatsapp" | "sms" }) {
             <Panel title={`Connect ${label}`} description={type === "whatsapp"
                 ? "Connecting your own number uses Meta's embedded signup. It needs a verified Meta Business account and takes a few minutes."
                 : "Named senders (3–11 letters or numbers) are usually one-way; customers reply to a phone number sender. Some countries require sender registration."}>
-                <ol className="grid gap-2 text-sm">
+                <ol className="grid text-sm">
                     {STEPS[type].map((step, index) => (
-                        <li key={step} className="flex gap-3"><span className="grid size-6 shrink-0 place-items-center rounded-full border text-xs">{index + 1}</span>{step}</li>
+                        <li key={step} className="group/step relative flex items-start gap-3 pb-3 last:pb-0">
+                            <span aria-hidden className="absolute top-6 bottom-0 left-3 w-px bg-border group-last/step:hidden" />
+                            <span className="relative grid size-6 shrink-0 place-items-center rounded-full border-2 border-primary/50 bg-card text-xs font-medium text-primary tabular-nums">{index + 1}</span>
+                            <span className="pt-0.5">{step}</span>
+                        </li>
                     ))}
                 </ol>
-                <p className="rounded-md bg-muted p-3 text-sm">
+                <p className="flex items-start gap-2.5 rounded-xl border border-primary/20 bg-primary/5 px-3.5 py-2.5 text-sm">
+                    <IconInfoCircle aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
                     {type === "whatsapp"
                         ? overview?.whatsappSignupAvailable ? "Live WhatsApp signup is being enabled for your workspace. Until then, use the demo channel or book a setup call." : "Live WhatsApp connection isn't available on this workspace yet. Use the demo channel to try everything now, or book a setup call and we'll connect your number with you."
                         : "Live SMS sending isn't available yet while we finalise our SMS provider. Use the demo SMS channel to try everything now."}

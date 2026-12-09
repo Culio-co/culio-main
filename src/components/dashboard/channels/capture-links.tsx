@@ -3,19 +3,40 @@
 import { Checkbox } from "@/components/ui/checkbox"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
-import { useState } from "react"
+import { useState, type ComponentType } from "react"
+import { IconAd, IconBrandGoogle, IconBrandInstagram, IconCode, IconLink, IconPlus, IconQrcode } from "@tabler/icons-react"
 import { useMutation } from "convex/react"
 import type { Id } from "../../../../convex/_generated/dataModel"
 import { api } from "../../../../convex/_generated/api"
-import { DataTable, EmptyState, PageBody, PageHeader, PermissionGate, RelativeTime, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { BackLink, DataTable, EmptyState, PageBody, PageHeader, PermissionGate, Pill, RelativeTime, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
+import { StackedInput, StackedTextarea } from "@/components/ui/stacked-input"
 import { FormField, selectClass } from "@/components/dashboard/messaging/form"
 import { CAPTURE_KIND_LABELS, CAPTURE_PRESETS, type CaptureKind } from "./capture-labels"
+import { cn } from "@/lib/utils"
 
 const KINDS: CaptureKind[] = ["qr", "whatsapp_link", "website_widget", "instagram", "google_business"]
+
+const KIND_STYLE: Record<CaptureKind, { icon: ComponentType<{ className?: string }>; tint: string }> = {
+    qr: { icon: IconQrcode, tint: "bg-orange-500" },
+    whatsapp_link: { icon: IconLink, tint: "bg-green-600" },
+    website_widget: { icon: IconCode, tint: "bg-indigo-500" },
+    instagram: { icon: IconBrandInstagram, tint: "bg-pink-500" },
+    google_business: { icon: IconBrandGoogle, tint: "bg-sky-600" },
+    ad: { icon: IconAd, tint: "bg-violet-500" },
+}
+
+/** A coloured icon chip for a QR code or link type. */
+export function CaptureKindIcon({ kind, className }: { kind: CaptureKind; className?: string }) {
+    const style = KIND_STYLE[kind] ?? KIND_STYLE.qr
+    const Icon = style.icon
+    return (
+        <span aria-hidden className={cn("grid size-6 shrink-0 place-items-center rounded-md text-white", style.tint, className)}>
+            <Icon className="size-3.5" />
+        </span>
+    )
+}
 
 /** Spec §7.9 QR codes and links: list, plus the "Generate QR code" dialog (opened by ?new=1&kind=…). */
 export function CaptureLinks() {
@@ -26,21 +47,21 @@ export function CaptureLinks() {
     const rows = results ?? []
     return (
         <PageBody>
-            <PageHeader title="QR codes and links" breadcrumb={<Link className="text-sm text-muted-foreground hover:underline" href="/dashboard/channels">Channels</Link>}
+            <PageHeader title="QR codes and links" breadcrumb={<BackLink href="/dashboard/channels">Channels</BackLink>}
                 description="Each code opens a chat with a ready-to-send message, so new leads arrive tagged and attributed."
-                actions={<PermissionGate permission="channels.manage"><Button onClick={() => setOpen(true)}>Generate QR code</Button></PermissionGate>} />
+                actions={<PermissionGate permission="channels.manage"><Button onClick={() => setOpen(true)}><IconPlus aria-hidden />Generate QR code</Button></PermissionGate>} />
             <DataTable
                 rows={rows} getRowId={row => row._id} loading={status === "LoadingFirstPage"}
                 loadMore={status === "CanLoadMore" ? () => loadMore(25) : undefined} loadingMore={status === "LoadingMore"}
-                empty={<EmptyState title="No QR codes or links yet" body="Create a code for your counter, menu or flyers. Customers scan it and a chat opens with your message ready to send."
-                    actions={<PermissionGate permission="channels.manage"><Button onClick={() => setOpen(true)}>Generate QR code</Button></PermissionGate>} />}
+                empty={<EmptyState icon={<IconQrcode aria-hidden />} title="No QR codes or links yet" body="Create a code for your counter, menu or flyers. Customers scan it and a chat opens with your message ready to send."
+                    actions={<PermissionGate permission="channels.manage"><Button onClick={() => setOpen(true)}><IconPlus aria-hidden />Generate QR code</Button></PermissionGate>} />}
                 columns={[
-                    { id: "name", header: "Name", accessorFn: row => row.name, cell: ({ row }) => <Link className="font-medium underline-offset-4 hover:underline" href={`/dashboard/channels/qr/${row.original._id}`}>{row.original.name}</Link> },
-                    { id: "kind", header: "Type", accessorFn: row => CAPTURE_KIND_LABELS[row.kind] },
-                    { id: "channel", header: "Opens", accessorFn: row => `${row.destination === "sms" ? "SMS" : "WhatsApp"}${row.demo ? " (demo)" : ""}` },
+                    { id: "name", header: "Name", accessorFn: row => row.name, cell: ({ row }) => <span className="flex items-center gap-2.5"><CaptureKindIcon kind={row.original.kind} /><Link className="font-medium underline-offset-4 hover:underline" href={`/dashboard/channels/qr/${row.original._id}`}>{row.original.name}</Link></span> },
+                    { id: "kind", header: "Type", accessorFn: row => CAPTURE_KIND_LABELS[row.kind], cell: ({ row }) => <span className="text-muted-foreground">{CAPTURE_KIND_LABELS[row.original.kind]}</span> },
+                    { id: "channel", header: "Opens", accessorFn: row => `${row.destination === "sms" ? "SMS" : "WhatsApp"}${row.demo ? " (demo)" : ""}`, cell: ({ row }) => <span className="inline-flex items-center gap-1.5">{row.original.destination === "sms" ? "SMS" : "WhatsApp"}{row.original.demo && <Pill>Demo</Pill>}</span> },
                     { id: "scans", header: "Scans", accessorFn: row => row.stats.scans },
                     { id: "leads", header: "Leads", accessorFn: row => row.stats.leads },
-                    { id: "created", header: "Created", accessorFn: row => row.createdAt, cell: ({ row }) => <RelativeTime at={row.original.createdAt} /> },
+                    { id: "created", header: "Created", accessorFn: row => row.createdAt, cell: ({ row }) => <span className="text-muted-foreground"><RelativeTime at={row.original.createdAt} /></span> },
                 ]}
             />
             <CreateLinkDialog open={open} onOpenChange={setOpen} initialKind={initialKind} />
@@ -99,9 +120,10 @@ function CreateLinkDialog({ open, onOpenChange, initialKind }: { open: boolean; 
                             {KINDS.map(value => <option key={value} value={value}>{CAPTURE_KIND_LABELS[value]}</option>)}
                         </select>
                     </FormField>
-                    <FormField id="link-name" label="Name" hint="Only your team sees this, e.g. “Front counter”.">
-                        <Input id="link-name" value={name} onChange={event => setName(event.target.value)} maxLength={80} required />
-                    </FormField>
+                    <div className="grid gap-1.5">
+                        <StackedInput id="link-name" label="Name" value={name} onChange={event => setName(event.target.value)} maxLength={80} required aria-describedby="link-name-hint" />
+                        <p id="link-name-hint" className="px-1 text-xs text-muted-foreground">Only your team sees this, e.g. “Front counter”.</p>
+                    </div>
                     <FormField id="link-channel" label="Opens a chat on">
                         <select id="link-channel" className={selectClass} value={chosenChannel} onChange={event => setChannelId(event.target.value)} required>
                             {connected.length === 0 && <option value="">No connected channel</option>}
@@ -117,15 +139,16 @@ function CreateLinkDialog({ open, onOpenChange, initialKind }: { open: boolean; 
                             {CAPTURE_PRESETS.map(preset => <option key={preset.key} value={preset.key}>{preset.label}</option>)}
                         </select>
                     </FormField>
-                    <FormField id="link-message" label="Opening message" hint={`${openingMessage.length}/300. A short reference code is added automatically.`}>
-                        <Textarea id="link-message" value={openingMessage} onChange={event => setOpeningMessage(event.target.value)} maxLength={300} rows={3} required />
-                    </FormField>
+                    <div className="grid gap-1.5">
+                        <StackedTextarea id="link-message" label="Opening message" value={openingMessage} onChange={event => setOpeningMessage(event.target.value)} maxLength={300} rows={3} required aria-describedby="link-message-hint" />
+                        <p id="link-message-hint" className="px-1 text-xs text-muted-foreground">{openingMessage.length}/300. A short reference code is added automatically.</p>
+                    </div>
                     {options && options.tags.length > 0 && (
                         <fieldset className="grid gap-2">
-                            <legend className="text-sm font-medium">Tag new leads</legend>
-                            <div className="flex flex-wrap gap-3">
+                            <legend className="mb-2 text-sm text-muted-foreground">Tag new leads</legend>
+                            <div className="flex flex-wrap gap-2">
                                 {options.tags.map(tag => (
-                                    <label key={tag._id} className="flex items-center gap-2 text-sm">
+                                    <label key={tag._id} className="flex cursor-pointer items-center gap-2 rounded-lg border border-edge bg-card py-1.5 pr-3 pl-2 text-sm has-[[data-checked]]:border-primary/40 has-[[data-checked]]:bg-primary/5">
                                         <Checkbox checked={tagIds.includes(tag._id)} onCheckedChange={checked => setTagIds(checked ? [...tagIds, tag._id] : tagIds.filter(id => id !== tag._id))} />
                                         {tag.name}
                                     </label>

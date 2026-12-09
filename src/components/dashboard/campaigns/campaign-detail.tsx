@@ -7,12 +7,14 @@ import { useMutation } from "convex/react"
 import { toast } from "sonner"
 import type { Id } from "../../../../convex/_generated/dataModel"
 import { api } from "../../../../convex/_generated/api"
-import { ConfirmDialog, DataTable, Money, PageBody, PageHeader, RelativeTime, StatCard, StatusBadge, SystemBanner, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { IconChecks, IconMessageReply, IconSend, IconTargetArrow } from "@tabler/icons-react"
+import { BackLink, ConfirmDialog, DataTable, Money, PageBody, PageHeader, RelativeTime, StatCard, StatGrid, StatusBadge, SystemBanner, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { FAILURE_REASON_LABELS, PhonePreview, type FailureReason } from "@/components/dashboard/messaging"
 import { FormField, LinkButton, Panel } from "@/components/dashboard/messaging/form"
+import type { ReactNode } from "react"
 import { GOAL_LABELS, STRATEGY_LABELS } from "./labels"
 
 const percent = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : "—")
@@ -37,13 +39,13 @@ export function CampaignDetail({ campaignId }: { campaignId: Id<"campaigns"> }) 
 
     return (
         <PageBody>
-            <PageHeader title={campaign.name} breadcrumb={<Link className="text-sm text-muted-foreground hover:underline" href="/dashboard/campaigns">Campaigns</Link>}
+            <PageHeader title={campaign.name} breadcrumb={<BackLink href="/dashboard/campaigns">Campaigns</BackLink>}
                 description={`${GOAL_LABELS[campaign.goal]} · ${STRATEGY_LABELS[campaign.channelStrategy]} · ${segment ? segment.name : campaign.audience.type === "contacts" ? "Chosen contacts" : "No audience"}`}
                 actions={<div className="flex flex-wrap items-center gap-2">
                     <StatusBadge status={campaign.status} />
-                    {campaign.status === "draft" && can("campaigns.manage") && <LinkButton href={`/dashboard/campaigns/${campaign._id}/edit`}>Continue editing</LinkButton>}
-                    {can("campaigns.manage") && <Button variant="outline" onClick={async () => { const id = await run(() => duplicate({ businessId, campaignId })); if (id) router.push(`/dashboard/campaigns/${id}/edit`) }}>Duplicate</Button>}
                     {(active || campaign.status === "pending_approval") && can("campaigns.send") && <Button variant="ghost" onClick={() => setCancelling(true)}>Cancel</Button>}
+                    {can("campaigns.manage") && <Button variant="outline" onClick={async () => { const id = await run(() => duplicate({ businessId, campaignId })); if (id) router.push(`/dashboard/campaigns/${id}/edit`) }}>Duplicate</Button>}
+                    {campaign.status === "draft" && can("campaigns.manage") && <LinkButton href={`/dashboard/campaigns/${campaign._id}/edit`}>Continue editing</LinkButton>}
                 </div>} />
             {campaign.status === "scheduled" && campaign.scheduledAt && <SystemBanner>Scheduled for {new Date(campaign.scheduledAt).toLocaleString()}.</SystemBanner>}
             {campaign.status === "failed" && <SystemBanner severity="critical">This campaign could not be sent: {campaign.failureDetail}</SystemBanner>}
@@ -58,44 +60,51 @@ export function CampaignDetail({ campaignId }: { campaignId: Id<"campaigns"> }) 
                     ) : <p className="text-sm text-muted-foreground">An owner or admin will review it.</p>}
                 </Panel>
             )}
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <StatCard label="Sent" value={stats.sent.toLocaleString()} comparison={estimate ? `of ${estimate.audience.toLocaleString()} in the audience` : undefined} />
-                <StatCard label="Delivered" value={stats.delivered.toLocaleString()} comparison={`${percent(stats.delivered, stats.sent)} of sent`} />
-                <StatCard label="Replies" value={stats.replies.toLocaleString()} comparison={`${percent(stats.replies, stats.delivered)} of delivered`} />
-                <StatCard label="Conversions" value={stats.conversions.toLocaleString()} comparison={`${percent(stats.conversions, stats.delivered)} of delivered`} />
-            </div>
+            <StatGrid label="Campaign results">
+                <StatCard label="Sent" icon={<IconSend aria-hidden />} tint="orange" value={stats.sent.toLocaleString()} comparison={estimate ? `of ${estimate.audience.toLocaleString()} in the audience` : undefined} />
+                <StatCard label="Delivered" icon={<IconChecks aria-hidden />} tint="sky" value={stats.delivered.toLocaleString()} comparison={`${percent(stats.delivered, stats.sent)} of sent`} />
+                <StatCard label="Replies" icon={<IconMessageReply aria-hidden />} tint="green" value={stats.replies.toLocaleString()} comparison={`${percent(stats.replies, stats.delivered)} of delivered`} />
+                <StatCard label="Conversions" icon={<IconTargetArrow aria-hidden />} tint="indigo" value={stats.conversions.toLocaleString()} comparison={`${percent(stats.conversions, stats.delivered)} of delivered`} />
+            </StatGrid>
             <Panel title="Funnel">
-                <ol className="grid gap-2">
+                <ol className="grid gap-3">
                     {([["Queued", stats.queued], ["Sent", stats.sent], ["Delivered", stats.delivered], ["Read (WhatsApp)", stats.read], ["Replied", stats.replies], ["Converted", stats.conversions], ["Opted out", stats.optOuts]] as const).map(([label, value]) => (
-                        <li key={label} className="grid grid-cols-[9rem_1fr_4rem] items-center gap-3 text-sm">
-                            <span>{label}</span>
-                            <span className="h-2 overflow-hidden rounded-full bg-muted"><span className="block h-full bg-primary" style={{ width: stats.queued ? `${Math.min(100, (value / stats.queued) * 100)}%` : "0%" }} /></span>
-                            <span className="text-right tabular-nums">{value.toLocaleString()}</span>
+                        <li key={label} className="grid grid-cols-[minmax(6rem,9rem)_1fr_4rem] items-center gap-3 text-sm">
+                            <span className="text-muted-foreground">{label}</span>
+                            <span className="h-2 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: stats.queued ? `${Math.min(100, (value / stats.queued) * 100)}%` : "0%" }} /></span>
+                            <span className="text-right font-medium tabular-nums">{value.toLocaleString()}</span>
                         </li>
                     ))}
                 </ol>
-                <p className="text-xs text-muted-foreground">{stats.skipped.toLocaleString()} skipped (opted out, no consent or no channel) · {stats.failed.toLocaleString()} failed{stats.creditsUsed ? ` · ${stats.creditsUsed} SMS credits used` : ""}</p>
+                <p className="border-t border-edge pt-3 text-xs text-muted-foreground">{stats.skipped.toLocaleString()} skipped (opted out, no consent or no channel) · {stats.failed.toLocaleString()} failed{stats.creditsUsed ? ` · ${stats.creditsUsed} SMS credits used` : ""}</p>
             </Panel>
-            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-                <div className="grid content-start gap-6">
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+                <div className="grid min-w-0 content-start gap-5">
                     <Replies campaignId={campaignId} />
                     <FailedRecipients campaignId={campaignId} />
                     <Panel title="Timeline">
                         {!timeline ? <Skeleton className="h-16" /> : timeline.length === 0 ? <p className="text-sm text-muted-foreground">Nothing yet.</p> : (
-                            <ul className="grid gap-2 text-sm">{timeline.map(event => <li key={`${event.type}-${event.at}`}><RelativeTime at={event.at} /> · {event.summary}</li>)}</ul>
+                            <ul className="ml-1.5 grid border-l border-edge text-sm">
+                                {timeline.map(event => (
+                                    <li key={`${event.type}-${event.at}`} className="relative flex flex-wrap justify-between gap-x-3 gap-y-0.5 py-2.5 pl-5 before:absolute before:top-4 before:-left-[5.5px] before:size-2.5 before:rounded-full before:border-2 before:border-primary before:bg-card">
+                                        <span>{event.summary}</span>
+                                        <span className="text-xs text-muted-foreground"><RelativeTime at={event.at} /></span>
+                                    </li>
+                                ))}
+                            </ul>
                         )}
                     </Panel>
                 </div>
-                <div className="grid content-start gap-6">
-                    <Panel title="Message">
+                <div className="grid content-start gap-5 lg:sticky lg:top-4 lg:self-start">
+                    <Panel title="Message" bodyClassName="justify-items-center bg-muted/30">
                         {template ? <PhonePreview channel="whatsapp" body={template.body} footer={template.footer} buttons={template.buttons} senderName="Your business" templateStatus={template.status} />
                             : <PhonePreview channel="sms" body={campaign.message.smsBody ?? campaign.message.body} senderName="Your business" />}
                     </Panel>
                     {estimate && (
                         <Panel title="Cost estimate">
-                            <dl className="grid grid-cols-[1fr_auto] gap-1 text-sm">
-                                <dt className="text-muted-foreground">WhatsApp</dt><dd><Money minor={estimate.whatsappCostMinor} currency={estimate.currency} /></dd>
-                                <dt className="text-muted-foreground">SMS credits</dt><dd>{estimate.smsCredits}</dd>
+                            <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm">
+                                <dt className="text-muted-foreground">WhatsApp</dt><dd className="text-right font-medium tabular-nums"><Money minor={estimate.whatsappCostMinor} currency={estimate.currency} /></dd>
+                                <dt className="text-muted-foreground">SMS credits</dt><dd className="text-right font-medium tabular-nums">{estimate.smsCredits}</dd>
                             </dl>
                         </Panel>
                     )}
@@ -111,17 +120,17 @@ export function CampaignDetail({ campaignId }: { campaignId: Id<"campaigns"> }) 
 function Replies({ campaignId }: { campaignId: Id<"campaigns"> }) {
     const { results, status, loadMore } = useWorkspacePaginatedQuery(api.campaigns.queries.replies, { campaignId }, 20)
     return (
-        <Panel title="Replies">
+        <TableSection title="Replies">
             <DataTable rows={results} getRowId={row => row.contactId} loading={status === "LoadingFirstPage"}
                 loadMore={status === "CanLoadMore" ? () => loadMore(20) : undefined} loadingMore={status === "LoadingMore"}
-                empty={<p className="text-sm text-muted-foreground">No replies yet.</p>}
+                empty={<p className="rounded-xl border border-edge bg-card px-4 py-6 text-center text-sm text-muted-foreground">No replies yet.</p>}
                 columns={[
                     { id: "contact", header: "Contact", accessorFn: row => row.contactName ?? row.phone, cell: ({ row }) => row.original.conversationId
-                        ? <Link className="underline-offset-4 hover:underline" href={`/dashboard/inbox/${row.original.conversationId}`}>{row.original.contactName ?? row.original.phone}</Link>
+                        ? <Link className="font-medium underline-offset-4 hover:underline" href={`/dashboard/inbox/${row.original.conversationId}`}>{row.original.contactName ?? row.original.phone}</Link>
                         : row.original.contactName ?? row.original.phone },
-                    { id: "replied", header: "Replied", accessorFn: row => row.repliedAt, cell: ({ row }) => <RelativeTime at={row.original.repliedAt} /> },
+                    { id: "replied", header: "Replied", accessorFn: row => row.repliedAt, cell: ({ row }) => <span className="text-muted-foreground"><RelativeTime at={row.original.repliedAt} /></span> },
                 ]} />
-        </Panel>
+        </TableSection>
     )
 }
 
@@ -129,14 +138,25 @@ function FailedRecipients({ campaignId }: { campaignId: Id<"campaigns"> }) {
     const { results, status, loadMore } = useWorkspacePaginatedQuery(api.campaigns.queries.recipients, { campaignId, status: "failed" }, 20)
     if (status !== "LoadingFirstPage" && results.length === 0) return null
     return (
-        <Panel title="Failed deliveries">
+        <TableSection title="Failed deliveries">
             <DataTable rows={results} getRowId={row => row._id} loading={status === "LoadingFirstPage"}
                 loadMore={status === "CanLoadMore" ? () => loadMore(20) : undefined} loadingMore={status === "LoadingMore"} empty={null}
                 columns={[
                     { id: "contact", header: "Contact", accessorFn: row => row.contactName ?? row.phone },
                     { id: "channel", header: "Channel", accessorFn: row => row.channel === "sms" ? "SMS" : "WhatsApp" },
-                    { id: "reason", header: "Reason", accessorFn: row => row.skipReason ? FAILURE_REASON_LABELS[row.skipReason as FailureReason] : "Unknown" },
+                    { id: "reason", header: "Reason", accessorFn: row => row.skipReason ? FAILURE_REASON_LABELS[row.skipReason as FailureReason] : "Unknown",
+                        cell: ({ row }) => <span className="text-destructive">{row.original.skipReason ? FAILURE_REASON_LABELS[row.original.skipReason as FailureReason] : "Unknown"}</span> },
                 ]} />
-        </Panel>
+        </TableSection>
+    )
+}
+
+/** A heading over a bare DataTable, so the table card isn't nested inside another card. */
+function TableSection({ title, children }: { title: string; children: ReactNode }) {
+    return (
+        <section className="grid min-w-0 gap-2.5">
+            <h2 className="px-1 text-base font-medium tracking-tight">{title}</h2>
+            {children}
+        </section>
     )
 }

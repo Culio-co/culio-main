@@ -1,34 +1,42 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { Background, Controls, Handle, MarkerType, Position, ReactFlow, type Connection, type Edge, type EdgeChangeset, type Node, type NodeChangeset, type NodeProps } from "@xyflow/react"
+import { Background, BackgroundVariant, Controls, Handle, MarkerType, Position, ReactFlow, type Connection, type Edge, type EdgeChangeset, type Node, type NodeChangeset, type NodeProps } from "@xyflow/react"
 import "@xyflow/react/dist/style.css"
 import { BLOCK_LABELS, requiredBranches, type BlockType, type Graph, type GraphNode } from "../../../../convex/automations/graph"
 import { cn } from "@/lib/utils"
-import { describeBlock } from "./blocks"
+import { BlockIcon, describeBlock } from "./blocks"
 
 type BlockData = { node: GraphNode; summary: string; issue?: string; reached?: number; branches: string[] }
 type BlockNode = Node<BlockData, "block">
+
+const handleClassName = "size-2! rounded-full! border-edge! bg-card! ring-2 ring-sidebar"
 
 function BlockCard({ data, selected }: NodeProps<BlockNode>) {
     const { node, summary, issue, reached, branches } = data
     const isTrigger = node.type === "trigger"
     return (
-        <div className={cn("w-60 rounded-lg border bg-card px-3 py-2 text-left shadow-sm", selected && "ring-2 ring-primary", issue && "border-destructive")}>
-            {!isTrigger && <Handle type="target" position={Position.Top} />}
-            <div className="flex items-center justify-between gap-2">
-                <span className={cn("text-xs font-medium uppercase tracking-wide", isTrigger ? "text-primary" : "text-muted-foreground")}>{BLOCK_LABELS[node.type as BlockType] ?? node.type}</span>
-                {reached !== undefined && reached > 0 && <span className="text-xs tabular-nums text-muted-foreground">{reached.toLocaleString()} reached</span>}
+        <div className={cn("w-60 rounded-xl border border-edge bg-card p-3 text-left shadow-xs transition-shadow hover:shadow-sm",
+            selected && "border-primary/50 ring-2 ring-primary/25", issue && "border-destructive/50")}>
+            {!isTrigger && <Handle type="target" position={Position.Top} className={handleClassName} />}
+            <div className="flex items-start gap-2.5">
+                <BlockIcon type={node.type} className="size-7 rounded-lg" />
+                <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-sm leading-tight font-medium">{BLOCK_LABELS[node.type as BlockType] ?? node.type}</span>
+                        {reached !== undefined && reached > 0 && <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{reached.toLocaleString()} reached</span>}
+                    </div>
+                    <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{summary}</p>
+                </div>
             </div>
-            <p className="mt-1 line-clamp-2 text-sm">{summary}</p>
-            {issue && <p className="mt-1 text-xs text-destructive">{issue}</p>}
+            {issue && <p className="mt-2 rounded-md bg-destructive/6 px-2 py-1 text-xs text-destructive">{issue}</p>}
             {branches.length > 1 && (
-                <div className="mt-2 flex justify-around gap-1">
-                    {branches.map(branch => <span key={branch} className="max-w-20 truncate text-[10px] text-muted-foreground">{branch}</span>)}
+                <div className="mt-2.5 flex justify-around gap-1 border-t border-edge pt-2">
+                    {branches.map(branch => <span key={branch} className="max-w-20 truncate text-[10px] font-medium text-muted-foreground">{branch}</span>)}
                 </div>
             )}
             {branches.map((branch, index) => (
-                <Handle key={branch} id={branch} type="source" position={Position.Bottom} style={{ left: `${((index + 1) / (branches.length + 1)) * 100}%` }} />
+                <Handle key={branch} id={branch} type="source" position={Position.Bottom} className={handleClassName} style={{ left: `${((index + 1) / (branches.length + 1)) * 100}%` }} />
             ))}
         </div>
     )
@@ -102,9 +110,10 @@ export function FlowCanvas({ graph, issues, reached, selectedId, readOnly, onSel
     return (
         <ReactFlow<BlockNode, Edge> nodes={nodes} edges={edges} nodeTypes={nodeTypes} onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onConnect={onConnect}
             onPaneClick={() => onSelect(null)} nodesDraggable={!readOnly} nodesConnectable={!readOnly} deleteKeyCode={readOnly ? null : ["Backspace", "Delete"]}
-            fitView fitViewOptions={{ padding: 0.2, maxZoom: 1 }} minZoom={0.3}>
-            <Background gap={16} />
-            <Controls showInteractive={false} />
+            fitView fitViewOptions={{ padding: 0.2, maxZoom: 1 }} minZoom={0.3}
+            className="bg-sidebar [&_.react-flow__edge-path]:stroke-muted-foreground/45 [&_.react-flow__edge-textbg]:fill-sidebar [&_.react-flow__edge-text]:fill-muted-foreground [&_.react-flow__edge-text]:text-[11px]">
+            <Background variant={BackgroundVariant.Dots} gap={16} size={1.25} color="color-mix(in oklab, var(--muted-foreground) 28%, transparent)" />
+            <Controls showInteractive={false} className="overflow-hidden rounded-lg border border-edge shadow-none! [&_button]:border-edge! [&_button]:bg-card! [&_button:hover]:bg-muted!" />
         </ReactFlow>
     )
 }

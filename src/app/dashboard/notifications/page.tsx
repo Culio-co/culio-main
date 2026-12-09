@@ -5,9 +5,12 @@ import Link from "next/link"
 import { useMutation } from "convex/react"
 import { api } from "../../../../convex/_generated/api"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { EmptyState, ListSkeleton } from "@/components/dashboard/kit"
+import { IconBell, IconChecks, IconSettings } from "@tabler/icons-react"
+import { EmptyState, ListSkeleton, PageBody, PageHeader } from "@/components/dashboard/kit"
 import { useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit/workspace"
 import { NotificationFeed } from "@/components/dashboard/notifications/feed"
+
+const filterClass = "inline-flex h-7 items-center gap-1.5 rounded-md px-3 text-sm text-muted-foreground transition-colors hover:text-foreground aria-pressed:bg-primary/8 aria-pressed:font-medium aria-pressed:text-primary focus-visible:outline-2 focus-visible:outline-ring"
 
 export default function NotificationsPage() {
   const [unreadOnly, setUnreadOnly] = useState(false)
@@ -18,31 +21,44 @@ export default function NotificationsPage() {
   const run = useRunAction()
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4 p-4 md:p-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Notifications</h1>
-        <Link className="text-sm font-medium underline underline-offset-4" href="/dashboard/notifications/preferences">Preferences</Link>
-      </header>
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant={unreadOnly ? "outline" : "secondary"} aria-pressed={!unreadOnly} onClick={() => setUnreadOnly(false)}>All</Button>
-        <Button variant={unreadOnly ? "secondary" : "outline"} aria-pressed={unreadOnly} onClick={() => setUnreadOnly(true)}>Unread</Button>
-        <Button className="ml-auto" variant="ghost" disabled={!recent?.unread} onClick={() => run(() => mark({ businessId }))}>
-          Mark all read
-        </Button>
+    <PageBody>
+      <PageHeader
+        title="Notifications"
+        description="Workspace alerts for your team, newest first."
+        actions={<>
+          <Button variant="outline" disabled={!recent?.unread} onClick={() => run(() => mark({ businessId }))}>
+            <IconChecks aria-hidden /> Mark all read
+          </Button>
+          <Link className={buttonVariants({ variant: "outline" })} href="/dashboard/notifications/preferences">
+            <IconSettings aria-hidden className="size-4" /> Preferences
+          </Link>
+        </>}
+      />
+      <div className="grid w-full max-w-3xl gap-5">
+        <div className="inline-flex w-fit gap-0.5 rounded-lg border border-edge bg-card p-0.5 shadow-xs">
+          <button type="button" className={filterClass} aria-pressed={!unreadOnly} onClick={() => setUnreadOnly(false)}>All</button>
+          <button type="button" className={filterClass} aria-pressed={unreadOnly} onClick={() => setUnreadOnly(true)}>
+            Unread
+            {!!recent?.unread && <span aria-hidden className="rounded-full bg-primary/10 px-1.5 text-xs text-primary tabular-nums">{recent.unread}{recent.capped ? "+" : ""}</span>}
+          </button>
+        </div>
+        {feed.status === "LoadingFirstPage" ? <ListSkeleton label="Loading notifications…" /> :
+          !feed.results.length && <EmptyState
+            icon={<IconBell aria-hidden />}
+            title={unreadOnly ? "You’re all caught up." : "No notifications yet."}
+            body={unreadOnly ? "There are no unread notifications." : "New workspace alerts will appear here."}
+            actions={unreadOnly
+              ? <Button variant="outline" onClick={() => setUnreadOnly(false)}>Show all notifications</Button>
+              : <Link className={buttonVariants({ variant: "outline" })} href="/dashboard/notifications/preferences">Review preferences</Link>} />}
+        <NotificationFeed items={feed.results} />
+        {(feed.status === "CanLoadMore" || feed.status === "LoadingMore") && (
+          <div className="flex justify-center">
+            <Button variant="outline" loading={feed.status === "LoadingMore"} onClick={() => feed.loadMore(25)}>
+              Load more
+            </Button>
+          </div>
+        )}
       </div>
-      {feed.status === "LoadingFirstPage" ? <ListSkeleton label="Loading notifications…" /> :
-        !feed.results.length && <EmptyState
-          title={unreadOnly ? "You’re all caught up." : "No notifications yet."}
-          body={unreadOnly ? "There are no unread notifications." : "New workspace alerts will appear here."}
-          actions={unreadOnly
-            ? <Button variant="outline" onClick={() => setUnreadOnly(false)}>Show all notifications</Button>
-            : <Link className={buttonVariants({ variant: "outline" })} href="/dashboard/notifications/preferences">Review preferences</Link>} />}
-      <NotificationFeed items={feed.results} />
-      {(feed.status === "CanLoadMore" || feed.status === "LoadingMore") && (
-        <Button variant="outline" loading={feed.status === "LoadingMore"} onClick={() => feed.loadMore(25)}>
-          Load more
-        </Button>
-      )}
-    </div>
+    </PageBody>
   )
 }

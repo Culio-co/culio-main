@@ -5,13 +5,15 @@ import { useState } from "react"
 import { useMutation } from "convex/react"
 import { toast } from "sonner"
 import { api } from "../../../../convex/_generated/api"
-import { ConfirmDialog, EmptyState, PageBody, PageHeader, RelativeTime, StatusBadge, useRunAction, useUpgradeGate, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { BackLink, ConfirmDialog, EmptyState, PageBody, PageHeader, RelativeTime, StatusBadge, useRunAction, useUpgradeGate, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { LinkButton, Panel } from "@/components/dashboard/messaging/form"
 import { deepLinks } from "@/lib/dashboard/deep-links"
 import { CodeBlock } from "./shared"
 import { WebhooksPanel } from "./webhooks-panel"
+import { IntegrationIcon } from "./integrations-list"
+import { IconCircleCheck } from "@tabler/icons-react"
 
 export const INTEGRATION_KEYS = ["website_form", "instagram", "google_business", "meta_ads", "csv_import", "zapier_webhook", "booking", "pos", "shopify", "calendar", "hubspot", "stripe"]
 
@@ -82,9 +84,9 @@ function WebsiteForm() {
 }`} />
                 <p className="text-xs text-muted-foreground">Limits: 30 submissions a minute, 16 KB per request. Repeating the exact same submission within 10 minutes returns 409.</p>
             </Panel>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-edge bg-card p-3">
                 <Button variant="outline" onClick={() => setConfirm("rotate")}>Issue a new form address</Button>
-                <Button variant="ghost" onClick={() => setConfirm("disconnect")}>Disconnect</Button>
+                <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setConfirm("disconnect")}>Disconnect</Button>
             </div>
             <ConfirmDialog open={confirm === "rotate"} onOpenChange={open => { if (!open) setConfirm(null) }} title="Issue a new form address?"
                 consequence="The current snippet stops working straight away. Update your website with the new one." confirmLabel="Issue new address"
@@ -107,7 +109,7 @@ function Webhooks() {
             <Panel title="Sending leads into Culio" description="Use the website form address as the URL of a Zapier “Webhooks by Zapier → POST” step.">
                 <div><LinkButton variant="outline" href="/dashboard/integrations/website_form">Open the website form</LinkButton></div>
             </Panel>
-            <p className="text-sm text-muted-foreground">Need the API? <Link className="underline underline-offset-4" href="/dashboard/settings/api">Create an API key</Link>.</p>
+            <p className="text-sm text-muted-foreground">Need the API? <Link className="font-medium text-foreground underline underline-offset-4 hover:text-primary" href="/dashboard/settings/api">Create an API key</Link>.</p>
         </>
     )
 }
@@ -135,7 +137,7 @@ export function IntegrationDetail({ integrationKey }: { integrationKey: string }
     const card = cards?.find(item => item.key === integrationKey)
     const copy = COPY[integrationKey] ?? { title: card?.name ?? "Integration", description: card?.benefit ?? "" }
     const manage = can("integrations.manage")
-    const breadcrumb = <Link className="text-sm text-muted-foreground hover:underline" href="/dashboard/integrations">Integrations</Link>
+    const breadcrumb = <BackLink href="/dashboard/integrations">Integrations</BackLink>
 
     let body: React.ReactNode = null
     if (!cards) body = <Skeleton className="h-64" />
@@ -153,7 +155,7 @@ export function IntegrationDetail({ integrationKey }: { integrationKey: string }
     else if (integrationKey === "instagram" || integrationKey === "google_business") {
         body = (
             <Panel title="Create a tracked link" description={integrationKey === "instagram" ? "Put the link in your bio or a story. It opens a chat with your business with a message ready to send." : "Add the link to your Google Business Profile as your chat or booking link."}>
-                {card?.detail && <p className="text-sm">{card.detail} active.</p>}
+                {card?.detail && <p className="w-fit rounded-lg bg-muted/60 px-3 py-1.5 text-sm">{card.detail} active.</p>}
                 <div className="flex flex-wrap gap-2">
                     <LinkButton href={`/dashboard/channels/qr?new=1&kind=${integrationKey}`}>Create a link</LinkButton>
                     <LinkButton variant="outline" href="/dashboard/channels/qr">See all links</LinkButton>
@@ -163,9 +165,9 @@ export function IntegrationDetail({ integrationKey }: { integrationKey: string }
     } else if (integrationKey === "meta_ads") {
         body = (
             <Panel title="How it works" description="When someone messages you from a Click-to-WhatsApp ad, Meta tells Culio which ad it was.">
-                <ul className="grid list-disc gap-1 pl-5 text-sm">
-                    <li>The new contact&apos;s source is set to “Ads”, so Analytics shows how many leads and sales ads bring.</li>
-                    <li>It works with a connected WhatsApp Business number. The demo channel can&apos;t receive ad traffic.</li>
+                <ul className="grid divide-y divide-edge text-sm">
+                    <li className="flex gap-2.5 pb-3"><IconCircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />The new contact&apos;s source is set to “Ads”, so Analytics shows how many leads and sales ads bring.</li>
+                    <li className="flex gap-2.5 pt-3"><IconCircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />It works with a connected WhatsApp Business number. The demo channel can&apos;t receive ad traffic.</li>
                 </ul>
                 <div><LinkButton variant="outline" href={deepLinks.whatsapp}>WhatsApp channel</LinkButton></div>
             </Panel>
@@ -174,7 +176,7 @@ export function IntegrationDetail({ integrationKey }: { integrationKey: string }
 
     return (
         <PageBody>
-            <PageHeader title={copy.title} description={copy.description} breadcrumb={breadcrumb} />
+            <PageHeader title={<span className="flex items-center gap-2.5"><IntegrationIcon integrationKey={integrationKey} className="size-8 [&>svg]:size-4" />{copy.title}</span>} description={copy.description} breadcrumb={breadcrumb} />
             {body}
         </PageBody>
     )
