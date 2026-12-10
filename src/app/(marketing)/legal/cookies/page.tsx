@@ -87,12 +87,19 @@ const sections: LegalSection[] = [
         id: "analytics",
         title: "Analytics",
         content: (
-            <p>
-                We use Vercel Web Analytics to count page views and see which pages are useful. It
-                doesn&apos;t use cookies, doesn&apos;t follow you across other websites, and
-                doesn&apos;t build advertising profiles. Page views on sign-in links and invitations
-                are left out so that private links are never recorded.
-            </p>
+            <>
+                <p>
+                    We use Vercel Web Analytics to count page views and see which pages are useful. It
+                    doesn&apos;t use cookies, doesn&apos;t follow you across other websites, and
+                    doesn&apos;t build advertising profiles. Page views on sign-in links and invitations
+                    are left out so that private links are never recorded.
+                </p>
+                <p>
+                    If you allow Measurement cookies, we load Google Analytics through Google Tag
+                    Manager on our public marketing pages to measure visits and how people use the
+                    site. You can change your choice in the site&apos;s cookie settings.
+                </p>
+            </>
         ),
     },
     {
