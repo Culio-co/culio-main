@@ -1,6 +1,7 @@
 import { ConsentManagerProvider } from "@c15t/nextjs"
 
 import { ConsentControls } from "./consent-controls"
+import { MarketingAnalytics } from "./marketing-analytics"
 
 export function ConsentManager({ children }: { children: React.ReactNode }) {
   return (
@@ -12,8 +13,10 @@ export function ConsentManager({ children }: { children: React.ReactNode }) {
         ignoreGeoLocation: true,
       }}
     >
-      <ConsentControls />
-      {children}
+      <MarketingAnalytics>
+        <ConsentControls />
+        {children}
+      </MarketingAnalytics>
     </ConsentManagerProvider>
   )
 }
