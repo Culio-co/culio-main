@@ -3,7 +3,7 @@
 import { useConsentManager } from "@c15t/nextjs/client"
 import { useEffect, useRef } from "react"
 
-import { META_PIXEL_ID as pixelId } from "@/lib/meta-pixel-config"
+import { CONSENT_COOKIE_NAME, hasSavedMarketingConsent, META_PIXEL_ID as pixelId } from "@/lib/meta-pixel-config"
 
 type PixelCommand = [string, ...(string | boolean | { eventID: string } | Record<string, never>)[]]
 type Pixel = {
@@ -16,6 +16,38 @@ type Pixel = {
 }
 
 let initialized = false
+
+type PageView = { eventId?: string; serverSent: boolean }
+
+function scheduleServerPageView(view: PageView) {
+  const { eventId } = view
+  if (!eventId || view.serverSent) return
+
+  const prefix = `${CONSENT_COOKIE_NAME}=`
+  const sendIfConsented = () => {
+    const saved = document.cookie.split(/;\s*/).find((cookie) => cookie.startsWith(prefix))
+    if (!hasSavedMarketingConsent(saved?.slice(prefix.length))) return false
+
+    view.serverSent = true
+    void fetch("/api/marketing/page-view", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ eventId }),
+      keepalive: true,
+    }).catch(() => {
+      // The browser event can still be delivered when the server request fails.
+    })
+    return true
+  }
+
+  if (sendIfConsented()) return
+  // c15t updates its React state before the consent request persists the cookie.
+  const deadline = Date.now() + 8000
+  const timer = window.setInterval(() => {
+    if (Date.now() >= deadline || sendIfConsented()) window.clearInterval(timer)
+  }, 100)
+  return () => window.clearInterval(timer)
+}
 
 function getPixel() {
   const browser = window as Window & { fbq?: Pixel; _fbq?: Pixel }
@@ -43,11 +75,11 @@ function getPixel() {
 export function MetaPixel() {
   const { hasConsentFor } = useConsentManager()
   const allowed = hasConsentFor("marketing")
-  const tracked = useRef(false)
+  const pageView = useRef<PageView | null>(null)
 
   useEffect(() => {
     if (!allowed) {
-      tracked.current = false
+      pageView.current = null
       return
     }
 
@@ -58,25 +90,21 @@ export function MetaPixel() {
       pixel("init", pixelId)
       initialized = true
     }
-    if (!tracked.current) {
-      tracked.current = true
+    if (!pageView.current) {
       const eventId = globalThis.crypto?.randomUUID?.()
+      pageView.current = { eventId, serverSent: false }
       if (eventId) {
         pixel("trackSingle", pixelId, "PageView", {}, { eventID: eventId })
-        void fetch("/api/marketing/page-view", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ eventId }),
-          keepalive: true,
-        }).catch(() => {
-          // The browser event can still be delivered when the server request fails.
-        })
       } else {
         pixel("trackSingle", pixelId, "PageView")
       }
     }
 
-    return () => pixel("consent", "revoke")
+    const stopWaiting = scheduleServerPageView(pageView.current)
+    return () => {
+      stopWaiting?.()
+      pixel("consent", "revoke")
+    }
   }, [allowed])
 
   return null

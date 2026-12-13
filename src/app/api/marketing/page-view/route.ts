@@ -1,7 +1,7 @@
 import { isIP } from "node:net"
 import type { NextRequest } from "next/server"
 
-import { META_PIXEL_ID } from "@/lib/meta-pixel-config"
+import { CONSENT_COOKIE_NAME, hasSavedMarketingConsent, META_PIXEL_ID } from "@/lib/meta-pixel-config"
 
 const marketingOrigins = new Set(["https://culio.co", "https://www.culio.co"])
 const uuid = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i
@@ -27,9 +27,7 @@ export async function POST(request: NextRequest) {
   const homepage = homepageForRequest(request)
   if (!homepage) return new Response(null, { status: 403 })
 
-  // c15t serializes granted categories in the v2 consent cookie, such as c.marketing:1.
-  const consent = request.cookies.get("c15t")?.value
-  if (!consent?.split(",").includes("c.marketing:1")) {
+  if (!hasSavedMarketingConsent(request.cookies.get(CONSENT_COOKIE_NAME)?.value)) {
     return new Response(null, { status: 204 })
   }
 
