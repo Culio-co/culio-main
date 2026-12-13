@@ -49,7 +49,10 @@ const sections: LegalSection[] = [
                     </li>
                     <li>
                         <strong>Marketing.</strong> If you allow Marketing cookies, we use Meta
-                        Pixel on the Culio homepage to measure campaign visits.
+                        Pixel and Meta&apos;s Conversions API on the Culio homepage to measure
+                        campaign visits. For server-side page views, we share the homepage URL,
+                        event time, IP address, browser information and Meta cookie identifiers
+                        where available.
                     </li>
                 </ul>
                 <p>

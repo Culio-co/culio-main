@@ -3,9 +3,9 @@
 import { useConsentManager } from "@c15t/nextjs/client"
 import { useEffect, useRef } from "react"
 
-const pixelId = "1705748157823486"
+import { META_PIXEL_ID as pixelId } from "@/lib/meta-pixel-config"
 
-type PixelCommand = [string, ...(string | boolean)[]]
+type PixelCommand = [string, ...(string | boolean | { eventID: string } | Record<string, never>)[]]
 type Pixel = {
   (...command: PixelCommand): void
   callMethod?: (...command: PixelCommand) => void
@@ -59,8 +59,21 @@ export function MetaPixel() {
       initialized = true
     }
     if (!tracked.current) {
-      pixel("trackSingle", pixelId, "PageView")
       tracked.current = true
+      const eventId = globalThis.crypto?.randomUUID?.()
+      if (eventId) {
+        pixel("trackSingle", pixelId, "PageView", {}, { eventID: eventId })
+        void fetch("/api/marketing/page-view", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ eventId }),
+          keepalive: true,
+        }).catch(() => {
+          // The browser event can still be delivered when the server request fails.
+        })
+      } else {
+        pixel("trackSingle", pixelId, "PageView")
+      }
     }
 
     return () => pixel("consent", "revoke")
