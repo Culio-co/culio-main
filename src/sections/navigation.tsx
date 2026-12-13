@@ -609,7 +609,9 @@ function MenuTrigger({
             type="button"
             aria-expanded={open}
             aria-controls={controls}
-            onMouseEnter={(event) => onOpen(event.currentTarget)}
+            onPointerEnter={(event) => {
+                if (event.pointerType === "mouse") onOpen(event.currentTarget);
+            }}
             onClick={(event) => onToggle(event.currentTarget, event.detail === 0)}
             onKeyDown={(event) => {
                 if (event.key !== "ArrowDown") return;
@@ -855,7 +857,7 @@ export default function Navigation() {
                                 }}
                                 onEnter={(trigger) => showDesktopMenu(menu, trigger, true)}
                                 onToggle={(trigger, keyboard) => {
-                                    if (desktopMenu === menu && keyboard) close();
+                                    if (desktopMenu === menu) close();
                                     else showDesktopMenu(menu, trigger, keyboard);
                                 }}
                             />
