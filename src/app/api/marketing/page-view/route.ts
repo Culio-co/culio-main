@@ -2,19 +2,19 @@ import { isIP } from "node:net"
 import type { NextRequest } from "next/server"
 
 import { META_PIXEL_ID } from "@/lib/meta-pixel-config"
-import { MARKETING_ORIGIN } from "@/lib/site-urls"
 
-const homepage = new URL("/", MARKETING_ORIGIN || "https://culio.co")
+const marketingOrigins = new Set(["https://culio.co", "https://www.culio.co"])
 const uuid = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i
 
-function isHomepageRequest(request: NextRequest) {
+function homepageForRequest(request: NextRequest) {
+  const origin = request.headers.get("origin")
   const referrer = request.headers.get("referer")
-  if (!referrer || request.headers.get("origin") !== homepage.origin) return false
+  if (!origin || !marketingOrigins.has(origin) || !referrer) return null
   try {
     const url = new URL(referrer)
-    return url.origin === homepage.origin && url.pathname === homepage.pathname
+    return url.origin === origin && url.pathname === "/" ? new URL("/", origin) : null
   } catch {
-    return false
+    return null
   }
 }
 
@@ -24,7 +24,8 @@ function metaCookie(request: NextRequest, name: "_fbp" | "_fbc") {
 }
 
 export async function POST(request: NextRequest) {
-  if (!isHomepageRequest(request)) return new Response(null, { status: 403 })
+  const homepage = homepageForRequest(request)
+  if (!homepage) return new Response(null, { status: 403 })
 
   // c15t serializes granted categories in the v2 consent cookie, such as c.marketing:1.
   const consent = request.cookies.get("c15t")?.value
