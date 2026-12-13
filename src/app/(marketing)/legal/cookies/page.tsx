@@ -48,8 +48,8 @@ const sections: LegalSection[] = [
                         such as the demo booking calendar.
                     </li>
                     <li>
-                        <strong>Marketing.</strong> Used to measure campaigns. We don&apos;t use any
-                        today, and we won&apos;t add them without updating this policy.
+                        <strong>Marketing.</strong> If you allow Marketing cookies, we use Meta
+                        Pixel on the Culio homepage to measure campaign visits.
                     </li>
                 </ul>
                 <p>

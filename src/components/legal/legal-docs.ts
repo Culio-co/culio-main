@@ -51,7 +51,7 @@ export const LEGAL_DOCS: LegalDoc[] = [
         title: "Cookie Policy",
         label: "Cookies",
         description: "The cookies and similar storage culio.co uses, and how to change your choices.",
-        updated: "December 2, 2026",
+        updated: "December 13, 2026",
         icon: IconCookieFilled,
         audience: "everyone",
     },

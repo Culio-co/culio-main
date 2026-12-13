@@ -1,3 +1,4 @@
+import { MetaPixel } from "@/components/common/meta-pixel"
 import { Features } from "@/sections/features"
 import { GetStarted } from "@/sections/get-started"
 import { Hero } from "@/sections/hero"
@@ -10,6 +11,7 @@ import { Testimonials } from "@/sections/testimonials"
 const HomePage = () => {
   return (
     <div className="w-screen overflow-x-clip">
+      <MetaPixel />
       <Hero />
       <Industries />
       <HowItWorks />
