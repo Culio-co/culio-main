@@ -21,7 +21,7 @@ import { IconArrowUpRight } from "@tabler/icons-react";
 type Industry = {
     label: string;
     Icon: PhosphorIcon;
-    /** Set when the industry has its own use-case page: the cell links there and gets the underline and arrow. */
+    /** Set when the industry has its own use-case page: the cell links there, shows the arrow, and gets the underline on hover or focus. */
     href?: string;
 };
 
@@ -56,7 +56,7 @@ function IndustryCell({ industry, hidden }: { industry: Industry; hidden: boolea
             <span className="text-base font-medium tracking-tight whitespace-nowrap text-foreground">{label}</span>
             {href && (
                 <>
-                    <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-primary" />
+                    <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 bg-primary opacity-0 transition-opacity duration-200 ease-out group-hover/cell:opacity-100 group-focus-visible/cell:opacity-100" />
                     <span aria-hidden="true" className="absolute right-2.5 bottom-2 md:right-3">
                         <span className="absolute right-[calc(100%+0.25rem)] bottom-0 translate-y-1 text-xs leading-none font-medium tracking-tight whitespace-nowrap text-muted-foreground opacity-0 transition-[opacity,translate] duration-200 ease-out group-hover/cell:translate-y-0 group-hover/cell:text-primary group-hover/cell:opacity-100 group-focus-visible/cell:translate-y-0 group-focus-visible/cell:text-primary group-focus-visible/cell:opacity-100">
                             {STORY_LABEL}
