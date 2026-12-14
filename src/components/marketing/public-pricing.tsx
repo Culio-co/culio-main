@@ -14,7 +14,7 @@ import { activationPlans, type ActivationPlan } from "@/components/onboarding/ac
 import { PricingBillingTabs } from "@/components/onboarding/pricing-billing-tabs"
 import { PricingCurrencyPicker } from "@/components/onboarding/pricing-currency-picker"
 import { buttonVariants } from "@/components/ui/button"
-import { corePlanPrices, formatPrice, type DisplayCurrency } from "@/lib/activation-currency"
+import { CHRISTMAS_DISCOUNT_PERCENT, corePlanPrices, formatPrice, type DisplayCurrency } from "@/lib/activation-currency"
 import { appHref } from "@/lib/site-urls"
 
 import type { CoreBillingPeriod } from "../../../convex/lib/billing"
@@ -65,12 +65,8 @@ export function PublicPricing({ initialCurrency }: { initialCurrency: DisplayCur
     const [currency, setCurrency] = useState(initialCurrency)
     const [period, setPeriod] = useState<CoreBillingPeriod>("annual")
 
-    const prices = corePlanPrices[currency]
-    const yearlyBase = prices.monthlyPrice * 12
-    const fiveYearBase = prices.monthlyPrice * 60
-    const yearlySavings = yearlyBase - prices.annualTotal
-    const fiveYearSavings = fiveYearBase - coreTermTotal(prices, "five-year")
-    const total = coreTermTotal(prices, period)
+    const regularTotal = coreTermTotal(corePlanPrices[currency], period)
+    const offerTotal = regularTotal * (100 - CHRISTMAS_DISCOUNT_PERCENT) / 100
 
     const coreNote = currency === "EUR" || currency === "GBP"
         ? "Checkout is available in USD"
@@ -87,12 +83,18 @@ export function PublicPricing({ initialCurrency }: { initialCurrency: DisplayCur
             promo: { label: `${TRIAL_DAYS} days to explore Culio`, note: "No card required" },
         },
         core: {
-            price: <MoneyTicker amount={total} currency={currency} />,
+            price: (
+                <span className="inline-flex flex-col">
+                    <span className="text-sm font-normal tracking-normal text-muted-foreground">
+                        <span className="sr-only">Regular price </span>
+                        <s>{formatPrice(regularTotal, currency)}</s>
+                    </span>
+                    <MoneyTicker amount={offerTotal} currency={currency} />
+                </span>
+            ),
             suffix: `/${periodLabels[period]}`,
             promo: {
-                label: period === "five-year"
-                    ? `Save ${formatPrice(fiveYearSavings, currency)} over five years`
-                    : `Save ${formatPrice(yearlySavings, currency)} with yearly billing`,
+                label: `Save ${formatPrice(regularTotal - offerTotal, currency)} with the Christmas offer`,
                 note: coreNote,
             },
         },
@@ -129,15 +131,18 @@ export function PublicPricing({ initialCurrency }: { initialCurrency: DisplayCur
                             transition={{ duration: 0.8, ease: enterEase, delay: 0.1 }}
                             className="mx-auto mt-2 max-w-sm text-base text-pretty text-muted-foreground"
                         >
-                            Try your agent for {TRIAL_DAYS} days or go live with Core.
+                            Get {CHRISTMAS_DISCOUNT_PERCENT}% off Core with the Christmas offer.
                         </motion.p>
                         <PricingBillingTabs
                             period={period}
                             disabled={false}
-                            yearlyDiscount={Math.round(yearlySavings / yearlyBase * 100)}
-                            fiveYearDiscount={Math.round(fiveYearSavings / fiveYearBase * 100)}
                             onChange={setPeriod}
                         />
+                        <p className="mx-auto mt-3 max-w-xs text-xs text-muted-foreground">
+                            Self-serve checkout uses standard pricing.{" "}
+                            <Link href="/contact" className="underline underline-offset-2">Contact us</Link>{" "}
+                            about the Christmas offer.
+                        </p>
                     </div>
                 </header>
                 <div id="plans" className="scroll-mt-18 border-y border-dashed">

@@ -1,6 +1,6 @@
 import { useId, useRef, type ReactNode, type RefObject } from "react"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
-import { IconCheck, IconInfoCircle } from "@tabler/icons-react"
+import { IconCheck } from "@tabler/icons-react"
 
 import {
     displayCurrencies,
@@ -21,7 +21,7 @@ export function MoneyTicker({ amount, currency }: {
     const reduced = useReducedMotion()
     const formatted = formatPrice(amount, currency)
     const { symbol } = displayCurrencies[currency]
-    const characters = amount.toLocaleString("en-US").split("")
+    const characters = formatted.slice(symbol.length).split("")
 
     return (
         <span>

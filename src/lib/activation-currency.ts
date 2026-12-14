@@ -1,5 +1,7 @@
 import { corePrices } from "../../convex/lib/regionalPricing"
 
+export const CHRISTMAS_DISCOUNT_PERCENT = 50
+
 export const corePlanPrices = {
     ...corePrices,
     EUR: { monthlyPrice: 45, annualMonthlyPrice: 35, annualTotal: 420 },
