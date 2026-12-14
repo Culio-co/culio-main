@@ -6,8 +6,8 @@ import { cn } from "@/lib/utils"
 type PricingBillingTabsProps = {
     period: CoreBillingPeriod
     disabled: boolean
-    yearlyDiscount: number
-    fiveYearDiscount: number
+    yearlyDiscount?: number
+    fiveYearDiscount?: number
     onChange: (period: CoreBillingPeriod) => void
 }
 

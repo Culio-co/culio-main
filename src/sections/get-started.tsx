@@ -3,6 +3,7 @@
 import { MarketingDither } from "@/components/common/marketing-dither";
 import { Button } from "@/components/ui/button";
 import { appHref } from "@/lib/site-urls";
+import { CHRISTMAS_DISCOUNT_PERCENT } from "@/lib/activation-currency";
 import { ChatThread, LEFT, RIGHT } from "@/components/get-started/chat-thread";
 import { IconArrowRight } from "@tabler/icons-react";
 import { useInView, useReducedMotion } from "motion/react";
@@ -81,7 +82,7 @@ export function GetStarted() {
                             Start for free
                         </Button>
                         <Button nativeButton={false} variant="secondary" render={<Link href="/pricing" />} className="h-9">
-                            See pricing
+                            Christmas pricing · {CHRISTMAS_DISCOUNT_PERCENT}% off Core
                         </Button>
                     </div>
                 </div>
