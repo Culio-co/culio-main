@@ -1,4 +1,3 @@
-import { paginationOptsValidator } from "convex/server";
 import { v } from "convex/values";
 import { query, type QueryCtx } from "../_generated/server";
 import type { Id } from "../_generated/dataModel";
@@ -24,21 +23,6 @@ export const recent = query({
       unreadRows(ctx, businessId, user._id, readThrough).take(101),
     ]);
     return { items, unread: Math.min(unread.length, 100), capped: unread.length > 100, readThrough };
-  },
-});
-
-export const list = query({
-  args: { businessId: v.id("businesses"), unreadOnly: v.boolean(), paginationOpts: paginationOptsValidator },
-  handler: async (ctx, { businessId, unreadOnly, paginationOpts }) => {
-    const { user } = await requireMember(ctx, businessId);
-    const readThrough = (await preferences(ctx, businessId, user._id))?.readThrough ?? 0;
-    const rows = unreadOnly ? unreadRows(ctx, businessId, user._id, readThrough) :
-      ctx.db.query("notifications").withIndex("by_user_created", q =>
-        q.eq("userId", user._id).eq("businessId", businessId)).order("desc");
-    const result = await rows.paginate(paginationOpts);
-    return { ...result, page: result.page.map(row => ({
-      ...row, unread: row.readAt === undefined && row._creationTime > readThrough,
-    })) };
   },
 });
 

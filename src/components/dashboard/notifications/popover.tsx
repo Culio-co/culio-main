@@ -117,7 +117,7 @@ export function NotificationPopover({
           </div>
         </div>
 
-        <footer className="flex shrink-0 items-center justify-between gap-2 px-1 pt-0.5">
+        <footer className="flex shrink-0 items-center gap-2 px-1 pt-0.5">
           <button
             type="button"
             disabled={!data?.unread}
@@ -127,15 +127,6 @@ export function NotificationPopover({
           >
             Mark all as read
           </button>
-          <Link
-            href="/dashboard/notifications"
-            onClick={close}
-            aria-label="View all notifications"
-            className="flex min-h-9 shrink-0 items-center rounded-xl px-2 text-muted-foreground outline-none
-                       hover:bg-background/75 hover:text-foreground"
-          >
-            View all
-          </Link>
         </footer>
       </PopoverContent>
     </Popover>

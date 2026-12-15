@@ -89,7 +89,7 @@ const linkColumns: { title: string; links: FooterDestination[] }[] = [
             { label: "Message templates", href: appHref("/dashboard/templates") },
             { label: "Import contacts", href: appHref("/dashboard/contacts/import") },
             { label: "Audience segments", href: appHref("/dashboard/segments") },
-            { label: "Notification settings", href: appHref("/dashboard/notifications/preferences") },
+            { label: "Notification settings", href: appHref("/dashboard/settings/notifications") },
             { label: "API settings", href: appHref("/dashboard/settings/api") },
             { label: "Reset your password", href: appHref("/forgot-password") },
         ],

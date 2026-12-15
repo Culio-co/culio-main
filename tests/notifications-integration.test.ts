@@ -27,16 +27,10 @@ test("notification history, scoped reads, defaults and email batching", async ()
   }));
   await emit("First");
   await emit("Second");
-  const unread = await owner.as.query(api.notifications.queries.list, {
-    ...args, unreadOnly: true, paginationOpts: { numItems: 1, cursor: null },
-  });
-  expect(unread.page[0]).toMatchObject({ title: "Second", unread: true });
-  expect(unread.isDone).toBe(false);
-  const next = await owner.as.query(api.notifications.queries.list, {
-    ...args, unreadOnly: true, paginationOpts: { numItems: 1, cursor: unread.continueCursor },
-  });
-  expect(next.page[0]).toMatchObject({ title: "First", unread: true });
-  const notificationId = unread.page[0]._id;
+  const recent = await owner.as.query(api.notifications.queries.recent, args);
+  expect(recent).toMatchObject({ unread: 2 });
+  expect(recent.items.map(item => item.title)).toEqual(["Second", "First"]);
+  const notificationId = recent.items[0]._id;
   await expectAppError(agent.as.mutation(api.notifications.mutations.markRead, { ...args, notificationId }), "NOT_FOUND");
   const another = await createWorkspace(t, owner);
   await expectAppError(owner.as.mutation(api.notifications.mutations.markRead, { businessId: another.businessId, notificationId }), "NOT_FOUND");
