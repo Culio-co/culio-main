@@ -81,7 +81,7 @@ function CampaignTable({ status, heading, hideWhenEmpty }: { status?: Status | "
                     {!status && can("campaigns.manage") && <GoalSuggestions />}
                 </EmptyState>}
                 columns={[
-                    { id: "name", header: "Campaign", accessorFn: row => row.name, cell: ({ row }) => {
+                    { id: "name", header: "Campaign", accessorFn: row => row.name, meta: { skeleton: "lines" }, cell: ({ row }) => {
                         const campaign = row.original
                         const sample = campaign.createdBy === "system" && campaign.description === "Sample campaign"
                         return (
@@ -96,14 +96,14 @@ function CampaignTable({ status, heading, hideWhenEmpty }: { status?: Status | "
                     } },
                     { id: "channel", header: "Channel", accessorFn: row => STRATEGY_LABELS[row.channelStrategy], cell: ({ row }) => <span className="whitespace-nowrap text-muted-foreground">{STRATEGY_LABELS[row.original.channelStrategy]}</span> },
                     { id: "audience", meta: { align: "right" }, header: "Audience", accessorFn: row => row.audience.contactCount ?? 0, cell: ({ cell }) => <Count value={cell.getValue() as number} /> },
-                    { id: "status", header: "Status", accessorFn: row => row.status, cell: ({ row }) => <StatusBadge status={row.original.status} /> },
+                    { id: "status", header: "Status", accessorFn: row => row.status, meta: { skeleton: "pill" }, cell: ({ row }) => <StatusBadge status={row.original.status} /> },
                     { id: "sent", meta: { align: "right" }, header: "Sent", accessorFn: row => row.stats.sent, cell: ({ cell }) => <Count value={cell.getValue() as number} /> },
                     { id: "delivered", meta: { align: "right" }, header: "Delivered", accessorFn: row => row.stats.delivered, cell: ({ cell }) => <Count value={cell.getValue() as number} /> },
                     { id: "replies", meta: { align: "right" }, header: "Replies", accessorFn: row => row.stats.replies, cell: ({ row }) => <Count value={row.original.stats.replies} positive /> },
                     { id: "conversions", meta: { align: "right" }, header: "Conversions", accessorFn: row => row.stats.conversions, cell: ({ cell }) => <Count value={cell.getValue() as number} /> },
                     { id: "optouts", meta: { align: "right" }, header: "Opt-outs", accessorFn: row => row.stats.optOuts, cell: ({ cell }) => <Count value={cell.getValue() as number} /> },
                     { id: "date", header: "Date", accessorFn: row => row.launchedAt ?? row.createdAt, cell: ({ row }) => <span className="whitespace-nowrap text-muted-foreground"><RelativeTime at={row.original.launchedAt ?? row.original.createdAt} /></span> },
-                    { id: "actions", header: "Actions", enableSorting: false, cell: ({ row }) => {
+                    { id: "actions", header: "Actions", enableSorting: false, meta: { skeleton: "number" }, cell: ({ row }) => {
                         const campaign = row.original
                         return (
                             <div className="flex justify-end gap-1">

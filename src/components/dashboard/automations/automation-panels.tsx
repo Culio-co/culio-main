@@ -116,7 +116,7 @@ export function RunsPanel({ automationId, graph }: { automationId: Id<"automatio
             empty={<EmptyState icon={<IconRoute aria-hidden />} title="No runs yet" body="Runs appear here when contacts enter this automation." />}
             columns={[
                 { id: "contact", header: "Contact", accessorFn: row => row.contactName, cell: ({ row }) => <span className="inline-flex items-center gap-2 font-medium">{row.original.contactName}{row.original.isTest && <Pill>Test</Pill>}</span> },
-                { id: "status", header: "Status", accessorFn: row => row.status, cell: ({ row }) => <StatusBadge status={row.original.status} /> },
+                { id: "status", header: "Status", accessorFn: row => row.status, meta: { skeleton: "pill" }, cell: ({ row }) => <StatusBadge status={row.original.status} /> },
                 { id: "step", header: "Step", accessorFn: row => row.currentNodeId, cell: ({ row }) => <span className="text-muted-foreground">{ACTIVE.has(row.original.status) ? stepLabel(graph, row.original.currentNodeId) : reasonLabel(row.original.endReason)}</span> },
                 { id: "started", header: "Started", accessorFn: row => row.startedAt, cell: ({ row }) => <span className="text-muted-foreground"><RelativeTime at={row.original.startedAt} /></span> },
                 { id: "actions", header: "", cell: ({ row }) => ACTIVE.has(row.original.status) && can("inbox.manage")

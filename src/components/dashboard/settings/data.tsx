@@ -1,6 +1,6 @@
 "use client"
 
-import { ListSkeleton } from "@/components/dashboard/kit/states"
+import { Skeleton } from "@/components/ui/skeleton"
 
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
@@ -8,7 +8,7 @@ import { useState } from "react"
 import { useAction, useMutation } from "convex/react"
 import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
-import { ConfirmDialog, PageBody, PageHeader, StatusBadge, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { ConfirmDialog, LineSkeleton, PageBody, PageHeader, RowsSkeleton, StatusBadge, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { SampleDataSettings } from "@/components/dashboard/home/sample-data"
 import { dangerPanel, panel, PanelHeading } from "./forms"
@@ -59,7 +59,12 @@ function Imports({ locked }: { locked: boolean }) {
   return <section className={panel}>
     <PanelHeading title="Contact import history"
       actions={!locked && <Link href="/dashboard/contacts/import" className={buttonVariants({ size: "md", variant: "outline" })}>Import contacts</Link>} />
-    {rows.status === "LoadingFirstPage" ? <ListSkeleton bare label="Loading imports…" /> : !rows.results.length ?
+    {rows.status === "LoadingFirstPage" ? <ul className="divide-y divide-edge rounded-xl border border-edge">
+      <RowsSkeleton as="li" rows={2} label="Loading imports…" className="grid gap-0.5 px-3.5 py-3 text-sm">
+        <span className="flex items-center gap-2"><LineSkeleton className="font-medium" bar="w-36" /><Skeleton className="h-5.5 w-16 rounded-md" /></span>
+        <LineSkeleton className="text-xs" bar="w-72" />
+      </RowsSkeleton>
+    </ul> : !rows.results.length ?
       <p className="rounded-xl border border-dashed border-edge px-4 py-6 text-center text-sm text-muted-foreground">No contact imports yet.</p> :
       <ul className="divide-y divide-edge rounded-xl border border-edge">
         {rows.results.map(job => <li key={job._id} className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-3 text-sm">

@@ -8,7 +8,7 @@ import { useMutation } from "convex/react"
 import { api } from "../../../../convex/_generated/api"
 import { IconPlus, IconTemplate } from "@tabler/icons-react"
 import type { ReactNode } from "react"
-import { EmptyState, FilterBar, PageBody, PageHeader, PageTabs, PermissionGate, Pill, RelativeTime, selectClassName, StatusBadge, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { ButtonSkeleton, EmptyState, FilterBar, LineSkeleton, PageBody, PageHeader, PageTabs, PermissionGate, Pill, RelativeTime, RowsSkeleton, selectClassName, StatusBadge, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { ChannelGlyph } from "@/components/dashboard/messaging"
@@ -51,6 +51,31 @@ export function TemplatesLibrary() {
     )
 }
 
+/** Template cards with their name, message, tag and channel still to come. Library cards also carry "Best for" and a button. */
+function CardsSkeleton({ library, manage = false }: { library: boolean; manage?: boolean }) {
+    return (
+        <ul className={gridClassName}>
+            <RowsSkeleton label="Loading templates…" as="li" rows={6} className={templateCardClassName}>
+                {index => <>
+                    <span aria-hidden className="flex items-start justify-between gap-2 text-sm">
+                        <LineSkeleton className="font-medium" bar={["w-36", "w-28", "w-40"][index % 3]} />
+                        {library ? <LineSkeleton className="text-xs" bar="w-16" /> : <Skeleton className="h-5.5 w-16 rounded-md" />}
+                    </span>
+                    <span aria-hidden className="grid text-sm">
+                        <LineSkeleton bar="w-full" /><LineSkeleton bar="w-full" /><LineSkeleton bar={index % 2 ? "w-1/2" : "w-3/4"} />
+                    </span>
+                    {/* "Best for …" often wraps, which sets the height of the whole grid row. */}
+                    {library && <span aria-hidden className="grid text-xs"><LineSkeleton bar="w-full" />{index % 3 === 0 && <LineSkeleton bar="w-24" />}</span>}
+                    <span aria-hidden className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t border-edge pt-3">
+                        <Skeleton className="h-5.5 w-20 rounded-md" />
+                        {library ? manage && <ButtonSkeleton size="sm" className="w-24" /> : <LineSkeleton className="text-xs" bar="w-20" />}
+                    </span>
+                </>}
+            </RowsSkeleton>
+        </ul>
+    )
+}
+
 function MyTemplates() {
     const [status, setStatus] = useState("")
     const [channel, setChannel] = useState("")
@@ -68,7 +93,7 @@ function MyTemplates() {
                     <option value="">All channels</option><option value="whatsapp">WhatsApp</option><option value="sms">SMS</option><option value="both">Both</option>
                 </ToolbarSelect>
             </FilterBar>
-            {loading === "LoadingFirstPage" ? <div className={gridClassName}>{[0, 1, 2].map(i => <Skeleton key={i} className="h-44 rounded-xl" />)}</div>
+            {loading === "LoadingFirstPage" ? <CardsSkeleton library={false} />
                 : results.length === 0 ? (
                     <EmptyState icon={<IconTemplate aria-hidden />} title="No templates yet" body="Start from a proven message in the Culio library, or write your own."
                         actions={<><PermissionGate permission="templates.manage"><LinkButton variant="outline" href="/dashboard/templates/new">Create template</LinkButton></PermissionGate><LinkButton href="/dashboard/templates?tab=library">Browse the library</LinkButton></>} />
@@ -124,7 +149,7 @@ function Library() {
                     <option value="">All channels</option><option value="whatsapp">WhatsApp</option><option value="sms">SMS</option>
                 </ToolbarSelect>
             </FilterBar>
-            {!entries ? <div className={gridClassName}>{[0, 1, 2].map(i => <Skeleton key={i} className="h-44 rounded-xl" />)}</div> : entries.length === 0 ? <EmptyState icon={<SearchIcon aria-hidden />} title="No templates match" body="Try another industry or goal." /> : (
+            {!entries ? <CardsSkeleton library manage={can("templates.manage")} /> : entries.length === 0 ? <EmptyState icon={<SearchIcon aria-hidden />} title="No templates match" body="Try another industry or goal." /> : (
                 <ul className={gridClassName}>
                     {entries.map(entry => (
                         <li key={entry.systemKey} className={templateCardClassName}>

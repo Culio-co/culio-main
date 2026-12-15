@@ -12,7 +12,7 @@ import { api } from "../../../../convex/_generated/api"
 import { TEMPLATE_VARIABLES } from "../../../../convex/templates/rules"
 import { zonedTimeToEpoch } from "../../../../convex/lib/time"
 import { IconArrowLeft, IconArrowRight, IconCheck, IconX } from "@tabler/icons-react"
-import { BackLink, cardClassName, ConfirmDialog, EmptyState, Money, PageBody, PageHeader, StatusBadge, SystemBanner, useRunAction, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { BackLink, cardClassName, ConfirmDialog, EmptyState, LineSkeleton, Money, PageBody, PageHeader, StatusBadge, SystemBanner, useRunAction, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -31,12 +31,71 @@ type Campaign = Doc<"campaigns">
 /** Spec §7.5 builder at `/dashboard/campaigns/[campaignId]/edit`: six steps, autosaved, resumable from `builderStep`. */
 export function CampaignBuilder({ campaignId }: { campaignId: Id<"campaigns"> }) {
     const data = useWorkspaceQuery(api.campaigns.queries.get, { campaignId })
-    if (data === undefined) return <PageBody><Skeleton className="h-96" /></PageBody>
+    if (data === undefined) return <BuilderSkeleton />
     if (data.campaign.status !== "draft") {
         return <PageBody><EmptyState title="This campaign can't be edited" body={`It is ${data.campaign.status.replaceAll("_", " ")}. Duplicate it to make changes.`}
             actions={<LinkButton variant="outline" href={`/dashboard/campaigns/${campaignId}`}>View campaign</LinkButton>} /></PageBody>
     }
     return <Builder key={data.campaign._id} data={data} />
+}
+
+/** The step list as the builder draws it; `current` highlights a step, or none while the campaign loads. */
+function StepList({ current, onGo }: { current?: number; onGo?: (step: number) => void }) {
+    return (
+        <nav aria-label="Campaign steps" className="min-w-0">
+            <ol className="flex gap-1 overflow-x-auto rounded-xl border border-edge bg-card p-1 [scrollbar-width:none]">
+                {STEPS.map((label, index) => (
+                    <li key={label} className="shrink-0">
+                        <Button variant="ghost" size="sm" aria-current={index === current ? "step" : undefined} onClick={() => onGo?.(index)}
+                            className="group/step h-8 gap-2 rounded-lg px-2.5 text-muted-foreground aria-[current=step]:bg-primary/8 aria-[current=step]:text-primary">
+                            <span className={cn("grid size-5 place-items-center rounded-full text-xs font-medium tabular-nums",
+                                current !== undefined && index < current ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground",
+                                "group-aria-[current=step]/step:bg-primary group-aria-[current=step]/step:text-primary-foreground")}>
+                                {index + 1}<span className="sr-only">.</span>
+                            </span>
+                            {" "}{label}
+                        </Button>
+                    </li>
+                ))}
+            </ol>
+        </nav>
+    )
+}
+
+/** The builder before the campaign loads: real header text and steps, a step card of option placeholders, and the estimate. */
+/** The builder's frame while a campaign loads, or while `/campaigns/new` is still creating the draft. */
+export function BuilderSkeleton({ label = "Loading campaign…" }: { label?: string }) {
+    return (
+        <PageBody>
+            <PageHeader title={<LineSkeleton bar="w-44" />} breadcrumb={<BackLink href="/dashboard/campaigns">Campaigns</BackLink>}
+                description="Changes save automatically." actions={<Skeleton className="h-5.5 w-12 rounded-md" />} />
+            <div inert><StepList /></div>
+            <div aria-hidden className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
+                <div className={cn(cardClassName, "grid content-start gap-6 p-5 sm:p-6")}>
+                    <div className="grid min-w-0 gap-3">
+                        <Skeleton className="h-5.5 w-16 rounded-md" />
+                        <div className="grid gap-1">
+                            <LineSkeleton className="text-xl leading-tight" bar="w-48" />
+                            <LineSkeleton className="text-sm" bar="w-80" />
+                        </div>
+                        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                            {GOALS.map((goal, index) => <div key={goal.value} className={optionCardClassName}>
+                                {/* The loaded title is an inline span, so its line takes the card's own line height. */}
+                                <LineSkeleton bar={index % 2 ? "w-28" : "w-20"} />
+                                <LineSkeleton className="mt-0.5 text-sm" bar="w-48" />
+                                <LineSkeleton className="mt-2 text-xs" bar="w-32" />
+                            </div>)}
+                        </div>
+                    </div>
+                    <div className="flex items-center justify-between gap-2 border-t border-edge pt-4">
+                        <Skeleton className="h-9 w-20 rounded-xl" /><Skeleton className="h-9 w-20 rounded-xl" />
+                    </div>
+                </div>
+                <aside className="grid min-w-0 content-start gap-5 lg:sticky lg:top-4"><EstimatePanel estimate={undefined} /></aside>
+            </div>
+            <span role="status" className="sr-only">{label}</span>
+        </PageBody>
+    )
 }
 
 type BuilderData = FunctionReturnType<typeof api.campaigns.queries.get>
@@ -62,23 +121,7 @@ function Builder({ data }: { data: BuilderData }) {
             <PageHeader title={campaign.name} breadcrumb={<BackLink href="/dashboard/campaigns">Campaigns</BackLink>}
                 description="Changes save automatically." actions={<StatusBadge status="draft" />} />
             {campaign.failureDetail && <SystemBanner severity="warning">Changes requested: {campaign.failureDetail}</SystemBanner>}
-            <nav aria-label="Campaign steps" className="min-w-0">
-                <ol className="flex gap-1 overflow-x-auto rounded-xl border border-edge bg-card p-1 [scrollbar-width:none]">
-                    {STEPS.map((label, index) => (
-                        <li key={label} className="shrink-0">
-                            <Button variant="ghost" size="sm" aria-current={index === step ? "step" : undefined} onClick={() => go(index)}
-                                className="group/step h-8 gap-2 rounded-lg px-2.5 text-muted-foreground aria-[current=step]:bg-primary/8 aria-[current=step]:text-primary">
-                                <span className={cn("grid size-5 place-items-center rounded-full text-xs font-medium tabular-nums",
-                                    index < step ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground",
-                                    "group-aria-[current=step]/step:bg-primary group-aria-[current=step]/step:text-primary-foreground")}>
-                                    {index + 1}<span className="sr-only">.</span>
-                                </span>
-                                {" "}{label}
-                            </Button>
-                        </li>
-                    ))}
-                </ol>
-            </nav>
+            <StepList current={step} onGo={go} />
             <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
                 <div className={cn(cardClassName, "grid content-start gap-6 p-5 sm:p-6")}>
                     <div className="grid min-w-0 gap-3">
@@ -112,7 +155,18 @@ type Estimate = FunctionReturnType<typeof api.campaigns.queries.estimate> | unde
 function EstimatePanel({ estimate }: { estimate: Estimate }) {
     return (
         <Panel title="Audience estimate">
-            {!estimate ? <Skeleton className="h-32" /> : (
+            {!estimate ? (
+                <dl aria-hidden className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm [&_dd]:text-right">
+                    {/* The same rows with bars for the figures while the estimate runs. */}
+                    {["Audience", "Reachable on WhatsApp", "Reachable by SMS", "No consent", "Opted out", "Invalid number", "No usable channel", "WhatsApp cost", "SMS credits"].map(label => {
+                        const rule = label === "WhatsApp cost" && "mt-1 border-t border-edge pt-3"
+                        return [
+                            <dt key={label} className={cn("text-muted-foreground", rule)}>{label}</dt>,
+                            <dd key={label + " value"} className={cn("flex justify-end", rule)}><LineSkeleton bar={label === "WhatsApp cost" ? "w-12" : "w-6"} /></dd>,
+                        ]
+                    })}
+                </dl>
+            ) : (
                 <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm [&_dd]:text-right [&_dd]:font-medium" aria-live="polite">
                     <dt className="text-muted-foreground">Audience</dt><dd className="tabular-nums">{estimate.audience.toLocaleString()}{!estimate.exact && " (est.)"}</dd>
                     <dt className="text-muted-foreground">Reachable on WhatsApp</dt><dd className="tabular-nums">{estimate.whatsappReachable.toLocaleString()}</dd>

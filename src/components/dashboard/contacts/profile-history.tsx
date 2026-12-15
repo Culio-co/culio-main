@@ -4,7 +4,8 @@ import Link from "next/link"
 import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
 import {
-  ListSkeleton,
+  LineSkeleton,
+  RowsSkeleton,
   RelativeTime,
   StatusBadge,
   useWorkspace,
@@ -13,6 +14,8 @@ import {
 } from "@/components/dashboard/kit"
 import { MessageBubble } from "@/components/dashboard/messaging"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
+import { cn } from "@/lib/utils"
 import { deepLinks } from "@/lib/dashboard/deep-links"
 import { Panel, type Profile } from "./profile-details"
 
@@ -44,7 +47,11 @@ export function Conversation({ profile }: { profile: Profile }) {
           {can("inbox.manage") && <Link className={buttonVariants({ size: "md", variant: "outline" })} href={deepLinks.message(profile.contact._id)}>Start a conversation</Link>}
         </div>
       ) : status === "LoadingFirstPage" ? (
-        <ListSkeleton bare label="Loading messages…" />
+        <ol className="grid gap-3">
+          <RowsSkeleton label="Loading messages…" as="li" rows={4} className="grid">
+            {(index) => <Skeleton aria-hidden className={cn("h-15 rounded-2xl", ["w-1/2", "ml-auto w-2/5", "w-3/5", "ml-auto w-1/3"][index])} />}
+          </RowsSkeleton>
+        </ol>
       ) : results.length ? (
         <div className="grid gap-4">
           {(status === "CanLoadMore" || status === "LoadingMore") && (
@@ -159,7 +166,13 @@ export function Activity({ contactId }: { contactId: Id<"contacts"> }) {
           ))}
         </ul>
       ) : (
-        status === "LoadingFirstPage" ? <ListSkeleton bare label="Loading activity…" />
+        status === "LoadingFirstPage" ? (
+          <ul className="ml-1.5 grid border-l border-edge text-sm">
+            <RowsSkeleton label="Loading activity…" as="li" rows={4} className="relative flex flex-wrap justify-between gap-2 py-3 pl-5 before:absolute before:top-4.5 before:-left-[5.5px] before:size-2.5 before:rounded-full before:border-2 before:border-muted before:bg-card">
+              {(index) => <><LineSkeleton bar={["w-56", "w-44", "w-64", "w-48"][index]} /><LineSkeleton bar="w-16" /></>}
+            </RowsSkeleton>
+          </ul>
+        )
           : <p role="status" className="text-sm text-muted-foreground">No activity yet.</p>
       )}
       {(status === "CanLoadMore" || status === "LoadingMore") && (

@@ -8,7 +8,7 @@ import { useMutation } from "convex/react"
 import { useVirtualizer } from "@tanstack/react-virtual"
 import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
-import { DashboardQueryBoundary, Pill, RelativeTime, StatusBadge, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { DashboardQueryBoundary, LineSkeleton, Pill, RelativeTime, StatusBadge, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { ChannelGlyph } from "@/components/dashboard/messaging/channel-icon"
 import { MessageBubble } from "@/components/dashboard/messaging/message-bubble"
 import { ProfileAvatar } from "@/components/ui/avatar"
@@ -186,13 +186,14 @@ function Thread({ conversationId, tabletOrLarger, desktopContext }: {
           <IconArrowLeft className="size-4.75" aria-hidden />
         </Link>
         <div className="flex min-w-0 flex-1 basis-[calc(100%-3.5rem)] items-center gap-3 md:basis-full xl:basis-auto">
-          {name && <ProfileAvatar seed={name} aria-hidden="true" className="size-9" />}
+          {name ? <ProfileAvatar seed={name} aria-hidden="true" className="size-9" /> : <Skeleton aria-hidden="true" className="size-9 shrink-0 rounded-full" />}
           <div className="min-w-0">
-            <h2 className="truncate text-sm font-medium">{name ?? "Conversation"}{contact?.isSample && <span className="ml-1.5 text-xs font-normal text-muted-foreground">(Sample)</span>}</h2>
+            <h2 className="truncate text-sm font-medium">{name ?? <><span className="sr-only">Conversation</span><LineSkeleton bar="w-28" /></>}{contact?.isSample && <span className="ml-1.5 text-xs font-normal text-muted-foreground">(Sample)</span>}</h2>
             {panel && <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
               <ChannelGlyph channel={panel.conversation.lastChannel} />
               {name !== panel.contact.phone && <span className="tabular-nums">{panel.contact.phone}</span>}<StatusBadge status={panel.conversation.status} />
             </div>}
+            {!panel && <Skeleton aria-hidden="true" className="h-5.5 w-32 rounded-md" />}
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -205,6 +206,9 @@ function Thread({ conversationId, tabletOrLarger, desktopContext }: {
             <SheetTrigger render={<Button variant="outline" size="sm" />}><IconLayoutSidebarRight aria-hidden /> Contact details</SheetTrigger>
           ))}
           {panel && <ThreadActions panel={panel} onOpen={setAction} />}
+          {!panel && <span aria-hidden="true" className="flex items-center gap-2">
+            <Skeleton className="h-7 w-28 rounded-lg" /><Skeleton className="size-7 rounded-lg" />
+          </span>}
         </div>
       </header>
       {panel && failures.length > 0 && <FailedDeliveries failures={failures} contactId={panel.contact._id} />}
@@ -215,10 +219,11 @@ function Thread({ conversationId, tabletOrLarger, desktopContext }: {
       )}
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 [overflow-anchor:none] [overflow-wrap:anywhere] md:px-5" aria-label="Messages">
         {status === "LoadingFirstPage" && (
-          <div role="status" className="grid gap-3 py-4">
+          <div role="status" className="grid gap-3 py-2">
             <span className="sr-only">Loading messages…</span>
+            <span aria-hidden="true" className="flex justify-center py-1"><Skeleton className="h-5 w-20 rounded-full" /></span>
             {["w-1/2", "ml-auto w-2/5", "w-3/5", "ml-auto w-1/3"].map(width => (
-              <Skeleton key={width} aria-hidden="true" className={cn("h-10 rounded-2xl", width)} />
+              <Skeleton key={width} aria-hidden="true" className={cn("h-15 rounded-2xl", width)} />
             ))}
           </div>
         )}
@@ -253,19 +258,20 @@ function Thread({ conversationId, tabletOrLarger, desktopContext }: {
           })}
         </div>
       </div>
-      {panel && <div className="max-h-[55%] shrink-0 overflow-y-auto overscroll-contain px-3 pt-1 pb-3 md:max-h-[48%] md:px-4 md:pb-4"><Composer panel={panel} members={members} onWorkflow={setAction} /></div>}
+      {panel ? <div className="max-h-[55%] shrink-0 overflow-y-auto overscroll-contain px-3 pt-1 pb-3 md:max-h-[48%] md:px-4 md:pb-4"><Composer panel={panel} members={members} onWorkflow={setAction} /></div>
+        : <ComposerSkeleton />}
     </section>
   )
   return (
     <Sheet open={!desktopContext && sheetOpen} onOpenChange={setSheetOpen}>
       <ResizablePanelGroup orientation="horizontal">
         <ResizablePanel id="thread" minSize={desktopContext ? "17.5rem" : "0%"}>{thread}</ResizablePanel>
-        {panel && desktopContext && contextOpen && <ResizableHandle className="bg-edge" />}
-        {panel && desktopContext && contextOpen && (
+        {desktopContext && contextOpen && <ResizableHandle className="bg-edge" />}
+        {desktopContext && contextOpen && (
           <ResizablePanel id="contact-context" defaultSize="44%" minSize="14.375rem" maxSize="28.75rem">
             <aside aria-label="Contact context" className="h-full overflow-y-auto overscroll-contain bg-card [overflow-wrap:anywhere]">
               <h2 className="sticky top-0 z-10 flex h-[calc(4.125rem+1px)] items-center border-b border-edge bg-card px-4 text-sm font-medium">Contact details</h2>
-              <ContextDetails className="p-4" panel={panel} members={members} onOpen={setAction} />
+              {panel ? <ContextDetails className="p-4" panel={panel} members={members} onOpen={setAction} /> : <ContextDetailsSkeleton />}
             </aside>
           </ResizablePanel>
         )}
@@ -279,6 +285,51 @@ function Thread({ conversationId, tabletOrLarger, desktopContext }: {
       )}
       {panel && action && <WorkflowDialog key={action} panel={panel} members={members} action={action} onClose={() => setAction(undefined)} />}
     </Sheet>
+  )
+}
+
+/** The composer's frame while the conversation loads: mode and channel row, template picker, message box and send row. */
+function ComposerSkeleton() {
+  return (
+    <div aria-hidden="true" className="shrink-0 px-3 pt-1 pb-3 md:px-4 md:pb-4">
+      <div className="overflow-hidden rounded-2xl border border-edge bg-card">
+        <div className="flex items-center gap-2 px-2.5 pt-2.5"><Skeleton className="h-7 w-36 rounded-lg" /><Skeleton className="ml-auto h-7 w-32 rounded-lg" /></div>
+        <div className="px-2.5 pt-2.5"><Skeleton className="h-8 w-full rounded-lg" /></div>
+        <div className="h-20 px-3.5 py-3"><LineSkeleton className="text-sm" bar="w-24" /></div>
+        <div className="flex items-center justify-between gap-2 px-2.5 pt-1 pb-2.5">
+          <Skeleton className="h-7 w-36 rounded-lg" />
+          <span className="flex gap-2"><Skeleton className="h-7 w-44 rounded-lg" /><Skeleton className="h-7 w-24 rounded-lg" /></span>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** `ContextDetails` while the contact loads: the summary card, then headed groups of label and value rows. */
+function ContextDetailsSkeleton() {
+  const rows = (count: number) => (
+    <div className="divide-y divide-edge">
+      {Array.from({ length: count }, (_, index) => <div key={index} className="flex items-center justify-between gap-3 py-1.5">
+        <LineSkeleton bar={index % 2 ? "w-16" : "w-20"} /><LineSkeleton bar={index % 2 ? "w-24" : "w-20"} />
+      </div>)}
+    </div>
+  )
+  return (
+    <div role="status" className="grid gap-5 p-4 text-sm">
+      <span className="sr-only">Loading contact details…</span>
+      <section aria-hidden="true" className="overflow-hidden rounded-xl border border-edge bg-card">
+        <div className="h-14 bg-linear-to-r from-orange-200 via-primary/70 to-orange-300 dark:from-orange-950 dark:via-primary/50 dark:to-orange-900" />
+        <div className="px-3.5 pb-3.5">
+          <span className="-mt-7 inline-flex rounded-full bg-card p-1"><Skeleton className="size-12 rounded-full" /></span>
+          <LineSkeleton className="mt-1 text-base leading-tight" bar="w-32" />
+          <Skeleton className="mt-2 h-5.5 w-32 rounded-md" />
+        </div>
+      </section>
+      {["w-32", "w-20", "w-28"].map((heading, index) => <section key={heading} aria-hidden="true">
+        <LineSkeleton className="mb-2 text-sm" bar={heading} />
+        {rows(index === 1 ? 2 : 3)}
+      </section>)}
+    </div>
   )
 }
 

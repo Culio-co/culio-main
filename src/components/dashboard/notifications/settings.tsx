@@ -1,16 +1,17 @@
 "use client"
 
 import { Checkbox } from "@/components/ui/checkbox"
-import { ListSkeleton } from "@/components/dashboard/kit/states"
+import { LineSkeleton, loadingFormClassName } from "@/components/dashboard/kit/states"
+import { cn } from "@/lib/utils"
 
 import { useState } from "react"
 import { useMutation } from "convex/react"
 import { api } from "../../../../convex/_generated/api"
-import { notificationLabels, type NotificationChannel } from "../../../../convex/lib/notificationPreferences"
+import { notificationKinds, notificationLabels, type NotificationChannel } from "../../../../convex/lib/notificationPreferences"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { IconBrandWhatsapp } from "@tabler/icons-react"
-import { BackLink, PageBody, PageHeader, Panel, Pill } from "../kit/presentation"
+import { PageBody, PageHeader, Panel, Pill } from "../kit/presentation"
 import { useRunAction, useWorkspace, useWorkspaceQuery } from "../kit/workspace"
 
 const channels = [
@@ -40,15 +41,16 @@ export function NotificationSettings() {
   return (
     <PageBody>
       <PageHeader
-        breadcrumb={<BackLink href="/dashboard/notifications">Back to notifications</BackLink>}
         title="Notification preferences"
         description={`Choose how you get notified for activity in ${business.name}. Email alerts are grouped in rolling five-minute batches.`}
       />
 
-      {!data ? <ListSkeleton label="Loading preferences…" /> : <div className="grid w-full max-w-4xl gap-5">
-        <Panel title="WhatsApp alerts" actions={data.whatsapp && <Pill tone="green">Verified</Pill>}>
-          {!data.whatsappAvailable && <p className="text-sm text-muted-foreground">Your workspace needs a connected WhatsApp Business channel.</p>}
-          {data.whatsapp ? (
+      {/* Until the choices arrive, both cards show with the real activity rows and bars in place of the checkboxes. */}
+      <div className="grid w-full max-w-4xl gap-5" aria-busy={!data || undefined}>
+        {!data && <span role="status" className="sr-only">Loading preferences…</span>}
+        <Panel title="WhatsApp alerts" actions={data?.whatsapp && <Pill tone="green">Verified</Pill>}>
+          {!data ? <LineSkeleton className="text-sm" bar="w-80" /> : !data.whatsappAvailable && <p className="text-sm text-muted-foreground">Your workspace needs a connected WhatsApp Business channel.</p>}
+          {!data ? null : data.whatsapp ? (
             <>
               <p className="flex items-center gap-2.5 text-sm">
                 <span aria-hidden className="grid size-8 place-items-center rounded-lg bg-green-50 text-green-700 dark:bg-green-500/10 dark:text-green-400"><IconBrandWhatsapp className="size-4.5" /></span>
@@ -93,7 +95,7 @@ export function NotificationSettings() {
         </Panel>
 
         <Panel title="Alerts by channel" description="Pick where each kind of activity reaches you." bodyClassName="overflow-hidden p-3 sm:p-3 md:p-0">
-        <div className="min-w-0 overflow-x-auto">
+        <div className={cn("min-w-0 overflow-x-auto", !data && loadingFormClassName)} inert={!data}>
           <table role="table" data-responsive-table className="w-full text-sm">
             <thead role="rowgroup" className="text-xs text-muted-foreground md:bg-muted/45">
               <tr role="row">
@@ -102,7 +104,7 @@ export function NotificationSettings() {
               </tr>
             </thead>
             <tbody role="rowgroup">
-              {data.choices.map(choice => (
+              {(data?.choices ?? notificationKinds.map(kind => ({ kind, inApp: false, email: false, whatsapp: false }))).map(choice => (
                 <tr key={choice.kind} role="row" className="bg-card md:hover:bg-muted/35">
                   <th role="rowheader" data-card-title scope="row" className="px-4 py-2.5 text-left font-medium md:border-t md:border-edge">{notificationLabels[choice.kind]}</th>
                   {channels.map(([channel, label]) => (
@@ -111,7 +113,7 @@ export function NotificationSettings() {
                         <Checkbox
                           aria-label={`${notificationLabels[choice.kind]}, ${label}`}
                           checked={choice[channel]}
-                          disabled={channel === "whatsapp" && !data.whatsapp}
+                          disabled={channel === "whatsapp" && !data?.whatsapp}
                           onCheckedChange={enabled => {
                             void run(() => set({ businessId, kind: choice.kind, channel, enabled }))
                           }}
@@ -126,7 +128,7 @@ export function NotificationSettings() {
         </div>
         </Panel>
         <p className="px-1 text-sm text-muted-foreground">Browser push · Later</p>
-      </div>}
+      </div>
     </PageBody>
   )
 }

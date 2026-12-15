@@ -1,3 +1,4 @@
 export { IntegrationsList } from "./integrations-list"
-export { IntegrationDetail, INTEGRATION_KEYS } from "./integration-detail"
+export { IntegrationDetail } from "./integration-detail"
+export { INTEGRATION_KEYS } from "./keys"
 export { ApiSettings } from "./api-settings"

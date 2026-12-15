@@ -1,6 +1,7 @@
 "use client"
 
-import { ListSkeleton } from "@/components/dashboard/kit/states"
+import { LineSkeleton, RowsSkeleton } from "@/components/dashboard/kit/states"
+import { Skeleton } from "@/components/ui/skeleton"
 
 import { useState, type FormEvent } from "react"
 import { useMutation } from "convex/react"
@@ -96,7 +97,19 @@ export function SavedRepliesDialog({ onClose, onInsert }: { onClose: () => void;
               <Input aria-label="Search saved replies" placeholder="Search title or shortcut" value={search} onChange={event => setSearch(event.target.value)} />
               <Button size="md" variant="outline" onClick={() => setEditor("new")}>New reply</Button>
             </div>
-            {!matches ? <ListSkeleton bare label="Loading saved replies…" />
+            {!matches ? (
+              <ul className="divide-y divide-edge">
+                <RowsSkeleton label="Loading saved replies…" as="li" rows={3} className="space-y-2 py-3">
+                  {index => <>
+                    <div aria-hidden className="flex flex-wrap items-center justify-between gap-2">
+                      <LineSkeleton className="text-sm font-medium" bar={["w-32", "w-40", "w-28"][index]} />
+                      <span className="flex gap-1">{onInsert && <Skeleton className="h-6 w-13 rounded-md" />}<Skeleton className="h-6 w-10 rounded-md" /><Skeleton className="h-6 w-13 rounded-md" /></span>
+                    </div>
+                    <span aria-hidden className="grid text-sm"><LineSkeleton bar="w-full" /><LineSkeleton bar={index % 2 ? "w-1/2" : "w-2/3"} /></span>
+                  </>}
+                </RowsSkeleton>
+              </ul>
+            )
               : matches.length === 0 ? <p role="status" className="py-4 text-center text-sm text-muted-foreground">{query ? "No matching replies." : "No saved replies yet."}</p>
                 : <ul className="divide-y divide-edge">
                   {matches.map(row => (

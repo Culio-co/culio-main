@@ -1,12 +1,12 @@
 "use client"
 
-import { ListSkeleton } from "@/components/dashboard/kit/states"
+import { Skeleton } from "@/components/ui/skeleton"
 
 import { useState } from "react"
 import { useMutation } from "convex/react"
 import { api } from "../../../../convex/_generated/api"
 import type { Doc, Id } from "../../../../convex/_generated/dataModel"
-import { ConfirmDialog, FeatureGate, PageBody, PageHeader, Pill, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { ConfirmDialog, FeatureGate, LineSkeleton, PageBody, PageHeader, Pill, RowsSkeleton, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import { Textarea } from "@/components/ui/textarea"
 import { field, panel, PanelHeading, SaveForm, selectClass, TextField } from "./forms"
@@ -33,7 +33,14 @@ function Editor() {
     <section className={panel}>
       <PanelHeading title="Contact fields" description="Fields appear on every contact profile and in imports."
         actions={!locked && <Button size="md" onClick={() => setEditing("new")}>Create custom field</Button>} />
-      {!rows ? <ListSkeleton bare label="Loading custom fields…" /> : !rows.length ? <p className="rounded-xl border border-dashed border-edge px-4 py-6 text-center text-sm text-muted-foreground">No custom fields yet.</p> : (
+      {!rows ? <ul className="divide-y divide-edge rounded-xl border border-edge">
+        <RowsSkeleton as="li" label="Loading custom fields…" className="flex items-center justify-between gap-3 px-3.5 py-3">
+          {row => <>
+            <span className="grid gap-0.5"><LineSkeleton className="text-sm font-medium" bar={row % 2 ? "w-24" : "w-32"} /><LineSkeleton className="text-xs" bar="w-36" /></span>
+            {!locked && <span className="flex gap-2"><Skeleton className="h-7 w-12 rounded-lg" /><Skeleton className="h-7 w-16 rounded-lg" /></span>}
+          </>}
+        </RowsSkeleton>
+      </ul> : !rows.length ? <p className="rounded-xl border border-dashed border-edge px-4 py-6 text-center text-sm text-muted-foreground">No custom fields yet.</p> : (
         <ul className="divide-y divide-edge rounded-xl border border-edge">
           {rows.map(row => <li key={row._id} className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-3">
             <div className="grid min-w-0 gap-0.5">

@@ -1,7 +1,8 @@
 "use client"
 
 import { Panel as KitPanel } from "@/components/dashboard/kit/presentation"
-import { selectClassName } from "@/components/dashboard/kit"
+import { LineSkeleton, selectClassName } from "@/components/dashboard/kit"
+import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { useState, type FormEvent, type ReactNode } from "react"
 import { useMutation } from "convex/react"
@@ -103,6 +104,49 @@ export function Field({ label, children }: { label: string; children?: ReactNode
     <div className="min-w-0">
       <dt className="mb-0.5 text-xs text-muted-foreground">{label}</dt>
       <dd className="text-sm break-words">{children ?? "—"}</dd>
+    </div>
+  )
+}
+
+const detailLabels = ["First name", "Last name", "Phone", "Email", "Lifecycle stage", "Lead temperature", "Owner", "Branch", "Preferred service", "Birthday", "Last visit"]
+
+/** The overview tab before the contact loads: the same three cards and field labels, with bars for the values. */
+export function ProfileDetailsSkeleton() {
+  const { can } = useWorkspace()
+  const edit = can("contacts.edit")
+  return (
+    <div aria-hidden className="grid gap-4">
+      <Panel title="Contact details" action={edit && <Skeleton className="h-9 w-28 rounded-xl" />}>
+        <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {detailLabels.map((label, index) => (
+            <Field key={label} label={label}>
+              {label === "Lifecycle stage" ? <Skeleton className="h-5.5 w-16 rounded-md" /> : <LineSkeleton bar={index % 3 === 1 ? "w-16" : "w-24"} />}
+            </Field>
+          ))}
+        </dl>
+      </Panel>
+      <Panel title="Consent and communication" action={edit && <Skeleton className="h-9 w-32 rounded-xl" />}>
+        <dl className="grid gap-4 sm:grid-cols-3">
+          <Field label="Consent"><Skeleton className="h-5.5 w-16 rounded-md" /></Field>
+          {Object.values(channelNames).map(name => (
+            <Field key={name} label={name}>
+              <LineSkeleton bar="w-16" />
+              {edit && <Skeleton className="mt-1 h-6 w-28 rounded-lg" />}
+            </Field>
+          ))}
+        </dl>
+        {edit && <Skeleton className="h-9 w-44 rounded-xl" />}
+      </Panel>
+      <Panel title="Tags and segments">
+        <div className="grid gap-2">
+          <h3 className="text-sm font-medium">Tags</h3>
+          <LineSkeleton className="text-sm" bar="w-16" />
+        </div>
+        <div className="grid gap-2 border-t pt-3">
+          <h3 className="text-sm font-medium">Segments</h3>
+          <LineSkeleton className="text-sm" bar="w-20" />
+        </div>
+      </Panel>
     </div>
   )
 }

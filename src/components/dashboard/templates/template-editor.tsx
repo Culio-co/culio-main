@@ -7,12 +7,13 @@ import { toast } from "sonner"
 import type { Doc, Id } from "../../../../convex/_generated/dataModel"
 import { api } from "../../../../convex/_generated/api"
 import { TEMPLATE_CATEGORIES, TEMPLATE_VARIABLES, validateTemplate, WHATSAPP_BODY_LIMIT, type TemplateDraft } from "../../../../convex/templates/rules"
-import { BackLink, ConfirmDialog, PageBody, PageHeader, StatusBadge, SystemBanner, useRunAction, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { BackLink, ConfirmDialog, LineSkeleton, loadingFormClassName, PageBody, PageHeader, StatusBadge, SystemBanner, useRunAction, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
-import { PhonePreview } from "@/components/dashboard/messaging"
+import { PhonePreview, PhonePreviewSkeleton } from "@/components/dashboard/messaging"
+import { cn } from "@/lib/utils"
 import { FormField, Panel, selectClass } from "@/components/dashboard/messaging/form"
 import { CATEGORY_LABELS, CHANNEL_CHOICES, STATUS_LABELS, VARIABLE_LABELS, WHATSAPP_APPROVAL_NOTE } from "./labels"
 
@@ -24,7 +25,6 @@ const EMPTY: Form = { name: "", category: "promo", channel: "whatsapp", language
 /** Spec §7.7 editor: `/dashboard/templates/new` and `/dashboard/templates/[templateId]`. */
 export function TemplateEditor({ templateId, defaults }: { templateId?: Id<"templates">; defaults?: { channel?: string; category?: string } }) {
     const data = useWorkspaceQuery(api.templates.queries.get, templateId ? { templateId } : "skip")
-    if (templateId && data === undefined) return <PageBody><Skeleton className="h-96" /></PageBody>
     const template = data?.template
     const initial: Form = template ? {
         name: template.name, category: template.category, channel: template.channel, language: template.language, body: template.body,
@@ -34,10 +34,12 @@ export function TemplateEditor({ templateId, defaults }: { templateId?: Id<"temp
         channel: (["whatsapp", "sms", "both"].includes(defaults?.channel ?? "") ? defaults!.channel : "whatsapp") as Form["channel"],
         category: (TEMPLATE_CATEGORIES as readonly string[]).includes(defaults?.category ?? "") ? defaults!.category! : "promo",
     }
-    return <EditorForm key={template?._id ?? "new"} template={template} initial={initial} />
+    const loading = !!templateId && data === undefined
+    return <EditorForm key={loading ? "loading" : template?._id ?? "new"} template={template} initial={initial} loading={loading} />
 }
 
-function EditorForm({ template, initial }: { template?: Doc<"templates">; initial: Form }) {
+/** With `loading`, the form's own fields stand in as the skeleton: greyed, inert, in their loaded sizes. */
+function EditorForm({ template, initial, loading = false }: { template?: Doc<"templates">; initial: Form; loading?: boolean }) {
     const router = useRouter()
     const run = useRunAction()
     const { businessId, can, entitlements } = useWorkspace()
@@ -93,9 +95,15 @@ function EditorForm({ template, initial }: { template?: Doc<"templates">; initia
     const status = template?.status
     return (
         <PageBody>
-            <PageHeader title={template ? template.name : "New template"} breadcrumb={<BackLink href="/dashboard/templates">Templates</BackLink>}
-                description={template ? undefined : "Write once, reuse in campaigns, automations and the Inbox."}
-                actions={template && can("templates.manage") && (
+            <PageHeader title={loading ? <LineSkeleton bar="w-44" /> : template ? template.name : "New template"} breadcrumb={<BackLink href="/dashboard/templates">Templates</BackLink>}
+                description={template || loading ? undefined : "Write once, reuse in campaigns, automations and the Inbox."}
+                actions={loading ? can("templates.manage") && (
+                    <div aria-hidden className="flex flex-wrap items-center gap-2">
+                        <Skeleton className="h-5.5 w-16 rounded-md" />
+                        <Skeleton className="h-9 w-20 rounded-xl" />
+                        <Skeleton className="h-9 w-24 rounded-xl" />
+                    </div>
+                ) : template && can("templates.manage") && (
                     <div className="flex flex-wrap items-center gap-2">
                         <StatusBadge status={status === "submitted" ? "pending_approval" : status!} />
                         {status !== "archived" && <Button size="md" variant="ghost" onClick={() => setArchiving(true)}>Archive</Button>}
@@ -105,7 +113,7 @@ function EditorForm({ template, initial }: { template?: Doc<"templates">; initia
             {status === "rejected" && <SystemBanner severity="critical">Rejected: {template?.rejectionReason ?? "No reason given."} Edit the message and resubmit.</SystemBanner>}
             {status === "submitted" && <SystemBanner>Waiting for WhatsApp approval. You can edit it again after the decision.</SystemBanner>}
             <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
-                <form className="grid min-w-0 content-start gap-5" onSubmit={event => { event.preventDefault(); void save() }}>
+                <form className={cn("grid min-w-0 content-start gap-5", loading && loadingFormClassName)} inert={loading} aria-busy={loading} onSubmit={event => { event.preventDefault(); void save() }}>
                     <Panel title="Details">
                         <fieldset disabled={!editable} className="grid gap-4 sm:grid-cols-2">
                             <FormField id="tpl-name" label="Template name" error={errorFor("name")} className="sm:col-span-2">
@@ -193,14 +201,15 @@ function EditorForm({ template, initial }: { template?: Doc<"templates">; initia
                     )}
                 </form>
                 <Panel title="Preview" className="lg:sticky lg:top-4" bodyClassName="justify-items-center gap-5 bg-muted/30">
-                    {whatsapp && <PhonePreview channel="whatsapp" body={form.body} footer={form.footer || undefined} buttons={form.buttons} senderName="Your business"
+                    {loading ? <PhonePreviewSkeleton /> : whatsapp && <PhonePreview channel="whatsapp" body={form.body} footer={form.footer || undefined} buttons={form.buttons} senderName="Your business"
                         templateStatus={status ? STATUS_LABELS[status] : "Not submitted"} />}
-                    {form.channel !== "whatsapp" && <PhonePreview channel="sms" body={(form.channel === "both" && form.smsBody ? form.smsBody : form.body) + (form.footer ? `\n${form.footer}` : "")} senderName="Your business" />}
+                    {!loading && form.channel !== "whatsapp" && <PhonePreview channel="sms" body={(form.channel === "both" && form.smsBody ? form.smsBody : form.body) + (form.footer ? `\n${form.footer}` : "")} senderName="Your business" />}
                 </Panel>
             </div>
             {template && <ConfirmDialog open={archiving} onOpenChange={setArchiving} title="Archive this template?" destructive confirmLabel="Archive" pendingLabel="Archiving…"
                 consequence="It disappears from pickers. Campaigns that already used it keep their history."
                 onConfirm={async () => { await run(() => archive({ businessId, templateId: template._id })); router.push("/dashboard/templates") }} />}
+            {loading && <span role="status" className="sr-only">Loading template…</span>}
         </PageBody>
     )
 }

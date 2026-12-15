@@ -9,7 +9,8 @@ import {
   Avatar,
   BackLink,
   LifecycleBadge,
-  ListSkeleton,
+  LineSkeleton,
+  loadingFormClassName,
   PageBody,
   PageHeader,
   Pill,
@@ -20,8 +21,10 @@ import {
   useWorkspaceQuery,
 } from "@/components/dashboard/kit"
 import { Button, buttonVariants } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
+import { cn } from "@/lib/utils"
 import { deepLinks } from "@/lib/dashboard/deep-links"
-import { ProfileDetails } from "./profile-details"
+import { ProfileDetails, ProfileDetailsSkeleton } from "./profile-details"
 import { Activity, Conversation, History } from "./profile-history"
 import { NotesAndTasks, ScheduleFollowUp } from "./profile-tasks"
 
@@ -50,8 +53,41 @@ function WorkspaceContact({ contactId }: { contactId: Id<"contacts"> }) {
   if (!profile)
     return (
       <PageBody>
-        <PageHeader title="Contact" breadcrumb={back} />
-        <ListSkeleton label="Loading contact…" />
+        <PageHeader
+          title="Customer profile"
+          breadcrumb={back}
+          actions={
+            <span className={cn("flex flex-wrap items-center gap-2", loadingFormClassName)} inert>
+              {can("campaigns.manage") && <Button size="md" variant="outline"><IconSpeakerphone className="size-4" aria-hidden /> Add to campaign</Button>}
+              {can("contacts.edit") && <Button size="md" variant="outline"><IconCalendarPlus aria-hidden /> Schedule follow-up</Button>}
+              {can("inbox.manage") && <Button size="md"><IconMessage className="size-4" aria-hidden /> Message contact</Button>}
+            </span>
+          }
+        />
+        <section aria-hidden className="overflow-hidden rounded-2xl border border-edge bg-card">
+          <div className="h-20 bg-linear-to-r from-orange-200 via-primary/70 to-orange-300 dark:from-orange-950 dark:via-primary/50 dark:to-orange-900" />
+          <div className="flex flex-wrap items-end justify-between gap-4 px-4 pb-4 sm:px-5">
+            <div className="flex min-w-0 items-end gap-3">
+              <span className="-mt-8 inline-flex rounded-full bg-card p-1"><Skeleton className="size-16 rounded-full" /></span>
+              <div className="min-w-0 pb-0.5">
+                <LineSkeleton className="text-lg leading-tight" bar="w-40" />
+                <LineSkeleton className="mt-0.5 text-sm" bar="w-24" />
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <Skeleton className="h-5.5 w-16 rounded-md" />
+              <LineSkeleton bar="w-32" />
+            </div>
+          </div>
+        </section>
+        <div className="grid min-w-0 gap-4">
+          <div aria-hidden className={tabListClassName} inert>
+            <TabIndicator />
+            {tabs.map(item => <span key={item.id} aria-selected={item.id === "overview"} className={tabClassName}>{item.label}</span>)}
+          </div>
+          <ProfileDetailsSkeleton />
+        </div>
+        <span role="status" className="sr-only">Loading contact…</span>
       </PageBody>
     )
   const { contact } = profile

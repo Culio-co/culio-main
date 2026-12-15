@@ -4,7 +4,7 @@ import type { ComponentType } from "react"
 import { useMutation } from "convex/react"
 import { IconAd, IconAddressBook, IconBrandGoogle, IconBrandInstagram, IconBrandStripe, IconBuildingStore, IconCalendar, IconCalendarEvent, IconFileSpreadsheet, IconForms, IconPlugConnected, IconShoppingBag, IconWebhook } from "@tabler/icons-react"
 import { api } from "../../../../convex/_generated/api"
-import { PageBody, PageHeader, Pill, RelativeTime, StatusBadge, useRunAction, useUpgradeGate, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { ButtonSkeleton, LineSkeleton, PageBody, PageHeader, Pill, RelativeTime, StatusBadge, useRunAction, useUpgradeGate, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { LinkButton } from "@/components/dashboard/messaging/form"
@@ -40,6 +40,40 @@ export function IntegrationIcon({ integrationKey, className }: { integrationKey:
     )
 }
 
+/** The three groups as the catalog fills them (5 lead sources, 1 tool, 6 coming soon), with each card's words still to come. */
+function ListSkeletonGroups() {
+    return (
+        <>
+            <span role="status" className="sr-only">Loading integrations…</span>
+            {([["Lead sources", 5], ["Your tools", 1], ["Coming soon", 6]] as const).map(([label, count]) => (
+                <section key={label} aria-hidden className="grid gap-2.5">
+                    <h2 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{label}</h2>
+                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                        {Array.from({ length: count }, (_, index) => (
+                            <div key={index} className="flex min-w-0 flex-col rounded-xl border border-edge bg-card">
+                                <div className="flex flex-1 flex-col gap-3 p-4">
+                                    <div className="flex items-start justify-between gap-2">
+                                        <Skeleton className="size-9 shrink-0 rounded-lg" />
+                                        {/* Meta ads and CSV import (the last two lead sources) carry no status. */}
+                                        {!(label === "Lead sources" && index >= 3) && <Skeleton className="h-5.5 w-20 rounded-md" />}
+                                    </div>
+                                    <div className="text-sm">
+                                        <LineSkeleton className="font-medium" bar={["w-28", "w-24", "w-40"][index % 3]} />
+                                        <LineSkeleton className="mt-1" bar={index % 2 ? "w-56" : "w-64"} />
+                                    </div>
+                                </div>
+                                <div className="flex min-h-12 items-center justify-end gap-2 border-t border-edge px-4 py-2">
+                                    <ButtonSkeleton size="sm" className="w-20" />
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </section>
+            ))}
+        </>
+    )
+}
+
 /** Spec §7.10 integration cards: status, benefit, setup CTA and a plan badge when gated. */
 export function IntegrationsList() {
     const run = useRunAction()
@@ -57,7 +91,7 @@ export function IntegrationsList() {
     return (
         <PageBody>
             <PageHeader title="Integrations" description="Bring leads in from everywhere your customers find you, and send Culio events to your other tools." />
-            {!cards ? <Skeleton className="h-96 rounded-xl" /> : groups.map(group => (
+            {!cards ? <ListSkeletonGroups /> : groups.map(group => (
                 <section key={group.label} aria-labelledby={`group-${group.label.toLowerCase().replaceAll(" ", "-")}`} className="grid gap-2.5">
                     <h2 id={`group-${group.label.toLowerCase().replaceAll(" ", "-")}`} className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{group.label}</h2>
                     <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

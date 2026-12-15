@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
-import { IntegrationDetail, INTEGRATION_KEYS } from "@/components/dashboard/integrations"
+import { IntegrationDetail } from "@/components/dashboard/integrations"
+import { INTEGRATION_KEYS } from "@/components/dashboard/integrations/keys"
 
 export const metadata: Metadata = { title: "Integration · Culio" }
 

@@ -8,13 +8,14 @@ import QRCode from "qrcode"
 import { toast } from "sonner"
 import type { Id } from "../../../../convex/_generated/dataModel"
 import { api } from "../../../../convex/_generated/api"
-import { BackLink, ConfirmDialog, PageBody, PageHeader, PermissionGate, StatCard, useRunAction, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { BackLink, ButtonSkeleton, ConfirmDialog, LineSkeleton, loadingFormClassName, PageBody, PageHeader, PermissionGate, StatCard, useRunAction, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import { StackedInput, StackedTextarea } from "@/components/ui/stacked-input"
-import { PhonePreview } from "@/components/dashboard/messaging"
+import { PhonePreview, PhonePreviewSkeleton } from "@/components/dashboard/messaging"
+import { cn } from "@/lib/utils"
 import { FormField, Panel } from "@/components/dashboard/messaging/form"
 import { CAPTURE_KIND_LABELS } from "./capture-labels"
 import { CaptureKindIcon } from "./capture-links"
@@ -52,7 +53,7 @@ export function CaptureLinkDetail({ linkId }: { linkId: Id<"captureLinks"> }) {
         return () => { cancelled = true }
     }, [url])
 
-    if (link === undefined) return <PageBody><Skeleton className="h-96" /></PageBody>
+    if (link === undefined) return <DetailSkeleton />
     const fileName = link.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "qr-code"
     const snippet = `<script src="${origin}/widget.js?code=${link.code}" async></script>`
 
@@ -132,6 +133,43 @@ export function CaptureLinkDetail({ linkId }: { linkId: Id<"captureLinks"> }) {
             <ConfirmDialog open={archiving} onOpenChange={setArchiving} title="Archive this code?" destructive confirmLabel="Archive" pendingLabel="Archiving…"
                 consequence="Scanning it will show “not found”, and new messages won't be attributed to it. Existing leads keep their history."
                 onConfirm={async () => { await run(() => archive({ businessId, linkId })); router.push("/dashboard/channels/qr") }} />
+        </PageBody>
+    )
+}
+
+/** The detail page's frame: real stat cards, share actions and panels, with the link's name, counts, URL, QR and message to come. */
+function DetailSkeleton() {
+    const value = <LineSkeleton bar="w-12" />
+    return (
+        <PageBody>
+            <PageHeader title={<span className="flex items-center gap-2.5"><Skeleton className="size-8 rounded-lg" /><LineSkeleton bar="w-40" /></span>} breadcrumb={<BackLink href="/dashboard/channels/qr">QR codes and links</BackLink>}
+                description={<LineSkeleton bar="w-56" />}
+                actions={<PermissionGate permission="channels.manage"><div aria-hidden className="flex gap-2"><ButtonSkeleton className="w-20" /><ButtonSkeleton className="w-18" /></div></PermissionGate>} />
+            <section aria-label="Link results" className="grid gap-3 sm:grid-cols-3">
+                <StatCard label="Scans" value={value} icon={<IconScan aria-hidden />} tint="orange" />
+                <StatCard label="Messages" value={value} icon={<IconMessage aria-hidden />} tint="sky" />
+                <StatCard label="New leads" value={value} icon={<IconUserPlus aria-hidden />} tint="green" />
+            </section>
+            <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+                <Panel title="Share">
+                    <div aria-hidden className={cn("flex flex-wrap items-start gap-5", loadingFormClassName)} inert>
+                        <div className="rounded-xl border border-edge bg-sidebar p-2"><Skeleton className="size-50 rounded-lg" /></div>
+                        <div className="grid min-w-64 flex-1 gap-3">
+                            <FormField id="link-url-loading" label="Link"><Input id="link-url-loading" readOnly className="font-mono text-xs" /></FormField>
+                            <div className="flex flex-wrap gap-2">
+                                <Button size="md" variant="outline"><IconCopy aria-hidden />Copy link</Button>
+                                <Button size="md" variant="outline"><IconDownload aria-hidden />Download PNG</Button>
+                                <Button size="md" variant="outline"><IconDownload aria-hidden />Download SVG</Button>
+                            </div>
+                        </div>
+                    </div>
+                </Panel>
+                <Panel title="What customers see">
+                    <PhonePreviewSkeleton />
+                    <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">The reference at the end lets Culio attribute the lead to this code; it&apos;s hidden in your Inbox.</p>
+                </Panel>
+            </div>
+            <span role="status" className="sr-only">Loading link…</span>
         </PageBody>
     )
 }

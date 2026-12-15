@@ -8,6 +8,7 @@ import { XAxis } from "@/components/charts/x-axis"
 import { YAxis } from "@/components/charts/y-axis"
 import { CardTitleHelp } from "@/components/dashboard/kit/card-title-help"
 import { Skeleton } from "@/components/ui/skeleton"
+import { LineSkeleton } from "@/components/dashboard/kit/states"
 import { cn } from "@/lib/utils"
 import { IconTrendingDown, IconTrendingUp } from "@tabler/icons-react"
 import type { FunctionReturnType } from "convex/server"
@@ -51,10 +52,19 @@ export function GrossVolumeChart({ data }: { data?: GrossVolume }) {
       </h2>
       <div className="flex min-w-0 flex-1 flex-col rounded-xl border border-edge bg-card p-4 sm:p-5">
         {data ? <VolumePlot data={data} /> : (
-          <div role="status" className="flex flex-1 flex-col gap-4">
+          <div role="status" className="flex flex-1 flex-col">
             <span className="sr-only">Loading gross volume…</span>
-            <Skeleton aria-hidden="true" className="h-8 w-32 rounded-md" />
-            <Skeleton aria-hidden="true" className="flex-1 rounded-lg" />
+            <div aria-hidden="true" className="space-y-1">
+              <LineSkeleton className="text-3xl leading-tight" bar="w-36" />
+              <LineSkeleton className="text-sm" bar="w-44" />
+            </div>
+            {/* The plot's margins and five grid rows, with the area still to come. */}
+            <div aria-hidden="true" className="relative mt-3 min-w-0 flex-1">
+              <div className="absolute inset-0 grid grid-rows-5 pt-4 pr-6 pb-10 pl-17">
+                {[0, 1, 2, 3, 4].map(row => <span key={row} className="border-t border-border last:border-b" />)}
+              </div>
+              <Skeleton className="absolute right-6 bottom-10 left-17 h-2/5 rounded-none rounded-t-lg opacity-60" />
+            </div>
           </div>
         )}
       </div>

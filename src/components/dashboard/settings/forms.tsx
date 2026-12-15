@@ -3,7 +3,7 @@
 import { Checkbox } from "@/components/ui/checkbox"
 import { useState, type ComponentProps, type FormEvent, type ReactNode } from "react"
 import { toast } from "sonner"
-import { selectClassName, useRunAction } from "@/components/dashboard/kit"
+import { loadingFormClassName, selectClassName, useRunAction } from "@/components/dashboard/kit"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -16,7 +16,7 @@ export const selectClass = cn(selectClassName, "h-9 font-normal")
 export const rowList = "divide-y divide-edge rounded-xl border border-edge"
 export const field = (data: FormData, key: string) => String(data.get(key) ?? "")
 
-export function TextField({ label, ...props }: ComponentProps<"input"> & { label: string }) {
+export function TextField({ label, ...props }: ComponentProps<"input"> & { label: ReactNode }) {
   // Base UI's input is uncontrolled with `defaultValue` and warns if it changes after mount.
   // Remount when the live (Convex) value changes so the field shows the new value cleanly.
   return <label className="grid min-w-0 content-start gap-1.5 text-sm font-medium">{label}<Input key={String(props.defaultValue ?? "")} {...props} className="font-normal" /></label>
@@ -60,9 +60,10 @@ export function FormSection({ title, description, children, className }: {
   </div>
 }
 
-export function SaveForm({ children, save, label = "Save changes", pendingLabel = "Saving…", success = "Settings saved.", title, description, actions }: {
+/** Pass `loading` to draw the form before its values arrive: the same card and fields, with bars in place of controls. */
+export function SaveForm({ children, save, label = "Save changes", pendingLabel = "Saving…", success = "Settings saved.", title, description, actions, loading = false }: {
   children: ReactNode; save: (data: FormData) => Promise<unknown>; label?: string; pendingLabel?: string; success?: string
-  title?: ReactNode; description?: ReactNode; actions?: ReactNode
+  title?: ReactNode; description?: ReactNode; actions?: ReactNode; loading?: boolean
 }) {
   const [busy, setBusy] = useState(false)
   const run = useRunAction()
@@ -75,7 +76,8 @@ export function SaveForm({ children, save, label = "Save changes", pendingLabel 
       if (await run(async () => { await save(data); return true })) toast.success(success)
     } finally { setBusy(false) }
   }
-  return <form className={panel} method="post" onSubmit={submit}>
+  return <form className={cn(panel, loading && loadingFormClassName)} method="post" onSubmit={submit} inert={loading} aria-busy={loading || undefined}>
+    {loading && <span role="status" className="sr-only">Loading…</span>}
     {(title || actions) && <PanelHeading title={title} description={description} actions={actions} />}
     <fieldset disabled={busy} className="contents">{children}</fieldset>
     <div className="-mx-4 -mb-4 flex justify-end rounded-b-2xl border-t border-edge bg-muted/30 px-4 py-3 md:-mx-5 md:-mb-5 md:px-5"><Button size="md" type="submit" loading={busy} loadingText={pendingLabel}>{label}</Button></div>

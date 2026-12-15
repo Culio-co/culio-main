@@ -6,8 +6,8 @@ import { useConvexAuth, useMutation } from "convex/react"
 import type { Id } from "../../../../convex/_generated/dataModel"
 import { api } from "../../../../convex/_generated/api"
 import { EmptyState, PageBody, useRunAction, useWorkspace } from "@/components/dashboard/kit"
-import { Skeleton } from "@/components/ui/skeleton"
 import { LinkButton } from "@/components/dashboard/messaging/form"
+import { BuilderSkeleton } from "./campaign-builder"
 import { GOALS, type Goal } from "./labels"
 
 /** `/dashboard/campaigns/new?goal=&segmentId=&templateId=&contactIds=`: creates a draft and continues in the builder (§5.11, §7.5). */
@@ -37,5 +37,5 @@ export function CampaignNew() {
 
     if (!allowed) return <PageBody><EmptyState title="You can't create campaigns" body="Ask an owner, admin or marketer to create this campaign." actions={<LinkButton variant="outline" href="/dashboard/campaigns">Back to campaigns</LinkButton>} /></PageBody>
     if (failed) return <PageBody><EmptyState title="The campaign couldn't be created" body="Please try again." actions={<LinkButton variant="outline" href="/dashboard/campaigns">Back to campaigns</LinkButton>} /></PageBody>
-    return <PageBody><p className="sr-only" role="status">Creating your campaign…</p><Skeleton className="h-96" /></PageBody>
+    return <BuilderSkeleton label="Creating your campaign…" />
 }

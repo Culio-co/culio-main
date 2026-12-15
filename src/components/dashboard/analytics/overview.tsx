@@ -1,14 +1,12 @@
 "use client"
 
-import { ListSkeleton } from "@/components/dashboard/kit/states"
-
 import type { FunctionReturnType } from "convex/server"
 import { api } from "../../../../convex/_generated/api"
-import { Panel, StatCard, StatGrid, useWorkspaceQuery, type StatTint } from "@/components/dashboard/kit"
+import { LineSkeleton, Panel, StatCard, StatGrid, useWorkspaceQuery, type StatTint } from "@/components/dashboard/kit"
 import { IconCalendarCheck, IconChecks, IconClock, IconMessage2, IconMessageCircleOff, IconRefresh, IconSend, IconTarget, IconUserPlus } from "@tabler/icons-react"
 import type { ReactNode } from "react"
 import { useReportScope } from "./filters"
-import { number, percentage, rate, Trend } from "./charts"
+import { number, percentage, rate, Trend, TrendSkeleton } from "./charts"
 
 type Report = FunctionReturnType<typeof api.analytics.queries.overview>["current"]
 type Totals = Report["totals"]
@@ -71,6 +69,21 @@ export function AnalyticsOverview() {
       </StatGrid>
       <Trend title="Activity over time" current={data.current.trend} previous={data.previous?.trend ?? null} />
       <Insights current={data.current} previous={data.previous} />
-    </> : <ListSkeleton label="Loading analytics…" />}
+    </> : <>
+      {/* The tiles, chart and insights cards with bars where the figures go. */}
+      <span role="status" className="sr-only">Loading analytics…</span>
+      <StatGrid label="Overview metrics">
+        {tiles.map(tile => <StatCard key={tile.title} label={tile.title} icon={tile.icon} tint={tile.tint}
+          value={<LineSkeleton bar="w-16" />} comparison={scope.compare && <LineSkeleton bar="w-24" />} />)}
+      </StatGrid>
+      <TrendSkeleton title="Activity over time" />
+      <Panel title="Insights" bodyClassName="py-1 sm:py-1">
+        <ul aria-hidden className="divide-y divide-edge text-sm">
+          {[0, 1, 2].map(row => <li key={row} className="flex items-center gap-2.5 py-3">
+            <span className="size-1.5 shrink-0 rounded-full bg-muted" /><LineSkeleton bar={row === 1 ? "w-80" : "w-64"} />
+          </li>)}
+        </ul>
+      </Panel>
+    </>}
   </div>
 }

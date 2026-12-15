@@ -4,6 +4,8 @@ import { useMemo } from "react"
 import { smsSegments } from "../../../../convex/lib/sms"
 import { renderMessage, SAMPLE_VARIABLES } from "../../../../convex/lib/render"
 import { cn } from "@/lib/utils"
+import { Skeleton } from "@/components/ui/skeleton"
+import { LineSkeleton } from "@/components/dashboard/kit/states"
 import { ChannelGlyph } from "./channel-icon"
 import { CHANNEL_LABELS, type ChannelType } from "./labels"
 
@@ -64,5 +66,25 @@ export function PhonePreview({ channel, body, vars, senderName, footer, buttons 
                 )}
             </figcaption>
         </figure>
+    )
+}
+
+/** PhonePreview's frame while the message it will show is still loading. */
+export function PhonePreviewSkeleton({ className }: { className?: string }) {
+    return (
+        <div aria-hidden className={cn("flex w-full max-w-xs flex-col gap-2", className)}>
+            <div className="overflow-hidden rounded-[2rem] border-4 border-foreground/80 bg-card shadow-sm">
+                <div className="flex items-center gap-2 border-b border-edge bg-muted/60 px-4 py-3">
+                    <Skeleton className="size-4 rounded-full" />
+                    <LineSkeleton className="text-sm" bar="w-24" />
+                </div>
+                <div className="flex min-h-64 flex-col justify-end gap-1 bg-sidebar p-3">
+                    <div className="grid w-3/4 rounded-2xl rounded-bl-md border border-edge bg-card px-3.5 py-2.5 text-sm">
+                        <LineSkeleton bar="w-full" /><LineSkeleton bar="w-full" /><LineSkeleton bar="w-2/3" />
+                    </div>
+                </div>
+            </div>
+            <LineSkeleton className="text-xs" bar="w-28" />
+        </div>
     )
 }

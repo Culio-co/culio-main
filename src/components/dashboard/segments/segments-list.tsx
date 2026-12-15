@@ -37,7 +37,7 @@ export function SegmentsList() {
                     actions={<PermissionGate permission="campaigns.manage"><LinkButton href="/dashboard/segments/new"><IconPlus aria-hidden />Create segment</LinkButton></PermissionGate>} />}
                 columns={[
                     {
-                        id: "name", header: "Segment", accessorFn: row => row.name, cell: ({ row: { original: segment } }) => (
+                        id: "name", header: "Segment", accessorFn: row => row.name, meta: { skeleton: "lines" }, cell: ({ row: { original: segment } }) => (
                             <div className="grid min-w-48 gap-0.5">
                                 <Link className="font-medium underline-offset-4 hover:underline" href={`/dashboard/segments/${segment._id}`}>{segment.name}</Link>
                                 {segment.description && <p className="line-clamp-2 max-w-md text-xs text-muted-foreground">{segment.description}</p>}
@@ -45,7 +45,7 @@ export function SegmentsList() {
                         ),
                     },
                     {
-                        id: "type", header: "Type", accessorFn: row => row.type, cell: ({ row: { original: segment } }) => (
+                        id: "type", header: "Type", accessorFn: row => row.type, meta: { skeleton: "pill" }, cell: ({ row: { original: segment } }) => (
                             <span className="flex flex-wrap gap-1"><StatusBadge status={segment.type} />{segment.archivedAt && <StatusBadge status="archived" />}{segment.systemKey && <Pill tone="orange">Culio segment</Pill>}</span>
                         ),
                     },
@@ -62,7 +62,7 @@ export function SegmentsList() {
                         ),
                     },
                     {
-                        id: "actions", header: "Actions", enableSorting: false, cell: ({ row: { original: segment } }) => !segment.archivedAt && (
+                        id: "actions", header: "Actions", enableSorting: false, meta: { skeleton: "actions" }, cell: ({ row: { original: segment } }) => !segment.archivedAt && (
                             <div className="flex flex-wrap items-center justify-end gap-1">
                                 {can("campaigns.manage") && <LinkButton size="sm" variant="outline" href={`/dashboard/campaigns/new?segmentId=${segment._id}`}>Use in campaign</LinkButton>}
                                 <LinkButton size="sm" variant="ghost" href={`/dashboard/segments/${segment._id}`}>{can("campaigns.manage") ? "Edit" : "View"}</LinkButton>

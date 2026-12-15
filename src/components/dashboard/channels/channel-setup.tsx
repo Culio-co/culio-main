@@ -6,7 +6,7 @@ import { useMutation } from "convex/react"
 import { toast } from "sonner"
 import type { Id } from "../../../../convex/_generated/dataModel"
 import { api } from "../../../../convex/_generated/api"
-import { BackLink, ConfirmDialog, PageBody, PageHeader, PermissionGate, Pill, RelativeTime, StatusBadge, useRunAction, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { BackLink, ConfirmDialog, LineSkeleton, PageBody, PageHeader, PermissionGate, Pill, RelativeTime, RowsSkeleton, StatusBadge, useRunAction, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -50,7 +50,19 @@ export function ChannelSetup({ type }: { type: "whatsapp" | "sms" }) {
             <PageHeader title={type === "whatsapp" ? "WhatsApp Business" : "SMS"} breadcrumb={<BackLink href="/dashboard/channels">Channels</BackLink>}
                 description={type === "whatsapp" ? "Message customers on WhatsApp with your business name and number." : "Send texts to any phone, with or without WhatsApp."} />
             <Panel title={`Your ${label} channels`}>
-                {!channels ? <Skeleton className="h-16" /> : mine.length === 0 ? <p className="text-sm text-muted-foreground">No {label} channel yet.</p> : (
+                {!channels ? (
+                    <ul className="-my-3 divide-y divide-edge">
+                        <RowsSkeleton label={`Loading ${label} channels…`} as="li" rows={1} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                            <div aria-hidden className="flex min-w-0 items-start gap-3">
+                                <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg text-white", type === "whatsapp" ? "bg-green-600" : "bg-sky-500")}><ChannelIconGlyph className="size-4.5" /></span>
+                                <div className="min-w-0">
+                                    <LineSkeleton className="text-sm font-medium" bar="w-52" />
+                                    <span className="mt-1 flex items-center gap-2"><Skeleton className="h-5.5 w-20 rounded-md" /><LineSkeleton className="text-xs" bar="w-28" /></span>
+                                </div>
+                            </div>
+                        </RowsSkeleton>
+                    </ul>
+                ) : mine.length === 0 ? <p className="text-sm text-muted-foreground">No {label} channel yet.</p> : (
                     <ul className="-my-3 divide-y divide-edge">
                         {mine.map(channel => (
                             <li key={channel._id} className="flex flex-wrap items-center justify-between gap-3 py-3">

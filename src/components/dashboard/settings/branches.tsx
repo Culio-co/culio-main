@@ -1,14 +1,12 @@
 "use client"
 
 import { Checkbox } from "@/components/ui/checkbox"
-import { ListSkeleton } from "@/components/dashboard/kit/states"
-
 import { useState } from "react"
 import { useMutation } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
 import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
-import { ConfirmDialog, PageBody, PageHeader, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { ConfirmDialog, LineSkeleton, loadingFormClassName, PageBody, PageHeader, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
@@ -23,19 +21,20 @@ export function BranchSettings() {
   const data = useWorkspaceQuery(api.workspace.branchSettings.list, {})
   return <PageBody>
     <PageHeader title="Branches" description="Locations, opening hours, and who works where." />
-    {data ? <BranchEditor key={businessId} data={data} /> : <ListSkeleton label="Loading branches…" />}
+    {/* Until the branches arrive, the editor shows with bars in place of its controls. */}
+    <BranchEditor key={`${businessId}:${!data}`} data={data} />
   </PageBody>
 }
 
-function BranchEditor({ data }: { data: BranchData }) {
+function BranchEditor({ data }: { data?: BranchData }) {
   const [selection, setSelection] = useState<Id<"branches"> | "new">()
-  const selected = selection === "new" ? undefined : data.branches.find(branch => branch._id === selection) ?? data.branches[0]
+  const selected = selection === "new" ? undefined : data?.branches.find(branch => branch._id === selection) ?? data?.branches[0]
   return <>
-    <div className="flex flex-wrap items-center gap-2">
+    <div className={cn("flex flex-wrap items-center gap-2", !data && loadingFormClassName)} inert={!data}>
       <label className="flex items-center gap-2 text-sm text-muted-foreground">Branch
         <select className={cn(selectClass, "text-foreground")} value={selection === "new" ? "new" : selected?._id ?? "new"}
           onChange={event => setSelection(event.target.value as Id<"branches"> | "new")}>
-          {data.branches.map(branch => <option key={branch._id} value={branch._id}>{branch.name}{branch.isDefault ? " (main)" : ""}</option>)}
+          {data?.branches.map(branch => <option key={branch._id} value={branch._id}>{branch.name}{branch.isDefault ? " (main)" : ""}</option>)}
           <option value="new">Add a branch</option>
         </select>
       </label>
@@ -46,18 +45,20 @@ function BranchEditor({ data }: { data: BranchData }) {
 }
 
 function BranchForm({ data, branch, onSaved, onArchived }: {
-  data: BranchData; branch?: Branch; onSaved: (id: Id<"branches">) => void; onArchived: () => void
+  data?: BranchData; branch?: Branch; onSaved: (id: Id<"branches">) => void; onArchived: () => void
 }) {
   const { businessId } = useWorkspace()
   const save = useMutation(api.workspace.branchSettings.save)
   const archive = useMutation(api.workspace.branchSettings.archive)
   const [confirmArchive, setConfirmArchive] = useState(false)
   function senderOptions(type: "whatsapp" | "sms") {
-    return data.channels.filter(row => row.type === type && (!row.branchId || row.branchId === branch?._id))
+    return (data?.channels ?? []).filter(row => row.type === type && (!row.branchId || row.branchId === branch?._id))
   }
   return <>
     <SaveForm label={branch ? "Save branch" : "Create branch"} pendingLabel={branch ? "Saving…" : "Creating…"} success={branch ? "Branch saved." : "Branch created."}
-      title={branch ? branch.name : "New branch"} description={branch?.isDefault ? "Main branch" : undefined}
+      loading={!data}
+      title={!data ? <LineSkeleton bar="w-28" /> : branch ? branch.name : "New branch"}
+      description={!data ? <LineSkeleton bar="w-20" /> : branch?.isDefault ? "Main branch" : undefined}
       save={async form => onSaved(await save({
         businessId, branchId: branch?._id, name: field(form, "name"), address: field(form, "address"), phone: field(form, "phone"),
         defaultWhatsappChannelId: (field(form, "whatsapp") || undefined) as Id<"channels"> | undefined,
@@ -99,7 +100,10 @@ function BranchForm({ data, branch, onSaved, onArchived }: {
       <FormSection title="Assigned team members" description="Who works at this branch.">
       <fieldset className="flex flex-wrap gap-2">
         <legend className="sr-only">Assigned team members</legend>
-        {data.members.map(member => <label key={member._id}
+        {!data && <span className="flex items-center gap-2 rounded-lg border border-edge bg-card px-2.5 py-1.5 text-sm">
+          <Checkbox disabled /><LineSkeleton bar="w-24" />
+        </span>}
+        {data?.members.map(member => <label key={member._id}
           className="flex cursor-pointer items-center gap-2 rounded-lg border border-edge bg-card px-2.5 py-1.5 text-sm has-checked:border-primary/40 has-checked:bg-primary/5">
           <Checkbox name="member" value={member._id} defaultChecked={!!branch && member.branchIds.includes(branch._id)} />
           {member.name || member.email}

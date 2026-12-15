@@ -3,7 +3,7 @@
 import { useWorkspace } from "@/components/dashboard/kit"
 import { CardTitleHelp } from "@/components/dashboard/kit/card-title-help"
 import { Button } from "@/components/ui/button"
-import { Skeleton } from "@/components/ui/skeleton"
+import { LineSkeleton } from "@/components/dashboard/kit/states"
 import { deepLinks } from "@/lib/dashboard/deep-links"
 import { cn } from "@/lib/utils"
 import { IconPlus, IconTrendingDown, IconTrendingUp } from "@tabler/icons-react"
@@ -115,9 +115,10 @@ export function MetricCards({ cards, filter }: { cards?: HomeCards; filter: Home
               </div>
               <div className="flex min-h-30 min-w-0 flex-1 items-end justify-between gap-2 rounded-xl border border-edge bg-card px-4 py-4">
                 {!cards ? (
-                  <div aria-hidden className="w-full space-y-2.5">
-                    <Skeleton className="h-5 w-10 rounded-sm" />
-                    <Skeleton className="h-3 w-24 rounded-sm" />
+                  <div aria-hidden className="w-full">
+                    <LineSkeleton className="text-3xl leading-none" bar="w-12" />
+                    <LineSkeleton className="mt-2 text-sm" bar="w-32" />
+                    <LineSkeleton className="mt-1 text-xs" bar="w-36" />
                   </div>
                 ) : metric === "enquiries_new" && card ? (
                   <div className="min-w-0 wrap-anywhere">

@@ -1,6 +1,5 @@
 "use client"
 
-import { ListSkeleton } from "@/components/dashboard/kit/states"
 
 import { useState, type FormEvent } from "react"
 import { useMutation } from "convex/react"
@@ -9,8 +8,11 @@ import { api } from "../../../../convex/_generated/api"
 import type { Doc } from "../../../../convex/_generated/dataModel"
 import { addDays, dayKey, isDayKey, parseClock, zonedTimeToEpoch } from "../../../../convex/lib/time"
 import {
+  ButtonSkeleton,
   ConfirmDialog,
+  LineSkeleton,
   RelativeTime,
+  RowsSkeleton,
   useRunAction,
   useWorkspace,
   useWorkspacePaginatedQuery,
@@ -309,7 +311,21 @@ export function NotesAndTasks({
             ))}
           </ul>
         ) : (
-          status === "LoadingFirstPage" ? <ListSkeleton bare label="Loading tasks…" />
+          status === "LoadingFirstPage" ? (
+            <ul className="divide-y">
+              <RowsSkeleton label="Loading tasks…" as="li" rows={2} className="flex flex-wrap items-start justify-between gap-2 py-3 text-sm">
+                {(index) => (
+                  <>
+                    <div className="grid gap-1">
+                      <LineSkeleton className="font-medium" bar={index ? "w-36" : "w-48"} />
+                      <LineSkeleton bar="w-56" />
+                    </div>
+                    {canEdit && <span className="flex gap-2"><ButtonSkeleton size="sm" className="w-20" /><ButtonSkeleton size="sm" className="w-28" /></span>}
+                  </>
+                )}
+              </RowsSkeleton>
+            </ul>
+          )
             : <p role="status" className="text-sm text-muted-foreground">No tasks yet.</p>
         )}
         {(status === "CanLoadMore" || status === "LoadingMore") && (

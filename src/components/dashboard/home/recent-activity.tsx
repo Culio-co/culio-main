@@ -2,7 +2,8 @@
 
 import { RelativeTime } from "@/components/dashboard/kit"
 import { CardTitleHelp } from "@/components/dashboard/kit/card-title-help"
-import { ListSkeleton } from "@/components/dashboard/kit/states"
+import { LineSkeleton, RowsSkeleton } from "@/components/dashboard/kit/states"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
@@ -79,7 +80,22 @@ export function RecentActivity({ workspaceName, entries, pending, more, loadMore
               </ul>
               {entries.length > activityFooterThreshold && <div className="mt-auto flex justify-center pt-2">{viewActivity}</div>}
             </>
-          ) : pending ? <ListSkeleton bare label="Loading activity…" /> : (
+          ) : pending ? (
+            <>
+              <LineSkeleton className="mb-2 text-sm" bar="w-40" />
+              <ul className="space-y-1">
+                <RowsSkeleton label="Loading activity…" as="li" rows={previewSize} className="flex min-w-0 items-center gap-3 py-2">
+                  {index => <>
+                    <Skeleton aria-hidden className="size-10 shrink-0 rounded-full" />
+                    <div aria-hidden className="min-w-0 flex-1 space-y-1">
+                      <LineSkeleton className="text-sm leading-snug font-medium" bar={["w-56", "w-44", "w-64", "w-48", "w-52", "w-40"][index]} />
+                      <LineSkeleton className="text-xs sm:text-[0.8125rem]" bar="w-28" />
+                    </div>
+                  </>}
+                </RowsSkeleton>
+              </ul>
+            </>
+          ) : (
             <div className="space-y-2">
               <p role="status" className="text-sm text-muted-foreground">No activity for this selection.</p>
               {clearFilters && <Button size="sm" variant="outline" onClick={clearFilters}>Clear activity filters</Button>}

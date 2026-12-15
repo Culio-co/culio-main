@@ -13,7 +13,7 @@ import { ActivationPlanCard, MoneyTicker } from "@/components/onboarding/activat
 import { activationPlans, type ActivationPlan } from "@/components/onboarding/activation-plans"
 import { PricingBillingTabs } from "@/components/onboarding/pricing-billing-tabs"
 import { Button } from "@/components/ui/button"
-import { Spinner } from "@/components/ui/spinner"
+import { Skeleton } from "@/components/ui/skeleton"
 import { corePlanPrices, formatPrice } from "@/lib/activation-currency"
 import { cn } from "@/lib/utils"
 
@@ -21,6 +21,7 @@ import { api } from "../../../../convex/_generated/api"
 import { TRIAL_DAYS, type PlanKey } from "../../../../convex/lib/plans"
 import { coreTermTotal } from "../../../../convex/lib/regionalPricing"
 import { PageBody } from "../kit/presentation"
+import { LineSkeleton } from "../kit/states"
 import { useRunAction, useWorkspace, useWorkspaceQuery } from "../kit/workspace"
 import { planBenefits, PlanCheckoutButton, planNames, type Frequency, type Offer, type Pricing } from "./plan-checkout"
 
@@ -42,7 +43,7 @@ function WorkspacePricing() {
   // No title strip: the plans header is the page heading, and the Core card manages an existing subscription.
   return <MotionConfig reducedMotion="user">
     <PageBody className="grid-rows-[minmax(0,1fr)] content-stretch pb-0 md:pb-0">
-      {data ? <Plans data={data} /> : <div className="grid place-items-center"><Spinner className="size-6 text-muted-foreground" /></div>}
+      {data ? <Plans data={data} /> : <PlansSkeleton />}
     </PageBody>
   </MotionConfig>
 }
@@ -197,6 +198,47 @@ function Plans({ data }: { data: Pricing }) {
     <div aria-hidden="true" className={cn(column, "grow basis-12")} />
     </div>
   </>
+}
+
+/**
+ * The plans page before the catalog loads: the same frame, cards and comparison table (all static), with the heading,
+ * prices and buttons, which depend on the workspace's plan and currency, as bars.
+ */
+function PlansSkeleton() {
+  const price = (plan: ActivationPlan) => plan.id === "enterprise" ? "Custom" : <LineSkeleton className="inline-flex align-baseline" bar="w-20" />
+  const suffix = (plan: ActivationPlan) => plan.id === "trial" ? `/ ${TRIAL_DAYS} days` : plan.id === "core" ? `/${periodLabels.annual}` : undefined
+  return <div className="relative isolate -mx-4 -mt-4 flex flex-col bg-background md:-mx-6 md:-mt-6">
+    <span role="status" className="sr-only">Loading plans…</span>
+    <section aria-hidden>
+      <header className={cn(column, "relative isolate overflow-hidden px-6 pt-14 pb-8 text-center")}>
+        <HalftoneBackground subtle />
+        <div className="relative isolate mx-auto w-fit max-w-full before:pointer-events-none before:absolute before:-inset-3 before:-z-10 before:rounded-2xl before:bg-background before:shadow-[0_0_1rem_1rem_var(--background)]">
+          <LineSkeleton className="justify-center text-3xl md:text-4xl" bar="w-72" />
+          <LineSkeleton className="mx-auto mt-2 max-w-sm justify-center text-sm md:text-base" bar="w-80" />
+          {/* PricingBillingTabs with Yearly picked; the discounts depend on the currency, so their badges are bars. */}
+          <div className="mx-auto mt-6 flex w-fit max-w-full items-center rounded-[10px] bg-muted/50 p-1 ring ring-border/50 dark:bg-background">
+            {["Monthly", "Yearly", "5 years"].map((label, index) => <span key={label} className={cn(
+              "relative flex h-8 items-center justify-center gap-1 rounded-lg px-2 text-sm leading-none font-medium whitespace-nowrap",
+              index === 1 ? "bg-background shadow-sm dark:bg-muted" : "opacity-65")}>
+              {label}{index > 0 && <Skeleton className="h-4.5 w-12 rounded-md bg-primary/15" />}
+            </span>)}
+          </div>
+        </div>
+      </header>
+      <div className="border-y border-dashed">
+        <div className={cn(column, "@container")}>
+          <div className="grid grid-cols-1 @3xl:grid-cols-3">
+            {activationPlans.map((plan, index) => <ActivationPlanCard key={plan.id} plan={plan} index={index} layout="container"
+              price={price(plan)} suffix={suffix(plan)} action={<Skeleton className="h-9 w-full rounded-xl" />}
+              promo={plan.id === "core" ? { label: <LineSkeleton bar="w-52" />, note: <LineSkeleton bar="w-40" /> } : undefined} />)}
+          </div>
+        </div>
+      </div>
+    </section>
+    <div aria-hidden="true" className={cn(column, "h-12")} />
+    <Comparison columns={activationPlans.map(plan => ({ id: plan.id, name: plan.name, price: price(plan), suffix: suffix(plan), featured: plan.id === "core", current: false }))} />
+    <div aria-hidden="true" className={cn(column, "grow basis-12")} />
+  </div>
 }
 
 /** Starter and Pro, in a strip under the main cards. They have no five-year term, so that period shows yearly prices. */

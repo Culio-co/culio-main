@@ -6,8 +6,9 @@ import { useRef, useState } from "react"
 import { toast } from "sonner"
 import { api } from "../../../../convex/_generated/api"
 import { ROLE_LABELS } from "../../../../convex/core/permissions"
-import { PageBody, PageHeader, useRunAction, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
-import { ListSkeleton } from "@/components/dashboard/kit/states"
+import { LineSkeleton, loadingFormClassName, PageBody, PageHeader, useRunAction, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { Skeleton } from "@/components/ui/skeleton"
+import { cn } from "@/lib/utils"
 import { ProfileAvatar } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { field, FormSection, panel, PanelHeading, SaveForm, TextField } from "./forms"
@@ -16,27 +17,27 @@ export function AccountProfileSettings() {
   const { businessId } = useWorkspace()
   const data = useWorkspaceQuery(api.workspace.profile.get, {})
   const save = useMutation(api.workspace.profile.update)
-  if (!data) return <PageBody><PageHeader title="Your profile" /><ListSkeleton label="Loading your profile…" /></PageBody>
+  // Until the values arrive, the same cards show with bars in place of the photo and controls.
   return <PageBody>
     <PageHeader title="Your profile" description="Your personal details. Your team sees this name on activity and assignments." />
-    <PhotoEditor image={data.image} />
-    <SaveForm key={businessId} title="Personal details" success="Profile saved." save={form => save({ businessId, name: field(form, "name") })}>
+    <PhotoEditor image={data?.image ?? null} loading={!data} />
+    <SaveForm key={`${businessId}:${!data}`} title="Personal details" loading={!data} success="Profile saved." save={form => save({ businessId, name: field(form, "name") })}>
       <FormSection title="Name" description="How you appear across Culio.">
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="Full name" name="name" required maxLength={80} autoComplete="name" defaultValue={data.name} />
+          <TextField label="Full name" name="name" required maxLength={80} autoComplete="name" defaultValue={data?.name} />
         </div>
       </FormSection>
       <FormSection title="Account" description="The email you sign in with and your role in this workspace.">
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="Email" name="email" type="email" readOnly disabled defaultValue={data.email} />
-          <TextField label={`Role at ${data.businessName}`} name="role" readOnly disabled defaultValue={ROLE_LABELS[data.role]} />
+          <TextField label="Email" name="email" type="email" readOnly disabled defaultValue={data?.email} />
+          <TextField label={data ? `Role at ${data.businessName}` : <span className="flex items-center gap-1">Role at <LineSkeleton bar="w-20" /></span>} name="role" readOnly disabled defaultValue={data && ROLE_LABELS[data.role]} />
         </div>
       </FormSection>
     </SaveForm>
   </PageBody>
 }
 
-function PhotoEditor({ image }: { image: string | null }) {
+function PhotoEditor({ image, loading }: { image: string | null; loading: boolean }) {
   const { businessId, member } = useWorkspace()
   const setPhoto = useAction(api.workspace.profile.setPhoto)
   const router = useRouter()
@@ -60,9 +61,9 @@ function PhotoEditor({ image }: { image: string | null }) {
       if (input.current) input.current.value = ""
     }
   }
-  return <section className={panel}>
+  return <section className={cn(panel, loading && loadingFormClassName)} inert={loading}>
     <div className="flex flex-wrap items-center gap-4">
-      <ProfileAvatar seed={member.userId} src={image} className="size-16 shrink-0 rounded-xl after:rounded-[inherit]" />
+      {loading ? <Skeleton className="size-16 shrink-0 rounded-xl" /> : <ProfileAvatar seed={member.userId} src={image} className="size-16 shrink-0 rounded-xl after:rounded-[inherit]" />}
       <div className="min-w-0 flex-1"><PanelHeading title="Profile photo" description="PNG, JPEG, or WebP, up to 2 MB." /></div>
       <div className="flex flex-wrap gap-2">
         <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" className="hidden"

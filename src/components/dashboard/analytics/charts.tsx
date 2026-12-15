@@ -2,7 +2,9 @@
 
 import { IconChevronDown } from "@tabler/icons-react"
 import { useState, type ReactNode } from "react"
-import { ChartCard, Panel, selectClassName } from "@/components/dashboard/kit"
+import { ChartCard, LineSkeleton, loadingFormClassName, Panel, selectClassName } from "@/components/dashboard/kit"
+import { Skeleton } from "@/components/ui/skeleton"
+import { cn } from "@/lib/utils"
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts"
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { useMediaQuery } from "@/components/dashboard/kit/use-media-query"
@@ -52,6 +54,27 @@ export function DailyValues({ children }: { children: ReactNode }) {
 }
 export const dailyTable = "w-full text-left text-xs [&_td]:border-t [&_td]:border-edge [&_td]:px-3 [&_td]:py-1.5 [&_td]:tabular-nums [&_th]:px-3 [&_th]:py-2 [&_th]:font-medium [&_thead]:sticky [&_thead]:top-0 [&_thead]:bg-muted [&_thead]:text-muted-foreground"
 
+/** The plot area and "Daily values" toggle of a loaded chart, as bars. `tall` matches `Trend`'s taller plot. */
+export function ChartBodySkeleton({ tall = false }: { tall?: boolean }) {
+  return <>
+    <Skeleton aria-hidden className={cn("h-44 w-full rounded-lg", tall ? "md:h-56" : "md:h-52")} />
+    <LineSkeleton className="text-sm" bar="w-24" />
+  </>
+}
+
+/** `Trend` while its points load: the same card and metric picker, with a bar for the plot. */
+export function TrendSkeleton({ title }: { title: string }) {
+  return <Panel title={title} actions={
+    <label className={cn("flex items-center gap-2 text-sm text-muted-foreground", loadingFormClassName)} inert>
+      <span className="sr-only sm:not-sr-only">Metric</span>
+      <select aria-label="Metric" className={selectClassName}><option>{metrics.sent}</option></select>
+    </label>
+  }>
+    <span role="status" className="sr-only">Loading {title.toLowerCase()}…</span>
+    <ChartBodySkeleton tall />
+  </Panel>
+}
+
 export function Trend({ title, current, previous }: { title: string; current: Point[]; previous: Point[] | null }) {
   const [metric, setMetric] = useState<Metric>("sent")
   const wideChart = useMediaQuery("(min-width: 768px)")
@@ -88,6 +111,18 @@ export function Trend({ title, current, previous }: { title: string; current: Po
       </DailyValues>
     </> : <NoData>No {metrics[metric].toLowerCase()} activity in this range.</NoData>}
   </Panel>
+}
+
+/** `Bars` while its rows load: the real card title over placeholder label and bar pairs. */
+export function BarsSkeleton({ title }: { title: string }) {
+  return <ChartCard title={title}>
+    <ol aria-hidden className="grid gap-3 text-sm">
+      {["w-32", "w-24", "w-28"].map((label, row) => <li key={row} className="space-y-1.5">
+        <div className="flex justify-between gap-2"><LineSkeleton bar={label} /><LineSkeleton bar="w-8" /></div>
+        <Skeleton className={cn("h-2 rounded-full", row === 0 ? "w-full" : row === 1 ? "w-2/3" : "w-2/5")} />
+      </li>)}
+    </ol>
+  </ChartCard>
 }
 
 export function Bars({ title, rows }: { title: string; rows: { key: string; label: string; value: number | null; display: string }[] }) {

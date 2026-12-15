@@ -25,43 +25,139 @@ export function ListSkeleton({ label, rows = 3, bare = false, className }: { lab
   )
 }
 
-const cellWidths = ["w-3/5", "w-2/5", "w-1/2", "w-1/3", "w-3/5", "w-2/5"]
+/**
+ * Placeholder rows for a list whose frame is already drawn (often a `divide-y` list). Give `className` the loaded row's
+ * padding and layout and `children` its bars, so each placeholder row is as tall as a real one.
+ */
+export function RowsSkeleton({ label, rows = 3, as: Row = "div", className, children }: {
+  label: string
+  rows?: number
+  as?: "div" | "li"
+  className?: string
+  /** The row's bars; a function gets the row index, to vary bar widths so the list doesn't look stamped. */
+  children: ReactNode | ((index: number) => ReactNode)
+}) {
+  return Array.from({ length: rows }, (_, index) => (
+    <Row key={index} role={index === 0 ? "status" : undefined} className={className}>
+      {index === 0 && <span className="sr-only">{label}</span>}
+      {typeof children === "function" ? children(index) : children}
+    </Row>
+  ))
+}
 
-/** Loading state for `DataTable`: the header row sits on the muted frame and the rows on an inset card, like the loaded table. */
-export function TableSkeleton({ label, rows = 12, columns = 5, selectable = false }: { label: string; rows?: number; columns?: number; selectable?: boolean }) {
-  const cells = Array.from({ length: Math.min(Math.max(columns, 2), 7) - 1 }, (_, index) => index)
-  const checkbox = selectable && <span className="size-4 shrink-0 rounded-[4px] border border-edge bg-card" />
+/**
+ * One line of text that hasn't loaded yet. Give `className` the text size and spacing of the loaded line, so the line box
+ * keeps its height, and `bar` the width of the words. Renders spans, so it can sit inside headings, paragraphs and buttons.
+ */
+export function LineSkeleton({ className, bar }: { className?: string; bar?: string }) {
   return (
-    <div role="status" className="rounded-2xl border border-edge bg-muted/60 px-1.5 pb-1.5">
-      <span className="sr-only">{label}</span>
-      <div aria-hidden="true" className="flex h-11 items-center gap-6 px-4">
-        {checkbox}
-        <div className="flex-[2]"><Skeleton className="h-2.5 w-16 rounded-sm bg-foreground/6" /></div>
-        {cells.map(index => (
-          <div key={index} className="flex-1 max-md:[&:nth-child(n+4)]:hidden"><Skeleton className="h-2.5 w-14 rounded-sm bg-foreground/6" /></div>
-        ))}
-      </div>
-      <div aria-hidden="true" className="divide-y divide-edge overflow-hidden rounded-xl border border-edge bg-card">
-        {Array.from({ length: rows }, (_, row) => (
-          <div key={row} className="flex items-center gap-6 px-4 py-3">
-            {checkbox}
-            <div className="flex flex-[2] items-center gap-3">
-              <Skeleton className="size-8 shrink-0 rounded-full" />
-              <div className="grid flex-1 gap-2">
-                <Skeleton className="h-3 w-3/5 rounded-sm" />
-                <Skeleton className="h-2.5 w-2/5 rounded-sm" />
-              </div>
-            </div>
-            {cells.map(index => (
-              <div key={index} className="flex-1 max-md:[&:nth-child(n+4)]:hidden">
-                <Skeleton className={cn("h-3 rounded-sm", cellWidths[(index + row) % cellWidths.length])} />
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
+    <span aria-hidden className={cn("flex h-lh min-w-0 items-center", className)}>
+      <span className={cn("h-[0.7em] w-24 max-w-full animate-pulse rounded-sm bg-muted motion-reduce:animate-none", bar)} />
+    </span>
+  )
+}
+
+/** The box of a form control: an input by default; pass `className="h-9 rounded-lg"` for a select or a textarea's height. */
+export function ControlSkeleton({ className }: { className?: string }) {
+  return <Skeleton aria-hidden className={cn("h-8 w-full", className)} />
+}
+
+/** A labelled field whose value hasn't loaded: the real label over a control-sized bar, laid out like `TextField`. */
+export function FieldSkeleton({ label, control, className }: { label: ReactNode; control?: string; className?: string }) {
+  return (
+    <div className={cn("grid min-w-0 content-start gap-1.5 text-sm font-medium", className)}>
+      {label}
+      <ControlSkeleton className={control} />
     </div>
   )
+}
+
+/** A button that waits on data. Sizes match `Button`: `md` is the default, `sm` for compact rows. */
+export function ButtonSkeleton({ size = "md", className }: { size?: "sm" | "md" | "default"; className?: string }) {
+  return <Skeleton aria-hidden className={cn("shrink-0 rounded-xl", size === "sm" ? "h-7 w-16 rounded-lg" : size === "md" ? "h-9 w-28" : "h-10 w-32", className)} />
+}
+
+/** `StatCard` while its figure loads. Pass the real label when it is known; without one the label is a bar too. */
+export function StatCardSkeleton({ label, icon, tint = "bg-muted-foreground/25", comparison = false }: {
+  label?: ReactNode
+  icon?: ReactNode
+  tint?: string
+  comparison?: boolean
+}) {
+  return (
+    <section aria-hidden className="flex min-w-0 flex-col gap-1.5 rounded-[1.125rem] border bg-muted/65 p-1.5">
+      <div className="flex min-w-0 items-center gap-2 px-1.5 pt-1">
+        <span className={cn("grid size-5 shrink-0 place-items-center rounded-md text-white [&>svg]:size-3.5", label ? tint : "animate-pulse bg-muted motion-reduce:animate-none")}>
+          {label && (icon ?? <span className="size-1.5 rounded-full bg-white/90" />)}
+        </span>
+        {label ? <h2 className="min-w-0 text-sm leading-tight font-medium tracking-tight">{label}</h2>
+          : <LineSkeleton className="text-sm leading-tight" bar="w-28" />}
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col justify-end rounded-xl border border-edge bg-card px-4 py-3.5">
+        <LineSkeleton className="text-2xl leading-none md:text-[1.75rem]" bar="w-14" />
+        {comparison && <LineSkeleton className="mt-2 text-sm" bar="w-24" />}
+      </div>
+    </section>
+  )
+}
+
+/**
+ * For a form drawn before its values load: each control keeps its own size but shows as a pulsing bar, so labels,
+ * sections and layout match the loaded form exactly. Put it on the form's container together with `inert`.
+ */
+export const loadingFormClassName = cn(
+  "[&_:is(input,select,textarea,button,[role=checkbox],[role=switch])]:animate-pulse motion-reduce:[&_:is(input,select,textarea,button,[role=checkbox],[role=switch])]:animate-none",
+  "[&_:is(input,select,textarea,button,[role=checkbox],[role=switch])]:border-transparent! [&_:is(input,select,textarea,button,[role=checkbox],[role=switch])]:bg-muted! [&_:is(input,select,textarea,button,[role=checkbox],[role=switch])]:bg-none!",
+  "[&_:is(input,select,textarea,button,[role=checkbox],[role=switch])]:text-transparent! [&_:is(input,select,textarea,button,[role=checkbox],[role=switch])]:shadow-none! [&_:is(input,select,textarea,button,[role=checkbox],[role=switch])]:ring-0!",
+  "[&_:is(input,select,textarea,button,[role=checkbox],[role=switch])]:opacity-100! [&_:is(input,textarea)]:placeholder:text-transparent! [&_:is(button,[role=checkbox],[role=switch])_*]:invisible",
+  "[&_input::-webkit-calendar-picker-indicator]:invisible",
+)
+
+export type CellSkeletonKind = "text" | "avatar" | "icon" | "lines" | "pill" | "actions" | "number"
+const cellWidths = ["w-24", "w-16", "w-20", "w-28", "w-14", "w-20"]
+
+/** What a `DataTable` cell shows while rows load; columns pick the shape with `meta: { skeleton }`. */
+export function CellSkeleton({ kind = "text", seed = 0 }: { kind?: CellSkeletonKind; seed?: number }) {
+  const width = cellWidths[seed % cellWidths.length]
+  switch (kind) {
+    case "avatar":
+      return (
+        <span className="flex min-w-0 items-center gap-2.5">
+          <Skeleton className="hidden size-8 shrink-0 rounded-full md:block" />
+          <span className="grid min-w-0">
+            <LineSkeleton className="font-medium" bar={width} />
+            <LineSkeleton className="hidden text-xs md:flex" bar="w-20" />
+          </span>
+        </span>
+      )
+    case "icon":
+      return (
+        <span className="flex min-w-0 items-center gap-2.5">
+          <Skeleton className="size-6 shrink-0 rounded-md" />
+          <LineSkeleton className="font-medium" bar={width} />
+        </span>
+      )
+    case "lines":
+      return (
+        <span className="grid min-w-0 gap-0.5">
+          <LineSkeleton className="font-medium" bar={seed % 2 ? "w-36" : "w-28"} />
+          <LineSkeleton className="text-xs" bar={seed % 3 ? "w-48" : "w-40"} />
+        </span>
+      )
+    case "pill":
+      return <Skeleton className="h-5.5 w-16 rounded-md" />
+    case "actions":
+      return (
+        <span className="flex justify-end gap-1">
+          <Skeleton className="h-7 w-20 rounded-lg" />
+          <Skeleton className="h-7 w-12 rounded-lg" />
+        </span>
+      )
+    case "number":
+      return <LineSkeleton className="md:justify-end" bar="w-8" />
+    default:
+      return <LineSkeleton bar={width} />
+  }
 }
 
 type Destination = { href: string; label: string }

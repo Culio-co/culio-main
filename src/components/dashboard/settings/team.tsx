@@ -1,7 +1,7 @@
 "use client"
 
 import { Checkbox } from "@/components/ui/checkbox"
-import { ListSkeleton } from "@/components/dashboard/kit/states"
+import { Skeleton } from "@/components/ui/skeleton"
 
 import { useState, type FormEvent } from "react"
 import { useMutation } from "convex/react"
@@ -15,7 +15,7 @@ import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
 import { can, PERMISSIONS, ROLE_LABELS, ROLES, type Role } from "../../../../convex/core/permissions"
 import {
-  Avatar, ConfirmDialog, PageBody, PageHeader, Pill, RelativeTime, SearchField, StatusBadge, selectClassName, tabClassName,
+  Avatar, ConfirmDialog, LineSkeleton, loadingFormClassName, PageBody, PageHeader, Pill, RelativeTime, SearchField, StatusBadge, selectClassName, tabClassName,
   TabIndicator, tabListClassName, useRunAction, useWorkspace, useWorkspaceQuery,
 } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
@@ -60,8 +60,53 @@ export function TeamSettings() {
       </>} />
     {ready ? <Team key={businessId} members={members} invites={invites} branches={branches.branches}
       owner={member.role === "owner"} currentUserId={member.userId} showInvite={showInvite} setShowInvite={setShowInvite}
-      showRoles={showRoles} setShowRoles={setShowRoles} /> : <ListSkeleton label="Loading team settings…" />}
+      showRoles={showRoles} setShowRoles={setShowRoles} /> : <TeamSkeleton />}
   </PageBody>
+}
+
+/** The members view before it loads: real tabs and table headings, the toolbar as bars, and placeholder member rows. */
+function TeamSkeleton() {
+  return <>
+    <div role="tablist" aria-label="Team views" className={tabListClassName} inert>
+      <TabIndicator />
+      <button type="button" role="tab" aria-selected className={tabClassName}>Team members</button>
+      <button type="button" role="tab" aria-selected={false} className={tabClassName}>Invitations</button>
+    </div>
+    <div className="grid gap-3">
+      <div className={cn("flex flex-wrap items-center gap-2", loadingFormClassName)} inert>
+        <SearchField label="Search members" placeholder="Search by name or email…" />
+        <select aria-label="Filter by role" className={cn(selectClassName, "w-auto")}><option>All roles</option></select>
+        <LineSkeleton className="ml-auto text-sm" bar="w-44" />
+      </div>
+      <div role="status" className={tableWrap}>
+        <span className="sr-only">Loading members…</span>
+        <table aria-hidden data-responsive-table className="w-full text-sm whitespace-nowrap">
+          <thead><tr className={headRow}>
+            {["Member", "Role", "Branches", "Status", "Joined"].map(label => <th scope="col" className={th} key={label}>{label}</th>)}
+            <th scope="col" className={th} />
+          </tr></thead>
+          <tbody>
+            {[0, 1, 2].map(index => <tr className={row} key={index}>
+                <td data-card-title className={td}>
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <Skeleton className="hidden size-8 shrink-0 rounded-full md:block" />
+                    <span className="grid min-w-0">
+                      <LineSkeleton className="font-medium" bar={index % 2 ? "w-24" : "w-32"} />
+                      <LineSkeleton className="text-xs" bar="w-40" />
+                    </span>
+                  </span>
+                </td>
+                <td data-label="Role" className={td}><Skeleton className="h-5.5 w-16 rounded-md" /></td>
+                <td data-label="Branches" className={td}><LineSkeleton bar="w-24" /></td>
+                <td data-label="Status" className={td}><LineSkeleton bar="w-14" /></td>
+                <td data-label="Joined" className={td}><LineSkeleton bar="w-20" /></td>
+                <td className={cn(td, "w-px")}><span className="block size-7" /></td>
+              </tr>)}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </>
 }
 
 function RoleField({ owner, role = "agent", className }: { owner: boolean; role?: TeamRole; className?: string }) {

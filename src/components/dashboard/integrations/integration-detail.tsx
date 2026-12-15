@@ -5,17 +5,15 @@ import { useState } from "react"
 import { useMutation } from "convex/react"
 import { toast } from "sonner"
 import { api } from "../../../../convex/_generated/api"
-import { BackLink, ConfirmDialog, EmptyState, PageBody, PageHeader, RelativeTime, StatusBadge, useRunAction, useUpgradeGate, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { BackLink, ButtonSkeleton, ConfirmDialog, EmptyState, PageBody, PageHeader, RelativeTime, StatusBadge, useRunAction, useUpgradeGate, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { LinkButton, Panel } from "@/components/dashboard/messaging/form"
 import { deepLinks } from "@/lib/dashboard/deep-links"
-import { CodeBlock } from "./shared"
+import { CodeBlock, CodeBlockSkeleton } from "./shared"
 import { WebhooksPanel } from "./webhooks-panel"
 import { IntegrationIcon } from "./integrations-list"
 import { IconCircleCheck } from "@tabler/icons-react"
-
-export const INTEGRATION_KEYS = ["website_form", "instagram", "google_business", "meta_ads", "csv_import", "zapier_webhook", "booking", "pos", "shopify", "calendar", "hubspot", "stripe"]
 
 function formSnippet(endpoint: string, honeypot: string) {
     return `<form id="culio-form">
@@ -55,7 +53,16 @@ function WebsiteForm() {
     const connect = useMutation(api.integrations.mutations.connectWebsiteForm)
     const disconnect = useMutation(api.integrations.mutations.disconnectWebsiteForm)
     const [confirm, setConfirm] = useState<"rotate" | "disconnect" | null>(null)
-    if (!data) return <Skeleton className="h-64" />
+    // Shaped like the connected form, the state a business stays in once it has set the form up.
+    if (!data) return (
+        <>
+            <span role="status" className="sr-only">Loading the website form…</span>
+            <Panel title="Your form" description="Paste this into your website. Style it to match your site; keep the field names."
+                actions={<Skeleton className="h-5.5 w-20 rounded-md" />}>
+                <CodeBlockSkeleton label="HTML snippet" lines={formSnippet("", "").split("\n").length} />
+            </Panel>
+        </>
+    )
     if (data.locked && !data.connected) {
         return <EmptyState title="The website form is on the Pro plan" body="Upgrade to turn website enquiries into leads in your Inbox." actions={<Button size="md" onClick={() => upgrade({ message: "The website form requires a different plan." })}>Upgrade</Button>} />
     }
@@ -101,11 +108,10 @@ function WebsiteForm() {
 function Webhooks() {
     const data = useWorkspaceQuery(api.integrations.queries.apiSettings, {})
     const upgrade = useUpgradeGate()
-    if (!data) return <Skeleton className="h-64" />
     return (
         <>
-            {data.locked && <EmptyState title="Webhooks are on the Pro plan" body="Upgrade to send Culio events to Zapier and your other tools." actions={<Button size="md" onClick={() => upgrade({ message: "Webhooks require a different plan." })}>Upgrade</Button>} />}
-            <WebhooksPanel endpoints={data.endpoints} events={data.events} locked={data.locked} />
+            {data?.locked && <EmptyState title="Webhooks are on the Pro plan" body="Upgrade to send Culio events to Zapier and your other tools." actions={<Button size="md" onClick={() => upgrade({ message: "Webhooks require a different plan." })}>Upgrade</Button>} />}
+            <WebhooksPanel endpoints={data?.endpoints} events={data?.events ?? []} locked={data?.locked ?? true} />
             <Panel title="Sending leads into Culio" description="Use the website form address as the URL of a Zapier “Webhooks by Zapier → POST” step.">
                 <div><LinkButton variant="outline" href="/dashboard/integrations/website_form">Open the website form</LinkButton></div>
             </Panel>
@@ -128,6 +134,8 @@ const COPY: Record<string, { title: string; description: string }> = {
     stripe: { title: "Stripe", description: "Record payments as conversions." },
 }
 
+const COMING_SOON_BODY = "We're working on this integration. Tell us you want it and we'll let you know when it's ready."
+
 /** `/dashboard/integrations/[key]` setup screens (§7.10). */
 export function IntegrationDetail({ integrationKey }: { integrationKey: string }) {
     const run = useRunAction()
@@ -140,13 +148,7 @@ export function IntegrationDetail({ integrationKey }: { integrationKey: string }
     const breadcrumb = <BackLink href="/dashboard/integrations">Integrations</BackLink>
 
     let body: React.ReactNode = null
-    if (!cards) body = <Skeleton className="h-64" />
-    else if (card?.comingSoon) {
-        body = (
-            <EmptyState title="Coming soon" body="We're working on this integration. Tell us you want it and we'll let you know when it's ready."
-                actions={<Button size="md" variant="outline" onClick={() => run(() => notifyMe({ businessId, key: integrationKey, interested: !card.interested }))}>{card.interested ? "We'll let you know" : "Notify me"}</Button>} />
-        )
-    } else if (integrationKey === "csv_import") {
+    if (integrationKey === "csv_import") {
         body = <Panel title="Import contacts"><div><LinkButton href={deepLinks.importContacts}>Open the import</LinkButton></div></Panel>
     } else if (!manage && (integrationKey === "website_form" || integrationKey === "zapier_webhook")) {
         body = <EmptyState title="Ask an owner or admin" body="Only owners and admins can set up this integration." />
@@ -171,6 +173,14 @@ export function IntegrationDetail({ integrationKey }: { integrationKey: string }
                 </ul>
                 <div><LinkButton variant="outline" href={deepLinks.whatsapp}>WhatsApp channel</LinkButton></div>
             </Panel>
+        )
+    } else if (!cards) {
+        // Every other known integration is still to come; only its Notify me state waits on the query.
+        if (integrationKey in COPY) body = <EmptyState title="Coming soon" body={COMING_SOON_BODY} actions={<ButtonSkeleton className="w-28" />} />
+    } else if (card?.comingSoon) {
+        body = (
+            <EmptyState title="Coming soon" body={COMING_SOON_BODY}
+                actions={<Button size="md" variant="outline" onClick={() => run(() => notifyMe({ businessId, key: integrationKey, interested: !card.interested }))}>{card.interested ? "We'll let you know" : "Notify me"}</Button>} />
         )
     }
 

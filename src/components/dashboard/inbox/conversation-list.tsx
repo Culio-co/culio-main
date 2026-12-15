@@ -8,7 +8,7 @@ import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual"
 import type { FunctionArgs } from "convex/server"
 import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
-import { DashboardQueryBoundary, RelativeTime, SearchField, TagChip, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { DashboardQueryBoundary, LineSkeleton, RelativeTime, SearchField, TagChip, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { ProfileAvatar } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -218,14 +218,20 @@ function ConversationResults({ selected, filters, queryString, filtered }: {
   return (
     <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       {status === "LoadingFirstPage" && (
-        <div role="status" className="grid gap-0.5 px-2 pt-0.5">
+        <div role="status">
           <span className="sr-only">Loading conversations…</span>
+          {/* Same row box as a loaded conversation: avatar, name and time, then the preview line. */}
           {Array.from({ length: 6 }, (_, index) => (
-            <div key={index} aria-hidden="true" className="flex gap-3 px-3 py-2.5">
-              <Skeleton className="size-9 shrink-0 rounded-full" />
-              <div className="grid flex-1 content-start gap-2 pt-0.5">
-                <Skeleton className="h-3.5 w-2/5 rounded-sm" />
-                <Skeleton className="h-3 w-4/5 rounded-sm" />
+            <div key={index} aria-hidden="true" className="px-2 pb-0.5">
+              <div className="flex gap-3 px-3 py-2.5">
+                <Skeleton className="size-9 shrink-0 rounded-full" />
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    <LineSkeleton className="flex-1 text-sm" bar={index % 2 ? "w-24" : "w-32"} />
+                    <LineSkeleton className="text-[11px]" bar="w-8" />
+                  </div>
+                  <LineSkeleton className="text-sm leading-snug" bar={index % 3 ? "w-4/5" : "w-3/5"} />
+                </div>
               </div>
             </div>
           ))}

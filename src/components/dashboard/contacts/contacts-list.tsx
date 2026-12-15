@@ -327,6 +327,7 @@ function WorkspaceContacts() {
             header: "Name",
             accessorFn: fullName,
             enableHiding: false,
+            meta: { skeleton: "avatar" },
             cell: ({ row }) => (
               <Link
                 href={deepLinks.contact(row.original._id)}
@@ -407,12 +408,14 @@ function WorkspaceContacts() {
             id: "consent",
             header: "Consent",
             accessorFn: (row) => row.consent.status,
+            meta: { skeleton: "pill" },
             cell: ({ row }) => <ConsentBadge status={row.original.consent.status} />,
           },
           {
             id: "lifecycle",
             header: "Lifecycle stage",
             accessorKey: "lifecycleStage",
+            meta: { skeleton: "pill" },
             cell: ({ row }) => <LifecycleBadge status={row.original.lifecycleStage} />,
           },
           {

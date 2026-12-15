@@ -7,7 +7,7 @@ import { toast } from "sonner"
 import type { Doc, Id } from "../../../../convex/_generated/dataModel"
 import { api } from "../../../../convex/_generated/api"
 import { validateRules, type Rule, type Rules } from "../../../../convex/segments/rules"
-import { BackLink, DataTable, PageBody, PageHeader, Panel, selectClassName, StatusBadge, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { BackLink, ControlSkeleton, DataTable, LineSkeleton, PageBody, PageHeader, Panel, selectClassName, StatusBadge, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import { DatePicker } from "@/components/ui/date-picker"
 import { Input } from "@/components/ui/input"
@@ -28,7 +28,7 @@ const EMPTY: Rules = { match: "all", include: [], exclude: [] }
 export function SegmentBuilder({ segmentId }: { segmentId?: Id<"segments"> }) {
     const data = useWorkspaceQuery(api.segments.queries.get, segmentId ? { segmentId } : "skip")
     const options = useOptions()
-    if ((segmentId && data === undefined) || !options) return <PageBody><Skeleton className="h-12 w-64 rounded-xl" /><Skeleton className="h-96 rounded-2xl" /></PageBody>
+    if ((segmentId && data === undefined) || !options) return <BuilderSkeleton existing={!!segmentId} />
     return <BuilderForm key={data?.segment._id ?? "new"} segment={data?.segment} summary={data?.summary} options={options} />
 }
 
@@ -98,6 +98,71 @@ function BuilderForm({ segment, summary, options }: { segment?: Doc<"segments">;
                 </aside>
             </div>
         </PageBody>
+    )
+}
+
+/** One rule as a bar per control, in the rule row's card. */
+function RuleRowSkeleton({ value = "flex-1" }: { value?: string }) {
+    return (
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-edge bg-card p-2.5 shadow-xs">
+            <Skeleton className="h-8 w-48 rounded-lg" /><Skeleton className="h-8 w-52 rounded-lg" /><Skeleton className={cn("h-8 min-w-40 rounded-lg", value)} />
+            <Skeleton className="ml-auto size-7 rounded-lg" />
+        </div>
+    )
+}
+
+/** The builder before the segment and rule options load: same header, cards and estimate panel, with bars for values. */
+function BuilderSkeleton({ existing }: { existing: boolean }) {
+    const { can } = useWorkspace()
+    const editable = can("campaigns.manage")
+    const empty = (text: string) => <p className="rounded-xl border border-dashed border-edge px-4 py-5 text-center text-sm text-muted-foreground">{text}</p>
+    return (
+        <PageBody>
+            <PageHeader title={existing ? <LineSkeleton bar="w-48" /> : "New segment"} breadcrumb={<BackLink href="/dashboard/segments">Segments</BackLink>}
+                actions={existing && <div aria-hidden className="flex flex-wrap items-center gap-2">
+                    <Skeleton className="h-5.5 w-16 rounded-md" />{editable && <Skeleton className="h-9 w-32 rounded-xl" />}
+                </div>} />
+            <div aria-hidden className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+                <div className="grid min-w-0 content-start gap-5">
+                    <Panel title="Details">
+                        <div className="grid gap-4">
+                            <FormField id="seg-name-loading" label="Name"><ControlSkeleton /></FormField>
+                            <FormField id="seg-description-loading" label="Description (optional)"><ControlSkeleton /></FormField>
+                        </div>
+                    </Panel>
+                    <Panel title="Include contacts where…" bodyClassName="gap-3 bg-muted/30">
+                        {existing ? <ul className="grid gap-2"><li><RuleRowSkeleton /></li><li><RuleRowSkeleton value="w-24 flex-none" /></li></ul> : empty("No rules: every contact is included.")}
+                        {editable && <Skeleton className="h-7 w-24 rounded-lg" />}
+                    </Panel>
+                    <Panel title="Exclude contacts where…" description="A contact matching any of these is left out." bodyClassName="gap-3 bg-muted/30">
+                        {existing ? <Skeleton className="h-16 rounded-xl" /> : empty("Nothing excluded.")}
+                        {editable && <Skeleton className="h-7 w-24 rounded-lg" />}
+                    </Panel>
+                    {editable && <div className="flex flex-wrap justify-end gap-2 border-t border-sidebar-border pt-4">
+                        {existing && <Skeleton className="h-9 w-28 rounded-xl" />}<Skeleton className="h-9 w-32 rounded-xl" />
+                    </div>}
+                </div>
+                <aside className="min-w-0 lg:sticky lg:top-4 lg:self-start"><Panel title="Estimated contacts"><PreviewSkeleton /></Panel></aside>
+            </div>
+            <span role="status" className="sr-only">Loading segment…</span>
+        </PageBody>
+    )
+}
+
+/** The estimate's figure, summary and channel split while the count runs. */
+function PreviewSkeleton() {
+    return (
+        <div aria-hidden className="grid gap-4">
+            <div>
+                <LineSkeleton className="text-3xl leading-none" bar="w-14" />
+                <LineSkeleton className="mt-2 text-sm" bar="w-48" />
+            </div>
+            <dl className="grid grid-cols-2 divide-x divide-edge rounded-lg border border-edge bg-muted/30 text-sm">
+                {["On WhatsApp", "SMS only"].map(label => <div key={label} className="grid gap-0.5 px-3 py-2">
+                    <dt className="text-xs text-muted-foreground">{label}</dt><dd><LineSkeleton bar="w-8" /></dd>
+                </div>)}
+            </dl>
+        </div>
     )
 }
 
@@ -190,7 +255,7 @@ function Preview({ rules, valid, saved }: { rules: Rules; valid: boolean; saved?
     const preview = useWorkspaceQuery(api.segments.queries.preview, valid ? { rules: debounced } : "skip")
     return (
         <Panel title="Estimated contacts">
-            {!valid ? <p className="text-sm text-muted-foreground">Finish the rules to see who&apos;s included.</p> : !preview ? <Skeleton className="h-32" /> : (
+            {!valid ? <p className="text-sm text-muted-foreground">Finish the rules to see who&apos;s included.</p> : !preview ? <PreviewSkeleton /> : (
                 <div className="grid gap-4" aria-live="polite">
                     <div>
                         <p className="text-3xl leading-none font-semibold tracking-tight tabular-nums">{preview.estimatedCount.toLocaleString()}{!preview.exact && <span className="ml-1.5 text-sm font-normal tracking-normal text-muted-foreground">estimated</span>}</p>
@@ -223,7 +288,7 @@ function StaticMembers({ segment }: { segment: Doc<"segments"> }) {
                 columns={[
                     { id: "name", header: "Name", accessorFn: row => [row.firstName, row.lastName].filter(Boolean).join(" ") || "—" },
                     { id: "phone", header: "Phone", accessorFn: row => row.phone },
-                    { id: "consent", header: "Consent", accessorFn: row => row.consent, cell: ({ row }) => <StatusBadge status={row.original.consent} /> },
+                    { id: "consent", header: "Consent", accessorFn: row => row.consent, meta: { skeleton: "pill" }, cell: ({ row }) => <StatusBadge status={row.original.consent} /> },
                 ]} />
         </Panel>
     )

@@ -1,6 +1,6 @@
 // Spec §5.10: messaging components exported by Agent A for the Inbox, campaigns, templates and automations.
 export { MessageBubble, type BubbleMessage, type MessageBubbleProps } from "./message-bubble"
-export { PhonePreview, type PhonePreviewProps, WHATSAPP_BODY_LIMIT } from "./phone-preview"
+export { PhonePreview, PhonePreviewSkeleton, type PhonePreviewProps, WHATSAPP_BODY_LIMIT } from "./phone-preview"
 export { DeliveryState, type DeliveryStateProps } from "./delivery-state"
 export { ChannelPicker, type ChannelOption, type ChannelPickerProps } from "./channel-picker"
 export { ChannelGlyph } from "./channel-icon"

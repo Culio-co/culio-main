@@ -15,7 +15,7 @@ import {
   type ColumnDef,
 } from "@tanstack/react-table"
 import { Button } from "@/components/ui/button"
-import { TableSkeleton } from "./states"
+import { CellSkeleton, LineSkeleton, type CellSkeletonKind } from "./states"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
 import { IconAdjustmentsHorizontal, IconArrowDown, IconArrowUp, IconArrowsSort, IconSelector } from "@tabler/icons-react"
@@ -24,8 +24,18 @@ import { RiCloseLine } from "react-icons/ri"
 const visibilityChanged = "dashboard-columns-changed"
 const emptyVisibility = () => "{}"
 
+type ColumnMeta = { align?: "left" | "right"; skeleton?: CellSkeletonKind } | undefined
 /** Columns can set `meta: { align: "right" }` to right-align numbers. */
-const alignOf = (meta: unknown) => (meta as { align?: "left" | "right" } | undefined)?.align === "right"
+const alignOf = (meta: unknown) => (meta as ColumnMeta)?.align === "right"
+/** Columns can set `meta: { skeleton }` to choose the shape their cells show while rows load (see `CellSkeleton`). */
+const skeletonOf = (meta: unknown) => (meta as ColumnMeta)?.skeleton ?? (alignOf(meta) ? "number" : "text")
+
+const tableClassName = "w-full border-separate border-spacing-0 text-left text-sm"
+const selectHeadClassName = "h-11 w-10 pr-1 pl-4 align-middle"
+const selectCellClassName = "py-3 pr-1 pl-4 align-middle"
+const cellClassName = "px-3 py-3 align-middle first:pl-4 last:pr-4"
+const headClassName = (meta: unknown) => cn("h-11 px-3 font-normal whitespace-nowrap first:pl-4 last:pr-4", alignOf(meta) && "md:text-right")
+const checkboxShape = <span className="size-4 shrink-0 rounded-[4px] border border-edge bg-card" />
 
 const features = tableFeatures({
   rowSortingFeature,
@@ -41,6 +51,7 @@ export function DataTable<T extends object>({
   bulkActions,
   empty,
   loading,
+  loadingRows = 8,
   loadMore,
   loadingMore,
   columnStorageKey,
@@ -55,6 +66,8 @@ export function DataTable<T extends object>({
   bulkActions?: (rows: T[]) => ReactNode
   empty: ReactNode
   loading?: boolean
+  /** How many placeholder rows to draw while loading: about a page for lists, fewer for tables that usually hold a handful. */
+  loadingRows?: number
   loadMore?: () => void
   loadingMore?: boolean
   columnStorageKey?: string
@@ -98,19 +111,11 @@ export function DataTable<T extends object>({
       },
     }),
   })
-  if (loading) return <TableSkeleton label={`Loading ${label.toLowerCase()}…`} rows={12}
-    columns={table.getVisibleLeafColumns().length} selectable={!!bulkActions} />
   const loadButton = loadMore && (
     <Button type="button" size="md" variant="outline" loading={loadingMore} loadingText="Loading…" focusableWhenDisabled
       onClick={() => { if (!loadingMore) loadMore() }}>
       Load more
     </Button>
-  )
-  // Directly inside PageBody, the empty state stretches to the bottom of the visible panel (see PageBody).
-  if (!rows.length) return (
-    <div data-table-fill="" className="flex flex-1 flex-col gap-3 [&>:first-child]:flex-1 [&>:first-child]:content-center">
-      {empty}{loadButton && <div className="flex justify-center">{loadButton}</div>}
-    </div>
   )
   const selected = table.getSelectedRowModel().rows.map((row) => row.original)
   const allSelected = table.getIsAllRowsSelected()
@@ -126,14 +131,66 @@ export function DataTable<T extends object>({
   const hideable = table.getAllLeafColumns().length > 1
   const lastRow = table.getRowModel().rows.length - 1
   /* Body cells draw the inner card: rows sit on a white card inset in the muted frame that holds the header. */
-  const bodyCell = (rowIndex: number) => cn(
+  const bodyCell = (rowIndex: number, last = lastRow) => cn(
     "border-t border-edge transition-colors first:border-l last:border-r",
     rowIndex === 0 && "first:rounded-tl-xl last:rounded-tr-xl",
-    rowIndex === lastRow && "border-b first:rounded-bl-xl last:rounded-br-xl",
+    rowIndex === last && "border-b first:rounded-bl-xl last:rounded-br-xl",
     // Phone cards tint the whole row instead, so cell fills only apply at table widths.
     mobileCards
       ? "md:bg-card md:group-hover/row:bg-[color-mix(in_oklab,var(--color-card),var(--color-muted)_45%)] md:group-aria-selected/row:bg-background"
       : "bg-card group-hover/row:bg-[color-mix(in_oklab,var(--color-card),var(--color-muted)_45%)] group-aria-selected/row:bg-background",
+  )
+  const frameClassName = cn(
+    "overflow-x-auto rounded-2xl border border-edge bg-muted/60 px-1.5 pb-1.5",
+    mobileCards && "max-md:overflow-visible max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0",
+  )
+  if (loading) {
+    const columns = table.getVisibleLeafColumns()
+    // The loaded table's frame, real column headings, and rows of bars shaped like each column's cells.
+    return (
+      <section role="status" className="grid min-w-0 gap-3">
+        <span className="sr-only">{`Loading ${label.toLowerCase()}…`}</span>
+        <div aria-hidden className={frameClassName}>
+          <table data-responsive-table={mobileCards ? "" : undefined} className={tableClassName}>
+            <thead className="text-muted-foreground">
+              {table.getHeaderGroups().map(group => (
+                <tr key={group.id}>
+                  {bulkActions && <th className={selectHeadClassName}><span className={cn("flex", mobileCards && "hidden md:flex")}>{checkboxShape}</span></th>}
+                  {group.headers.map(h => (
+                    <th key={h.id} colSpan={h.colSpan} className={headClassName(h.column.columnDef.meta)}>
+                      {!h.isPlaceholder && <table.FlexRender header={h} />}
+                    </th>
+                  ))}
+                </tr>
+              ))}
+            </thead>
+            <tbody>
+              {Array.from({ length: loadingRows }, (_, rowIndex) => (
+                <tr key={rowIndex} className={cn(mobileCards && "max-md:bg-card")}>
+                  {bulkActions && <td data-card-select="" className={cn(selectCellClassName, bodyCell(rowIndex, loadingRows - 1))}><span className="flex">{checkboxShape}</span></td>}
+                  {columns.map((column, index) => (
+                    <td key={column.id} className={cn(cellClassName, bodyCell(rowIndex, loadingRows - 1))}
+                      data-card-title={index === 0 ? "" : undefined}
+                      data-label={index > 0 && typeof column.columnDef.header === "string" ? column.columnDef.header : undefined}>
+                      <CellSkeleton kind={skeletonOf(column.columnDef.meta)} seed={rowIndex + index} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div aria-hidden className="flex h-9 items-center px-1">
+          <LineSkeleton className="text-sm" bar="w-24" />
+        </div>
+      </section>
+    )
+  }
+  // Directly inside PageBody, the empty state stretches to the bottom of the visible panel (see PageBody).
+  if (!rows.length) return (
+    <div data-table-fill="" className="flex flex-1 flex-col gap-3 [&>:first-child]:flex-1 [&>:first-child]:content-center">
+      {empty}{loadButton && <div className="flex justify-center">{loadButton}</div>}
+    </div>
   )
   return (
     <section className={cn("grid min-w-0 gap-3", bulkActions && selected.length > 0 && "pb-20")}>
@@ -160,18 +217,15 @@ export function DataTable<T extends object>({
         </div>
       )}
       {bulkActions && <span className="sr-only" role="status">{selected.length} selected</span>}
-      <div className={cn(
-        "overflow-x-auto rounded-2xl border border-edge bg-muted/60 px-1.5 pb-1.5",
-        mobileCards && "max-md:overflow-visible max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:p-0",
-      )}
+      <div className={frameClassName}
         role="region" aria-label={label + " table"} tabIndex={0}>
-        <table role="table" data-responsive-table={mobileCards ? "" : undefined} className="w-full border-separate border-spacing-0 text-left text-sm">
+        <table role="table" data-responsive-table={mobileCards ? "" : undefined} className={tableClassName}>
           <caption className="sr-only">{label}</caption>
           <thead role="rowgroup" className="text-muted-foreground">
             {table.getHeaderGroups().map((group) => (
               <tr key={group.id} role="row">
                 {bulkActions && (
-                  <th role="columnheader" scope="col" className="h-11 w-10 pr-1 pl-4 align-middle">
+                  <th role="columnheader" scope="col" className={selectHeadClassName}>
                     <span className={cn("flex", mobileCards && "hidden md:flex")}>{selectAll()}</span>
                   </th>
                 )}
@@ -181,7 +235,7 @@ export function DataTable<T extends object>({
                     role="columnheader"
                     scope={h.colSpan > 1 ? "colgroup" : "col"}
                     colSpan={h.colSpan}
-                    className={cn("h-11 px-3 font-normal whitespace-nowrap first:pl-4 last:pr-4", alignOf(h.column.columnDef.meta) && "md:text-right")}
+                    className={headClassName(h.column.columnDef.meta)}
                     aria-sort={
                       h.column.getIsSorted() === "asc"
                         ? "ascending"
@@ -229,7 +283,7 @@ export function DataTable<T extends object>({
                 })}
                 aria-selected={bulkActions ? row.getIsSelected() : undefined}>
                 {bulkActions && (
-                  <td role="cell" data-card-select="" className={cn("py-3 pr-1 pl-4 align-middle", bodyCell(rowIndex))}>
+                  <td role="cell" data-card-select="" className={cn(selectCellClassName, bodyCell(rowIndex))}>
                     <label className="flex">
                       <Checkbox
                         aria-label={selectLabel ? `Select ${selectLabel(row.original)}` : `Select row ${row.id}`}
@@ -240,7 +294,7 @@ export function DataTable<T extends object>({
                   </td>
                 )}
                 {row.getVisibleCells().map((cell, index) => (
-                  <td role="cell" className={cn("px-3 py-3 align-middle first:pl-4 last:pr-4", bodyCell(rowIndex), alignOf(cell.column.columnDef.meta) && "tabular-nums md:text-right")} key={cell.id}
+                  <td role="cell" className={cn(cellClassName, bodyCell(rowIndex), alignOf(cell.column.columnDef.meta) && "tabular-nums md:text-right")} key={cell.id}
                     data-card-title={index === 0 ? "" : undefined}
                     data-label={index > 0 && typeof cell.column.columnDef.header === "string" ? cell.column.columnDef.header : undefined}>
                     <table.FlexRender cell={cell} />

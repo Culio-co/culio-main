@@ -7,8 +7,9 @@ import { useAction, useMutation } from "convex/react"
 import { toast } from "sonner"
 import type { Id } from "../../../../convex/_generated/dataModel"
 import { api } from "../../../../convex/_generated/api"
-import { ConfirmDialog, DataTable, EmptyState, RelativeTime, StatusBadge, useRunAction, useWorkspace, useWorkspacePaginatedQuery } from "@/components/dashboard/kit"
+import { ButtonSkeleton, ConfirmDialog, DataTable, EmptyState, LineSkeleton, RelativeTime, RowsSkeleton, StatusBadge, useRunAction, useWorkspace, useWorkspacePaginatedQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 import { StackedInput } from "@/components/ui/stacked-input"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog"
 import { Panel } from "@/components/dashboard/messaging/form"
@@ -28,7 +29,8 @@ function verifyCulioWebhook(rawBody, headers, secret) {
 }`
 
 /** Outbound webhooks (§7.10): endpoints, signing secrets, test events and the delivery log. */
-export function WebhooksPanel({ endpoints, events, locked }: { endpoints: Endpoint[]; events: readonly string[]; locked: boolean }) {
+/** Without `endpoints` (still loading) it draws two endpoint rows in their loaded shape. */
+export function WebhooksPanel({ endpoints, events, locked }: { endpoints: Endpoint[] | undefined; events: readonly string[]; locked: boolean }) {
     const run = useRunAction()
     const { businessId } = useWorkspace()
     const create = useAction(api.integrations.actions.createWebhookEndpoint)
@@ -43,8 +45,23 @@ export function WebhooksPanel({ endpoints, events, locked }: { endpoints: Endpoi
 
     return (
         <Panel title="Outbound webhooks" description="Culio posts a signed JSON event to your URL, for example a Zapier “Catch Hook”. Failed deliveries are retried 5 times."
-            actions={<Button variant="outline" size="sm" disabled={locked} onClick={() => setAdding(true)}><IconPlus aria-hidden />Add endpoint</Button>}>
-            {endpoints.length === 0 ? <EmptyState className="border-dashed py-8" icon={<IconWebhook aria-hidden />} title="No endpoints yet" body="Add a URL to send new leads, replies and conversions to your other tools." /> : (
+            actions={!endpoints ? <ButtonSkeleton size="sm" className="w-28" /> : <Button variant="outline" size="sm" disabled={locked} onClick={() => setAdding(true)}><IconPlus aria-hidden />Add endpoint</Button>}>
+            {!endpoints ? (
+                <ul className="grid divide-y divide-edge">
+                    <RowsSkeleton label="Loading webhooks…" as="li" rows={2} className="grid gap-2 py-4 first:pt-0 last:pb-0">
+                        {index => <>
+                            <div aria-hidden className="flex flex-wrap items-center justify-between gap-2">
+                                <LineSkeleton className="font-mono text-sm" bar={index ? "w-56" : "w-72"} />
+                                <Skeleton className="h-5.5 w-16 rounded-md" />
+                            </div>
+                            <LineSkeleton className="text-xs" bar="w-64" />
+                            <div aria-hidden className="flex flex-wrap gap-1.5">
+                                {["w-20", "w-16", "w-20", "w-24", "w-16"].map((width, key) => <ButtonSkeleton key={key} size="sm" className={width} />)}
+                            </div>
+                        </>}
+                    </RowsSkeleton>
+                </ul>
+            ) : endpoints.length === 0 ? <EmptyState className="border-dashed py-8" icon={<IconWebhook aria-hidden />} title="No endpoints yet" body="Add a URL to send new leads, replies and conversions to your other tools." /> : (
                 <ul className="grid divide-y divide-edge">
                     {endpoints.map(endpoint => (
                         <li key={endpoint._id} className="grid gap-2 py-4 first:pt-0 last:pb-0">
@@ -138,12 +155,12 @@ function AddEndpointDialog({ open, onOpenChange, events, onCreate }: { open: boo
 function DeliveryLog({ endpointId }: { endpointId: Id<"webhookEndpoints"> }) {
     const { results, status, loadMore } = useWorkspacePaginatedQuery(api.integrations.queries.deliveries, { endpointId }, 10)
     return (
-        <DataTable rows={results} getRowId={row => row._id} loading={status === "LoadingFirstPage"}
+        <DataTable rows={results} getRowId={row => row._id} loading={status === "LoadingFirstPage"} loadingRows={3}
             loadMore={status === "CanLoadMore" ? () => loadMore(10) : undefined} loadingMore={status === "LoadingMore"}
             empty={<p className="rounded-lg bg-muted/50 px-3 py-2.5 text-sm text-muted-foreground">No deliveries yet.</p>}
             columns={[
                 { id: "event", header: "Event", accessorFn: row => row.event, cell: ({ row }) => EVENT_LABELS[row.original.event] ?? row.original.event },
-                { id: "status", header: "Status", accessorFn: row => row.status, cell: ({ row }) => <StatusBadge status={row.original.status} /> },
+                { id: "status", header: "Status", accessorFn: row => row.status, meta: { skeleton: "pill" }, cell: ({ row }) => <StatusBadge status={row.original.status} /> },
                 { id: "response", header: "Response", accessorFn: row => row.responseStatus ?? 0, cell: ({ row }) => <span className="font-mono text-xs">{row.original.responseStatus ?? (row.original.attempts ? "No response" : "—")}</span> },
                 { id: "attempts", header: "Attempts", accessorFn: row => row.attempts },
                 { id: "at", header: "Created", accessorFn: row => row.createdAt, cell: ({ row }) => <span className="text-muted-foreground"><RelativeTime at={row.original.createdAt} /></span> },

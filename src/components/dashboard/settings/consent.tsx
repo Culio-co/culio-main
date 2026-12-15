@@ -7,9 +7,10 @@ import Papa from "papaparse"
 import { toast } from "sonner"
 import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
-import { ListSkeleton, PageBody, PageHeader, SearchField, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { LineSkeleton, PageBody, PageHeader, RowsSkeleton, SearchField, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import { DatePicker } from "@/components/ui/date-picker"
+import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { field, FormSection, panel, PanelHeading, rowList, SaveForm, selectClass, TextField, Toggle } from "./forms"
 
@@ -26,24 +27,25 @@ export function ConsentSettings() {
   const save = useMutation(api.workspace.settings.updateConsentSettings)
   return <PageBody key={businessId}>
     <PageHeader title="Consent and opt-out" description="Control who can receive marketing and keep a record of every change." />
-    {data ? <SaveForm title="Consent preferences" save={form => save({
+    {/* Until the values arrive, the same form shows with bars in place of its controls. */}
+    <SaveForm key={String(!data)} title="Consent preferences" loading={!data} save={form => save({
       businessId, optOutKeywords: split(field(form, "keywords")), consentSources: split(field(form, "sources")),
       marketingRequiresExplicitConsent: form.has("marketing"), doubleOptIn: form.has("double"),
       importRequiresConsent: form.has("import"),
     })}>
       <FormSection title="Keywords and sources" description="Replies with an opt-out keyword stop marketing messages.">
-        <TextField label="Opt-out keywords, separated by commas" name="keywords" required defaultValue={data.settings.consent.optOutKeywords.join(", ")} />
-        <TextField label="Consent sources, separated by commas" name="sources" defaultValue={data.settings.consent.consentSources.join(", ")} />
+        <TextField label="Opt-out keywords, separated by commas" name="keywords" required defaultValue={data?.settings.consent.optOutKeywords.join(", ")} />
+        <TextField label="Consent sources, separated by commas" name="sources" defaultValue={data?.settings.consent.consentSources.join(", ")} />
       </FormSection>
       <FormSection title="Rules" description="When Culio should ask for permission first.">
         <div className={rowList}>
-          <Toggle label="Require explicit consent for marketing messages" name="marketing" checked={data.settings.consent.marketingRequiresExplicitConsent} />
-          <Toggle label="Require double opt-in" name="double" checked={data.settings.consent.doubleOptIn}
+          <Toggle label="Require explicit consent for marketing messages" name="marketing" checked={!!data?.settings.consent.marketingRequiresExplicitConsent} />
+          <Toggle label="Require double opt-in" name="double" checked={!!data?.settings.consent.doubleOptIn}
             description="This saves your preference. Capture confirmation is pending." />
-          <Toggle label="Require consent for contact imports" name="import" checked={data.settings.consent.importRequiresConsent} />
+          <Toggle label="Require consent for contact imports" name="import" checked={!!data?.settings.consent.importRequiresConsent} />
         </div>
       </FormSection>
-    </SaveForm> : <ListSkeleton label="Loading consent preferences…" />}
+    </SaveForm>
     <SuppressionList />
     <AuditLog />
   </PageBody>
@@ -154,7 +156,12 @@ function SuppressionList() {
     <SearchField label="Search suppressed numbers" value={phone} onChange={event => setPhone(event.target.value)}
       placeholder="Search by phone or country-code prefix" className="sm:max-w-sm" />
     <div className={rowList}>
-      {list.status === "LoadingFirstPage" ? <ListSkeleton bare label="Loading suppression entries…" className="p-3" /> : !list.results.length &&
+      {list.status === "LoadingFirstPage" ? <RowsSkeleton label="Loading suppression entries…" className="flex items-center justify-between gap-2 px-3.5 py-3">
+        {row => <>
+          <span className="grid"><LineSkeleton className="text-sm" bar={row % 2 ? "w-24" : "w-28"} /><LineSkeleton className="text-xs" bar="w-36" /></span>
+          <Skeleton className="h-7 w-16 rounded-lg" />
+        </>}
+      </RowsSkeleton> : !list.results.length &&
         <div className="grid justify-items-start gap-2 p-4">
           <p role="status" className="text-sm text-muted-foreground">{phone.trim() ? "No matching suppression entries." : "No numbers are suppressed."}</p>
           {phone.trim() && <Button variant="outline" size="sm" onClick={() => setPhone("")}>Clear search</Button>}
@@ -230,7 +237,9 @@ function AuditLog() {
       }}>Clear audit filters</Button>}
     </div>
     <ul className={rowList}>
-      {result.status === "LoadingFirstPage" ? <li><ListSkeleton bare label="Loading audit entries…" className="p-3" /></li> : !result.results.length &&
+      {result.status === "LoadingFirstPage" ? <RowsSkeleton as="li" label="Loading audit entries…" className="flex items-center justify-between gap-x-4 px-3.5 py-3 text-sm">
+        {row => <><LineSkeleton bar={row % 2 ? "w-48" : "w-64"} /><LineSkeleton className="text-xs" bar="w-28" /></>}
+      </RowsSkeleton> : !result.results.length &&
         <li className="px-3.5 py-6 text-center text-sm text-muted-foreground"><span role="status">No matching entries.</span></li>}
       {kind === "consent" ? consent.results.map(row =>
         <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-3.5 py-3 text-sm" key={row._id} data-defer-row={result.results.length > 25 ? true : undefined}>

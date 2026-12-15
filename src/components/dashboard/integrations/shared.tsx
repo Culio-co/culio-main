@@ -4,6 +4,7 @@ import { useState } from "react"
 import { IconCopy } from "@tabler/icons-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import { ButtonSkeleton, LineSkeleton } from "@/components/dashboard/kit"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog"
 
 export const EVENT_LABELS: Record<string, string> = {
@@ -27,6 +28,21 @@ export function CodeBlock({ code, label }: { code: string; label?: string }) {
                 <Button size="sm" variant="ghost" className="text-muted-foreground" onClick={() => copy(code)}><IconCopy aria-hidden />Copy</Button>
             </div>
             <pre className="max-h-80 overflow-auto p-3 font-mono text-xs leading-relaxed"><code>{code}</code></pre>
+        </div>
+    )
+}
+
+/** `CodeBlock` before its code is known: the real label and as many lines as the code will have (the box stops growing at its max height). */
+export function CodeBlockSkeleton({ label, lines }: { label?: string; lines: number }) {
+    return (
+        <div aria-hidden className="grid min-w-0 overflow-hidden rounded-xl border border-edge bg-muted/40">
+            <div className="flex min-h-9 items-center justify-between gap-2 border-b border-edge bg-card py-1 pr-1 pl-3">
+                {label ? <span className="min-w-0 truncate text-xs font-medium">{label}</span> : <span />}
+                <ButtonSkeleton size="sm" className="w-16" />
+            </div>
+            <div className="max-h-80 overflow-hidden p-3 font-mono text-xs leading-relaxed">
+                {Array.from({ length: lines }, (_, index) => <LineSkeleton key={index} bar={["w-3/4", "w-full", "w-1/2", "w-2/3"][index % 4]} />)}
+            </div>
         </div>
     )
 }

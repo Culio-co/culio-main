@@ -1,7 +1,6 @@
 "use client"
 
-import { ListSkeleton } from "@/components/dashboard/kit/states"
-
+import { LineSkeleton, RowsSkeleton, StatCardSkeleton } from "@/components/dashboard/kit/states"
 import Link from "next/link"
 import { useConvex } from "convex/react"
 import Papa from "papaparse"
@@ -13,10 +12,11 @@ import type { Metric, Report, Table } from "../../../../convex/analytics/reportD
 import { analyticsSections, type AnalyticsSection } from "../../../../convex/analytics/sections"
 import { ChartCard, FeatureGate, Panel, selectClassName, StatCard, StatGrid, type StatTint, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { useMediaQuery } from "@/components/dashboard/kit/use-media-query"
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart"
 import { IconDownload } from "@tabler/icons-react"
-import { dailyTable, DailyValues, NoData, number, percentage, ReportHeading } from "./charts"
+import { ChartBodySkeleton, dailyTable, DailyValues, NoData, number, percentage, ReportHeading } from "./charts"
 import { useReportScope } from "./filters"
 
 const seriesColors = {
@@ -78,12 +78,16 @@ function ReportChart({ chart, previous, snapshots = false }: { chart: Report["tr
   </ChartCard>
 }
 
-function ReportTable({ table, children }: { table: Table; children?: React.ReactNode }) {
+function ReportTable({ table, loading = false, children }: { table: Table; loading?: boolean; children?: React.ReactNode }) {
   return <Panel title={table.title} bodyClassName="gap-0 overflow-hidden p-0 sm:p-0">
-    {table.rows.length ? <div className="overflow-x-auto">
+    {table.rows.length || loading ? <div className="overflow-x-auto">
       <table role="table" data-responsive-table className="w-full whitespace-nowrap text-left text-sm">
         <thead role="rowgroup" className="bg-muted/45 text-xs text-muted-foreground"><tr role="row">{table.columns.map(column => <th key={column} role="columnheader" scope="col" className="h-10 px-3 font-medium first:pl-4 last:pr-4">{column}</th>)}</tr></thead>
-        <tbody role="rowgroup">{table.rows.map(row => <tr key={row.key} role="row" className="transition-colors hover:bg-muted/35">
+        <tbody role="rowgroup">{loading && [0, 1, 2].map(row => <tr key={row} role={row ? undefined : "status"} aria-label={row ? undefined : "Loading rows…"}>
+          {table.columns.map((column, index) => <td key={column} className={cn("border-t border-edge px-3 py-3 first:pl-4 last:pr-4", index === 0 && "font-medium")}>
+            <LineSkeleton bar={index === 0 ? (row % 2 ? "w-20" : "w-28") : "w-12"} />
+          </td>)}
+        </tr>)}{table.rows.map(row => <tr key={row.key} role="row" className="transition-colors hover:bg-muted/35">
           {row.cells.map((cell, index) => {
             const formatted = typeof cell === "number" ? compactNumber.format(cell) : cell ?? "—"
             return index === 0
@@ -111,6 +115,44 @@ export function AnalyticsSectionReport({ section }: { section: AnalyticsSection 
         <div className="h-28 rounded-[1.125rem] border bg-muted/65" />
       </div>
     </div>
+}
+
+/** How many tiles, charts and tables each report draws (see convex/analytics/reportData.ts), so it can load in shape. */
+const reportShapes: Record<AnalyticsSection, { metrics: number; trend: boolean; tables: number }> = {
+  inbox: { metrics: 6, trend: true, tables: 0 },
+  "lead-sources": { metrics: 2, trend: true, tables: 1 },
+  automations: { metrics: 4, trend: true, tables: 1 },
+  segments: { metrics: 1, trend: false, tables: 1 },
+  revenue: { metrics: 3, trend: true, tables: 1 },
+  costs: { metrics: 4, trend: true, tables: 2 },
+}
+
+function ReportSkeleton({ section }: { section: AnalyticsSection }) {
+  const shape = reportShapes[section]
+  const card = "flex min-w-0 flex-col gap-2 rounded-[1.125rem] border bg-muted/65 p-1.5"
+  return <>
+    <span role="status" className="sr-only">Loading report…</span>
+    <StatGrid label="Report metrics">
+      {Array.from({ length: shape.metrics }, (_, index) => <StatCardSkeleton key={index} />)}
+    </StatGrid>
+    {shape.trend && <section aria-hidden className={card}>
+      <LineSkeleton className="px-2 pt-1.5 text-base" bar="w-44" />
+      <div className="flex min-w-0 flex-1 flex-col gap-4 rounded-xl border border-edge bg-card p-4 sm:p-5"><ChartBodySkeleton /></div>
+    </section>}
+    {shape.tables > 0 && <div className="grid min-w-0 gap-3 xl:grid-cols-2">
+      {Array.from({ length: shape.tables }, (_, index) => <section aria-hidden key={index} className="flex min-w-0 flex-col gap-1.5 rounded-[1.125rem] border bg-muted/65 p-1.5">
+        <LineSkeleton className="px-2 pt-1 text-base leading-tight" bar="w-40" />
+        <div className="min-w-0 overflow-hidden rounded-xl border border-edge bg-card text-sm">
+          <div className="flex h-10 items-center gap-6 bg-muted/45 px-4 text-xs">
+            {["w-16", "w-12", "w-14", "w-12"].map((bar, column) => <LineSkeleton key={column} className="flex-1" bar={bar} />)}
+          </div>
+          <RowsSkeleton label="Loading table…" className="flex items-center gap-6 border-t border-edge px-4 py-3">
+            {row => ["w-24", "w-8", "w-10", "w-8"].map((bar, column) => <LineSkeleton key={column} className={cn("flex-1", column === 0 && "font-medium")} bar={column === 0 && row % 2 ? "w-20" : bar} />)}
+          </RowsSkeleton>
+        </div>
+      </section>)}
+    </div>}
+  </>
 }
 
 const conversionColumns = ["Contact", "Recorded at", "Type", "Value", "Currency", "Source"]
@@ -185,7 +227,7 @@ function ReportContent({ section, title }: { section: AnalyticsSection; title: s
 
   const heading = <ReportHeading title={title}
     actions={data && <Button size="sm" variant="outline" loading={exporting} loadingText="Exporting…" onClick={exportCsv}><IconDownload aria-hidden />Export CSV</Button>} />
-  if (!data) return <div className="grid min-w-0 gap-5">{heading}<ListSkeleton label="Loading report…" /></div>
+  if (!data) return <div className="grid min-w-0 gap-5">{heading}<ReportSkeleton section={section} /></div>
   const credits = section === "costs" && scope.channel !== "whatsapp" ? data.current.tables[0] : null
   const creditChart = credits ? {
     label: "SMS credits used by day",
@@ -212,8 +254,7 @@ function ReportContent({ section, title }: { section: AnalyticsSection; title: s
       {steps && <ReportTable table={steps} />}
       {snapshots && <ReportChart chart={snapshots.current} previous={snapshots.previous ?? undefined} snapshots />}
     </div>}
-    {section === "revenue" && <ReportTable table={conversionTable}>
-      {conversions.status === "LoadingFirstPage" && <ListSkeleton bare label="Loading conversions…" className="p-4" />}
+    {section === "revenue" && <ReportTable table={conversionTable} loading={conversions.status === "LoadingFirstPage"}>
       {(conversions.status === "CanLoadMore" || conversions.status === "LoadingMore") &&
         <Button size="sm" variant="outline" loading={conversions.status === "LoadingMore"} loadingText="Loading…" onClick={() => conversions.loadMore(25)}>Load more conversions</Button>}
     </ReportTable>}

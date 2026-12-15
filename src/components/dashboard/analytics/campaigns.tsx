@@ -1,17 +1,16 @@
 "use client"
 
-import { ListSkeleton } from "@/components/dashboard/kit/states"
-
 import Link from "next/link"
 import { useConvex } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
 import Papa from "papaparse"
 import { useState } from "react"
 import { api } from "../../../../convex/_generated/api"
-import { Panel, selectClassName, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { LineSkeleton, Panel, selectClassName, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { IconDownload } from "@tabler/icons-react"
-import { Bars, NoData, number, percentage, rate, ReportHeading, Trend } from "./charts"
+import { Bars, BarsSkeleton, NoData, number, percentage, rate, ReportHeading, Trend, TrendSkeleton } from "./charts"
 import { useReportScope } from "./filters"
 
 type Row = FunctionReturnType<typeof api.analytics.queries.campaignReport>["page"][number]
@@ -62,6 +61,8 @@ function grouped(rows: Row[], family: "segment" | "goal") {
   }))
 }
 
+const breakdownTitles = ["Campaign comparison by replies", "Reply rate by segment", "Conversion rate by campaign type", "Opt-out rate by campaign"]
+
 function Breakdowns({ rows, more }: { rows: Row[]; more: boolean }) {
   const replies = rank(rows.map(row => ({ key: row.id, label: row.name, value: row.replies, display: number(row.replies) })))
   const optOuts = rank(rows.map(row => {
@@ -71,10 +72,10 @@ function Breakdowns({ rows, more }: { rows: Row[]; more: boolean }) {
   return <section aria-label="Campaign breakdowns" className="grid gap-2">
     {more && <p className="px-1 text-xs text-muted-foreground">Breakdowns use the campaigns loaded in the table. Load more campaigns to include them.</p>}
     <div className="grid gap-3 md:grid-cols-2">
-      <Bars title="Campaign comparison by replies" rows={replies} />
-      <Bars title="Reply rate by segment" rows={grouped(rows, "segment")} />
-      <Bars title="Conversion rate by campaign type" rows={grouped(rows, "goal")} />
-      <Bars title="Opt-out rate by campaign" rows={optOuts} />
+      <Bars title={breakdownTitles[0]} rows={replies} />
+      <Bars title={breakdownTitles[1]} rows={grouped(rows, "segment")} />
+      <Bars title={breakdownTitles[2]} rows={grouped(rows, "goal")} />
+      <Bars title={breakdownTitles[3]} rows={optOuts} />
     </div>
   </section>
 }
@@ -131,10 +132,23 @@ export function CampaignPerformance() {
     <ReportHeading title="Campaign performance"
       description={scope.channel && "Older activity can appear in the all-channels report if a campaign channel breakdown was unavailable at the time."} />
     {trend ? <Trend title="Campaign performance over time" current={trend.current} previous={trend.previous} />
-      : <ListSkeleton label="Loading campaign trends…" />}
+      : <TrendSkeleton title="Campaign performance over time" />}
     <Panel title="Campaigns" bodyClassName="gap-0 overflow-hidden p-0 sm:p-0"
       actions={entitlements.features.advanced_analytics && <Button size="sm" variant="outline" loading={exporting} loadingText="Exporting…" onClick={exportCsv}><IconDownload aria-hidden />Export CSV</Button>}>
-      {report.status === "LoadingFirstPage" ? <div className="p-4"><ListSkeleton bare label="Loading campaigns…" /></div>
+      {report.status === "LoadingFirstPage" ? <div role="status" className="min-w-0 overflow-x-auto">
+        <span className="sr-only">Loading campaigns…</span>
+        <table aria-hidden data-responsive-table className="w-full whitespace-nowrap text-left text-sm">
+          <thead className="bg-muted/45 text-xs text-muted-foreground"><tr>
+            {columns.map(column => <th key={column.label} scope="col" className="h-10 px-3 font-medium first:pl-4 last:pr-4">{column.label}</th>)}
+          </tr></thead>
+          <tbody>{[0, 1, 2].map(row => <tr key={row}>
+            {columns.map((column, index) => <td key={column.label} data-card-title={index === 0 ? "" : undefined} data-label={index ? column.label : undefined}
+              className={cn("border-t border-edge px-3 py-3 first:pl-4 last:pr-4", index === 0 && "font-medium")}>
+              <LineSkeleton bar={index === 0 ? (row % 2 ? "w-24" : "w-32") : "w-10"} />
+            </td>)}
+          </tr>)}</tbody>
+        </table>
+      </div>
         : !sorted.length ? <div className="p-4"><NoData>{more ? "No matching campaigns on this page." : "No matching campaign activity in this range."}</NoData></div>
         : <div className="min-w-0 overflow-x-auto">
           <div className="flex flex-wrap items-center gap-2 p-3 text-sm md:hidden">
@@ -171,6 +185,8 @@ export function CampaignPerformance() {
         {more && <Button size="sm" variant="outline" loading={report.status === "LoadingMore"} loadingText="Loading…" onClick={() => report.loadMore(8)}>Load more campaigns</Button>}
       </div>
     </Panel>
-    {report.status !== "LoadingFirstPage" && <Breakdowns rows={sorted} more={more} />}
+    {report.status === "LoadingFirstPage"
+      ? <div className="grid gap-3 md:grid-cols-2">{breakdownTitles.map(title => <BarsSkeleton key={title} title={title} />)}</div>
+      : <Breakdowns rows={sorted} more={more} />}
   </div>
 }

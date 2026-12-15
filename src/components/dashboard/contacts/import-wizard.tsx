@@ -1,7 +1,8 @@
 "use client"
 
 import { Checkbox } from "@/components/ui/checkbox"
-import { ListSkeleton } from "@/components/dashboard/kit/states"
+import { LineSkeleton } from "@/components/dashboard/kit/states"
+import { Skeleton } from "@/components/ui/skeleton"
 
 import { useState, type ReactNode } from "react"
 import Link from "next/link"
@@ -123,7 +124,24 @@ function ImportRoute() {
         )}
       </>
     )
-  else if (job === undefined) content = <ListSkeleton bare={modal} label="Loading import…" />
+  else if (job === undefined)
+    content = (
+      <div role="status" className="grid gap-4">
+        <span className="sr-only">Loading import…</span>
+        <div aria-hidden className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+          <LineSkeleton className="font-medium" bar="w-48" />
+          <Skeleton className="h-5.5 w-20 rounded-md" />
+        </div>
+        <div aria-hidden className="grid gap-3 text-sm sm:grid-cols-3">
+          {[0, 1, 2].map((index) => (
+            <div key={index} className="rounded-xl border border-edge bg-card p-3">
+              <LineSkeleton bar="w-16" />
+              <LineSkeleton className="text-xl" bar="w-10" />
+            </div>
+          ))}
+        </div>
+      </div>
+    )
   else if (!job)
     content = (
       <EmptyState

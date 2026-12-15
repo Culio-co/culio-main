@@ -9,7 +9,7 @@ import type { Id } from "../../../../convex/_generated/dataModel"
 import { api } from "../../../../convex/_generated/api"
 import { BLOCK_LABELS, MAX_NODES, requiredBranches, validateGraph, type BlockType, type Graph, type GraphIssue, type GraphNode } from "../../../../convex/automations/graph"
 import { IconAlertCircle, IconAlertTriangle, IconCircleCheck, IconClock, IconMessage, IconTrophy, IconUsers } from "@tabler/icons-react"
-import { BackLink, ConfirmDialog, PageBody, PageHeader, StatCard, StatusBadge, SystemBanner, tabClassName, TabIndicator, tabListClassName, useRunAction, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { BackLink, ConfirmDialog, LineSkeleton, PageBody, PageHeader, StatCard, StatusBadge, SystemBanner, tabClassName, TabIndicator, tabListClassName, useRunAction, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils"
 import { BLOCK_DEFAULTS, BlockIcon, BlockSettings, PALETTE, describeBlock } from "./blocks"
 import { RunsPanel, TestPanel } from "./automation-panels"
 
-const FlowCanvas = dynamic(() => import("./flow-canvas").then(module => module.FlowCanvas), { ssr: false, loading: () => <Skeleton className="h-full w-full" /> })
+const FlowCanvas = dynamic(() => import("./flow-canvas").then(module => module.FlowCanvas), { ssr: false, loading: () => <CanvasSkeleton /> })
 
 const SAVE_DELAY_MS = 800
 type Reentry = "never" | "after_completion" | "always"
@@ -56,7 +56,7 @@ function orderedNodes(graph: Graph): GraphNode[] {
 /** Spec §7.6 builder: canvas, block settings, autosave, checklist, activation, testing and runs. */
 export function AutomationBuilder({ automationId }: { automationId: Id<"automations"> }) {
     const data = useWorkspaceQuery(api.automations.queries.get, { automationId })
-    if (data === undefined) return <PageBody><Skeleton className="h-[32rem]" /></PageBody>
+    if (data === undefined) return <BuilderSkeleton />
     // Remount when switching automations so the local draft never leaks between them.
     return <Builder key={automationId} automationId={automationId} data={data} />
 }
@@ -275,6 +275,89 @@ function Builder({ automationId, data }: { automationId: Id<"automations">; data
                 consequence={activeRuns ? `${activeRuns.toLocaleString()} runs in progress will stop. Archived automations can't be edited, but you can duplicate them.` : "Archived automations can't be edited, but you can duplicate them."}
                 confirmLabel="Archive" pendingLabel="Archiving…"
                 onConfirm={async () => { const result = await run(() => archive({ businessId, automationId })); if (result) toast.success("Archived") }} />
+        </PageBody>
+    )
+}
+
+/** A few block cards down the middle of the canvas, as a flow lays out before React Flow has loaded. */
+function CanvasSkeleton() {
+    return (
+        <div aria-hidden className="flex size-full flex-col items-center justify-center bg-sidebar p-6">
+            {[0, 1, 2].map(index => (
+                <div key={index} className="grid justify-items-center">
+                    {index > 0 && <span className="h-10 w-px bg-muted-foreground/30" />}
+                    <div className="flex w-60 items-start gap-2.5 rounded-xl border border-edge bg-card p-3">
+                        <Skeleton className="size-7 shrink-0 rounded-lg" />
+                        <div className="min-w-0 flex-1">
+                            <LineSkeleton className="text-sm leading-tight" bar={["w-24", "w-16", "w-28"][index]} />
+                            <LineSkeleton className="mt-0.5 text-xs" bar="w-36" />
+                        </div>
+                    </div>
+                </div>
+            ))}
+        </div>
+    )
+}
+
+/** The builder's frame while the automation loads: real stat cards, tabs and block palette; the flow and its name still to come. */
+function BuilderSkeleton() {
+    return (
+        <PageBody>
+            <PageHeader title={<LineSkeleton bar="w-48" />} breadcrumb={<BackLink href="/dashboard/automations">Automations</BackLink>}
+                description={<LineSkeleton bar="w-72" />}
+                actions={<div aria-hidden className="flex flex-wrap items-center gap-2">
+                    <Skeleton className="h-5.5 w-16 rounded-md" />
+                    <Skeleton className="h-9 w-20 rounded-xl" />
+                    <Skeleton className="h-9 w-24 rounded-xl" />
+                    <Skeleton className="h-9 w-20 rounded-xl" />
+                </div>} />
+            <section aria-label="Automation results" className="@container min-w-0">
+                <div className="grid gap-3 @min-[28rem]:grid-cols-2 @min-[44rem]:grid-cols-3 @min-[64rem]:grid-cols-5">
+                    {([["Entered", <IconUsers key="i" aria-hidden />, "orange"], ["In progress", <IconClock key="i" aria-hidden />, "sky"], ["Completed", <IconCircleCheck key="i" aria-hidden />, "slate"],
+                        ["Replies", <IconMessage key="i" aria-hidden />, "indigo"], ["Conversions", <IconTrophy key="i" aria-hidden />, "green"]] as const).map(([label, icon, tint]) => (
+                        <StatCard key={label} label={label} value={<LineSkeleton bar="w-12" />} icon={icon} tint={tint} />
+                    ))}
+                </div>
+            </section>
+            <div role="tablist" aria-label="Automation sections" className={tabListClassName} inert>
+                <TabIndicator />
+                {TABS.map(([key, label]) => (
+                    <button key={key} role="tab" type="button" aria-selected={key === "build"} className={tabClassName}>{label}</button>
+                ))}
+            </div>
+            <div aria-hidden className="grid gap-3 md:hidden">
+                <Skeleton className="h-11 rounded-xl" />
+                <Skeleton className="h-64 rounded-xl" />
+            </div>
+            <div inert className="hidden gap-4 md:grid md:grid-cols-[12rem_minmax(0,1fr)_20rem]">
+                <nav aria-label="Blocks" className="grid content-start gap-4 rounded-xl border border-edge bg-card p-2.5">
+                    {PALETTE.map(group => (
+                        <div key={group.group} className="grid gap-0.5">
+                            <h3 className="px-1.5 pb-1 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{group.group}</h3>
+                            {group.blocks.map(type => (
+                                <Button key={type} size="sm" variant="ghost" className="h-8 justify-start gap-2 px-1.5 font-normal">
+                                    <BlockIcon type={type} className="size-5 [&>svg]:size-3" />
+                                    <span className="truncate">{BLOCK_LABELS[type]}</span>
+                                </Button>
+                            ))}
+                        </div>
+                    ))}
+                </nav>
+                <div className="h-[36rem] overflow-hidden rounded-xl border border-edge"><CanvasSkeleton /></div>
+                <aside className="grid content-start gap-4">
+                    <Panel title={<LineSkeleton bar="w-36" />}>
+                        <ul className="grid divide-y divide-edge">
+                            {["w-52", "w-40", "w-48"].map(bar => (
+                                <li key={bar} className="flex items-start gap-2 py-2 text-sm first:pt-0 last:pb-0">
+                                    <Skeleton className="mt-0.5 size-4 shrink-0 rounded-full" />
+                                    <LineSkeleton bar={bar} />
+                                </li>
+                            ))}
+                        </ul>
+                    </Panel>
+                </aside>
+            </div>
+            <span role="status" className="sr-only">Loading automation…</span>
         </PageBody>
     )
 }

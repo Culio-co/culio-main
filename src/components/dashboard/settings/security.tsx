@@ -1,13 +1,12 @@
 "use client"
 
-import { ListSkeleton } from "@/components/dashboard/kit/states"
-
 import { useState } from "react"
 import { useMutation } from "convex/react"
 import { toast } from "sonner"
 import { api } from "../../../../convex/_generated/api"
 import { ROLE_LABELS } from "../../../../convex/core/permissions"
-import { Avatar, ConfirmDialog, PageBody, PageHeader, Pill, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Avatar, ConfirmDialog, LineSkeleton, PageBody, PageHeader, Pill, RowsSkeleton, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import { panel, PanelHeading } from "./forms"
 
@@ -29,11 +28,23 @@ export function SecuritySettings() {
           <p className="truncate text-xs text-muted-foreground">{account.email}</p>
         </div>
         <Button size="md" variant="outline" onClick={() => setConfirm(true)}>Sign out everywhere else</Button>
-      </div> : <ListSkeleton bare label="Loading account…" />}
+      </div> : <div role="status" className="flex flex-wrap items-center gap-3 rounded-xl border border-edge px-3.5 py-3">
+        <span className="sr-only">Loading account…</span>
+        <Skeleton className="size-8 shrink-0 rounded-full" />
+        <div aria-hidden className="grid min-w-0 flex-1 gap-0.5">
+          <span className="flex items-center gap-2"><LineSkeleton className="text-sm" bar="w-28" /><Skeleton className="h-5.5 w-12 rounded-md" /></span>
+          <LineSkeleton className="text-xs" bar="w-40" />
+        </div>
+        <Skeleton className="h-9 w-44 rounded-xl" />
+      </div>}
     </section>
     <section className={panel}>
       <PanelHeading title="Recent workspace activity" />
-      {history.status === "LoadingFirstPage" ? <ListSkeleton bare label="Loading audit log…" /> :
+      {history.status === "LoadingFirstPage" ? <ul className="divide-y divide-edge rounded-xl border border-edge">
+        <RowsSkeleton as="li" rows={6} label="Loading audit log…" className="flex items-center justify-between gap-x-4 px-3.5 py-3 text-sm">
+          {row => <><LineSkeleton bar={row % 3 ? "w-36" : "w-52"} /><LineSkeleton className="text-xs" bar="w-36" /></>}
+        </RowsSkeleton>
+      </ul> :
         !history.results.length && <p className="rounded-xl border border-dashed border-edge px-4 py-6 text-center text-sm text-muted-foreground">No audit activity yet.</p>}
       {history.results.length > 0 && <ul className="divide-y divide-edge rounded-xl border border-edge">{history.results.map(row => <li key={row._id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-3.5 py-3 text-sm">
         <p className="min-w-0">{row.summary}</p><time className="text-xs text-muted-foreground" dateTime={new Date(row.at).toISOString()}>{date.format(row.at)} · <span className="capitalize">{row.actorType}</span></time>

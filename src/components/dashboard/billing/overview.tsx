@@ -1,7 +1,5 @@
 "use client"
 
-import { ListSkeleton } from "@/components/dashboard/kit/states"
-
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useState } from "react"
@@ -11,10 +9,11 @@ import { api } from "../../../../convex/_generated/api"
 import { usageMeterLabels } from "../../../../convex/lib/plans"
 import { IconArrowRight, IconBrandWhatsapp, IconCoins, IconMessage, IconMessages } from "@tabler/icons-react"
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { LocalBillingSwitch, useBillingSummary } from "@/components/onboarding/billing-controls"
 import type { BillingSummary } from "../../../../convex/lib/billing"
-import { Panel, PageBody, PageHeader, Pill, StatCard, StatGrid, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "../kit"
+import { ButtonSkeleton, LineSkeleton, Panel, PageBody, PageHeader, Pill, StatCard, StatGrid, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "../kit"
 import { CreditDialog } from "./credit-dialog"
 import { planNames } from "./plan-checkout"
 
@@ -28,6 +27,22 @@ const headRow = "text-xs text-muted-foreground md:bg-muted/45"
 const th = "h-10 px-3 text-left font-medium first:pl-4 last:pr-4"
 const td = "px-3 py-3 first:pl-4 last:pr-4 md:border-t md:border-edge"
 const row = "bg-card transition-colors md:hover:bg-muted/35"
+
+const paymentColumns = ["Paid on", "Billing period", "Amount", "Access through"]
+const ledgerColumns = ["Date", "Activity", "Change in available credits"]
+
+/** One of the billing tables with its real headers over a few rows of bars. */
+function TableSkeleton({ label, columns }: { label: string; columns: string[] }) {
+  return <div role="status" className="min-w-0 overflow-x-auto">
+    <span className="sr-only">{label}</span>
+    <table aria-hidden data-responsive-table className="w-full text-sm whitespace-nowrap">
+      <thead><tr className={headRow}>{columns.map(column => <th className={th} scope="col" key={column}>{column}</th>)}</tr></thead>
+      <tbody>{[0, 1, 2].map(index => <tr className={row} key={index}>
+        {columns.map((column, cell) => <td data-label={column} className={td} key={column}><LineSkeleton bar={cell === 0 ? "w-24" : ["w-20", "w-16", "w-14"][(index + cell) % 3]} /></td>)}
+      </tr>)}</tbody>
+    </table>
+  </div>
+}
 
 function PortalButton({ children }: { children: string }) {
   const { businessId } = useWorkspace()
@@ -119,11 +134,11 @@ function History({ date, canManage, hasPortal }: { date: (value: number) => stri
       : "Prepaid payments appear here once confirmed."}
     actions={canManage && hasPortal && <PortalButton>Open Bachs portal</PortalButton>}
     bodyClassName="overflow-hidden p-3 sm:p-3 md:p-0">
-    {payments.status === "LoadingFirstPage" ? <ListSkeleton bare label="Loading invoices…" className="p-4" />
+    {payments.status === "LoadingFirstPage" ? <TableSkeleton label="Loading payments…" columns={paymentColumns} />
       : !payments.results.length ? <p className="px-4 py-8 text-center text-sm text-muted-foreground">No prepaid payments.</p> : <div className="min-w-0 overflow-x-auto">
         <table role="table" data-responsive-table className="w-full text-sm whitespace-nowrap">
           <thead role="rowgroup"><tr role="row" className={headRow}>
-            {["Paid on", "Billing period", "Amount", "Access through"].map(label => <th role="columnheader" className={th} scope="col" key={label}>{label}</th>)}
+            {paymentColumns.map(label => <th role="columnheader" className={th} scope="col" key={label}>{label}</th>)}
           </tr></thead>
           <tbody role="rowgroup">{payments.results.map(item => <tr role="row" className={row} key={item._id}>
             <td role="cell" data-label="Paid on" className={td}>{date(item.paidAt)}</td>
@@ -140,11 +155,11 @@ function History({ date, canManage, hasPortal }: { date: (value: number) => stri
 function CreditLedger({ date }: { date: (value: number) => string }) {
   const ledger = useWorkspacePaginatedQuery(api.plans.queries.creditLedger, {}, 15)
   return <Panel title="SMS credit activity" bodyClassName="overflow-hidden p-3 sm:p-3 md:p-0">
-    {ledger.status === "LoadingFirstPage" ? <ListSkeleton bare label="Loading activity…" className="p-4" />
+    {ledger.status === "LoadingFirstPage" ? <TableSkeleton label="Loading credit activity…" columns={ledgerColumns} />
       : !ledger.results.length ? <p className="px-4 py-8 text-center text-sm text-muted-foreground">No credit activity yet.</p> : <div className="min-w-0 overflow-x-auto">
         <table role="table" data-responsive-table className="w-full text-sm whitespace-nowrap">
           <thead role="rowgroup"><tr role="row" className={headRow}>
-            {["Date", "Activity", "Change in available credits"].map(label => <th role="columnheader" className={th} scope="col" key={label}>{label}</th>)}
+            {ledgerColumns.map(label => <th role="columnheader" className={th} scope="col" key={label}>{label}</th>)}
           </tr></thead>
           <tbody role="rowgroup">{ledger.results.map(item => <tr role="row" className={row} key={item._id}>
             <td role="cell" data-label="Date" className={cn(td, "text-muted-foreground")}>{date(item.createdAt)}</td>
@@ -156,6 +171,67 @@ function CreditLedger({ date }: { date: (value: number) => string }) {
     {(ledger.status === "CanLoadMore" || ledger.status === "LoadingMore") &&
       <div className="border-t border-edge px-4 py-3"><Button variant="outline" size="sm" loading={ledger.status === "LoadingMore"} loadingText="Loading…" onClick={() => ledger.loadMore(15)}>More credit activity</Button></div>}
   </Panel>
+}
+
+/** The billing page's frame: real cards, meter and stat labels; plan, balances, usage and dates still to come. */
+function BillingSkeleton({ date }: { date: (value: number) => string }) {
+  // Plain muted bars vanish on the plan card's orange tint.
+  const onTint = "bg-primary/12"
+  return <PageBody>
+    <PageHeader title="Billing" description="Your plan, usage, SMS credits, and invoices." />
+    <div aria-hidden className="grid gap-3 lg:grid-cols-2">
+      <section className="grid min-w-0 content-start gap-4 rounded-2xl border border-primary/20 bg-primary/5 p-4 sm:p-5">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-sm text-muted-foreground">Current plan</h2>
+            <LineSkeleton className="mt-1 text-2xl" bar={cn("w-28", onTint)} />
+          </div>
+          <Skeleton className={cn("h-5.5 w-20 rounded-md", onTint)} />
+        </div>
+        <div className="grid gap-1 text-sm"><LineSkeleton bar={cn("w-52", onTint)} /></div>
+        <div className="flex flex-wrap items-center gap-3 border-t border-primary/15 pt-4"><LineSkeleton className="text-sm" bar={cn("w-28", onTint)} /></div>
+      </section>
+      <section className="grid min-w-0 content-start gap-4 rounded-2xl border border-edge bg-card p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-medium tracking-tight">SMS credits</h2>
+          <ButtonSkeleton className="w-36" />
+        </div>
+        <dl className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+          {["Available", "Reserved for campaigns", "Total balance"].map(label => <div key={label} className="grid gap-0.5">
+            <dt className="text-xs text-muted-foreground">{label}</dt><dd><LineSkeleton className="text-xl" bar="w-12" /></dd>
+          </div>)}
+        </dl>
+      </section>
+    </div>
+    <Panel title="Plan usage" bodyClassName="sm:grid-cols-3 gap-5 sm:gap-6">
+      {Object.values(usageMeterLabels).map(label => <article aria-hidden key={label} className="grid min-w-0 content-start gap-2.5">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+          <h3 className="text-sm font-medium">{label}</h3>
+          <LineSkeleton className="text-sm" bar="w-16" />
+        </div>
+        <div className="flex h-2 animate-pulse gap-0.5 motion-reduce:animate-none">
+          {Array.from({ length: segments }, (_, index) => <span key={index} className="min-w-0 flex-1 rounded-[2px] bg-muted" />)}
+        </div>
+      </article>)}
+    </Panel>
+    <section className="grid gap-3" aria-labelledby="messaging-usage">
+      <div>
+        <h2 id="messaging-usage" className="flex items-center gap-1.5 text-base font-medium tracking-tight">Messaging usage · <LineSkeleton bar="w-28" /></h2>
+        <LineSkeleton className="mt-0.5 text-sm" bar="w-96" />
+      </div>
+      <StatGrid>
+        <StatCard label="Live WhatsApp messages" value={<LineSkeleton bar="w-12" />} tint="green" icon={<IconBrandWhatsapp aria-hidden />} />
+        <StatCard label="Recorded live SMS sends" value={<LineSkeleton bar="w-12" />} tint="sky" icon={<IconMessage aria-hidden />} />
+        <StatCard label="Live SMS segments" value={<LineSkeleton bar="w-12" />} tint="indigo" icon={<IconMessages aria-hidden />} />
+        <StatCard label="Recorded SMS credits used" value={<LineSkeleton bar="w-12" />} tint="orange" icon={<IconCoins aria-hidden />} />
+      </StatGrid>
+    </section>
+    <CreditLedger date={date} />
+    <Panel title="Payment method and invoices" description={<LineSkeleton bar="w-96" />} bodyClassName="overflow-hidden p-3 sm:p-3 md:p-0">
+      <TableSkeleton label="Loading payments…" columns={paymentColumns} />
+    </Panel>
+    <span role="status" className="sr-only">Loading billing…</span>
+  </PageBody>
 }
 
 export function BillingOverview() {
@@ -180,7 +256,7 @@ function WorkspaceBilling() {
     }
   }
   const date = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: business.timezone })
-  if (!data) return <PageBody><PageHeader title="Billing" description="Your plan, usage, SMS credits, and invoices." /><ListSkeleton label="Loading billing…" /></PageBody>
+  if (!data) return <BillingSkeleton date={value => date.format(value)} />
   const month = new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric", timeZone: "UTC" })
     .format(new Date(data.period + "-01T00:00:00Z"))
   return <PageBody>

@@ -154,7 +154,7 @@ type ActivationPlanCardProps = {
     price: ReactNode
     suffix?: string
     details?: string
-    promo?: { label: string; note: string }
+    promo?: { label: ReactNode; note: ReactNode }
     action: ReactNode
     /** Shown beside the plan name, such as a current-plan marker. */
     badge?: ReactNode

@@ -8,14 +8,20 @@ import { toast } from "sonner"
 import type { Id } from "../../../../convex/_generated/dataModel"
 import { api } from "../../../../convex/_generated/api"
 import { IconChecks, IconMessageReply, IconSend, IconTargetArrow } from "@tabler/icons-react"
-import { BackLink, ConfirmDialog, DataTable, Money, PageBody, PageHeader, RelativeTime, StatCard, StatGrid, StatusBadge, SystemBanner, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { BackLink, ConfirmDialog, DataTable, LineSkeleton, Money, PageBody, PageHeader, RelativeTime, RowsSkeleton, StatCard, StatGrid, StatusBadge, SystemBanner, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
-import { FAILURE_REASON_LABELS, PhonePreview, type FailureReason } from "@/components/dashboard/messaging"
+import { FAILURE_REASON_LABELS, PhonePreview, PhonePreviewSkeleton, type FailureReason } from "@/components/dashboard/messaging"
 import { FormField, LinkButton, Panel } from "@/components/dashboard/messaging/form"
 import type { ReactNode } from "react"
+import type { FunctionReturnType } from "convex/server"
+import { cn } from "@/lib/utils"
 import { GOAL_LABELS, STRATEGY_LABELS } from "./labels"
+
+const funnelLabels = ["Queued", "Sent", "Delivered", "Read (WhatsApp)", "Replied", "Converted", "Opted out"]
+const funnelRowClassName = "grid grid-cols-[minmax(6rem,9rem)_1fr_4rem] items-center gap-3 text-sm"
+const timelineRowClassName = "relative flex flex-wrap justify-between gap-x-3 gap-y-0.5 py-2.5 pl-5 before:absolute before:top-4 before:-left-[5.5px] before:size-2.5 before:rounded-full before:border-2 before:bg-card"
 
 const percent = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : "—")
 
@@ -32,7 +38,7 @@ export function CampaignDetail({ campaignId }: { campaignId: Id<"campaigns"> }) 
     const reject = useMutation(api.campaigns.mutations.reject)
     const [cancelling, setCancelling] = useState(false)
     const [rejectReason, setRejectReason] = useState("")
-    if (!data) return <PageBody><Skeleton className="h-96" /></PageBody>
+    if (!data) return <DetailSkeleton campaignId={campaignId} timeline={timeline} />
     const { campaign, stats, template, segment } = data
     const estimate = campaign.estimate
     const active = campaign.status === "running" || campaign.status === "scheduled"
@@ -69,7 +75,7 @@ export function CampaignDetail({ campaignId }: { campaignId: Id<"campaigns"> }) 
             <Panel title="Funnel">
                 <ol className="grid gap-3">
                     {([["Queued", stats.queued], ["Sent", stats.sent], ["Delivered", stats.delivered], ["Read (WhatsApp)", stats.read], ["Replied", stats.replies], ["Converted", stats.conversions], ["Opted out", stats.optOuts]] as const).map(([label, value]) => (
-                        <li key={label} className="grid grid-cols-[minmax(6rem,9rem)_1fr_4rem] items-center gap-3 text-sm">
+                        <li key={label} className={funnelRowClassName}>
                             <span className="text-muted-foreground">{label}</span>
                             <span className="h-2 overflow-hidden rounded-full bg-muted"><span className="block h-full rounded-full bg-primary" style={{ width: stats.queued ? `${Math.min(100, (value / stats.queued) * 100)}%` : "0%" }} /></span>
                             <span className="text-right font-medium tabular-nums">{value.toLocaleString()}</span>
@@ -82,18 +88,7 @@ export function CampaignDetail({ campaignId }: { campaignId: Id<"campaigns"> }) 
                 <div className="grid min-w-0 content-start gap-5">
                     <Replies campaignId={campaignId} />
                     <FailedRecipients campaignId={campaignId} />
-                    <Panel title="Timeline">
-                        {!timeline ? <Skeleton className="h-16" /> : timeline.length === 0 ? <p className="text-sm text-muted-foreground">Nothing yet.</p> : (
-                            <ul className="ml-1.5 grid border-l border-edge text-sm">
-                                {timeline.map(event => (
-                                    <li key={`${event.type}-${event.at}`} className="relative flex flex-wrap justify-between gap-x-3 gap-y-0.5 py-2.5 pl-5 before:absolute before:top-4 before:-left-[5.5px] before:size-2.5 before:rounded-full before:border-2 before:border-primary before:bg-card">
-                                        <span>{event.summary}</span>
-                                        <span className="text-xs text-muted-foreground"><RelativeTime at={event.at} /></span>
-                                    </li>
-                                ))}
-                            </ul>
-                        )}
-                    </Panel>
+                    <TimelinePanel timeline={timeline} />
                 </div>
                 <div className="grid content-start gap-5 lg:sticky lg:top-4 lg:self-start">
                     <Panel title="Message" bodyClassName="justify-items-center bg-muted/30">
@@ -117,11 +112,79 @@ export function CampaignDetail({ campaignId }: { campaignId: Id<"campaigns"> }) 
     )
 }
 
+function TimelinePanel({ timeline }: { timeline: FunctionReturnType<typeof api.campaigns.queries.timeline> | undefined }) {
+    return (
+        <Panel title="Timeline">
+            {timeline?.length === 0 ? <p className="text-sm text-muted-foreground">Nothing yet.</p> : (
+                <ul className="ml-1.5 grid border-l border-edge text-sm">
+                    {!timeline ? (
+                        <RowsSkeleton label="Loading timeline…" as="li" rows={3} className={cn(timelineRowClassName, "before:border-muted")}>
+                            {index => <>
+                                <LineSkeleton bar={["w-56", "w-44", "w-64"][index]} />
+                                <LineSkeleton className="text-xs" bar="w-14" />
+                            </>}
+                        </RowsSkeleton>
+                    ) : timeline.map(event => (
+                        <li key={`${event.type}-${event.at}`} className={cn(timelineRowClassName, "before:border-primary")}>
+                            <span>{event.summary}</span>
+                            <span className="text-xs text-muted-foreground"><RelativeTime at={event.at} /></span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </Panel>
+    )
+}
+
+/** The loaded page's frame: real stat cards, funnel labels and panels, with bars where the campaign's numbers and words go. */
+function DetailSkeleton({ campaignId, timeline }: { campaignId: Id<"campaigns">; timeline: FunctionReturnType<typeof api.campaigns.queries.timeline> | undefined }) {
+    const value = <LineSkeleton bar="w-14" />
+    const comparison = <LineSkeleton bar="w-32" />
+    return (
+        <PageBody>
+            <PageHeader title={<LineSkeleton bar="w-52" />} breadcrumb={<BackLink href="/dashboard/campaigns">Campaigns</BackLink>}
+                description={<LineSkeleton bar="w-80" />}
+                actions={<div aria-hidden className="flex flex-wrap items-center gap-2">
+                    <Skeleton className="h-5.5 w-20 rounded-md" />
+                    <Skeleton className="h-9 w-24 rounded-xl" />
+                </div>} />
+            <StatGrid label="Campaign results">
+                <StatCard label="Sent" icon={<IconSend aria-hidden />} tint="orange" value={value} comparison={comparison} />
+                <StatCard label="Delivered" icon={<IconChecks aria-hidden />} tint="sky" value={value} comparison={comparison} />
+                <StatCard label="Replies" icon={<IconMessageReply aria-hidden />} tint="green" value={value} comparison={comparison} />
+                <StatCard label="Conversions" icon={<IconTargetArrow aria-hidden />} tint="indigo" value={value} comparison={comparison} />
+            </StatGrid>
+            <Panel title="Funnel">
+                <ol aria-hidden className="grid gap-3">
+                    {funnelLabels.map(label => (
+                        <li key={label} className={funnelRowClassName}>
+                            <span className="text-muted-foreground">{label}</span>
+                            <span className="h-2 animate-pulse rounded-full bg-muted motion-reduce:animate-none" />
+                            <LineSkeleton className="justify-end" bar="w-8" />
+                        </li>
+                    ))}
+                </ol>
+                <p className="border-t border-edge pt-3 text-xs"><LineSkeleton bar="w-72" /></p>
+            </Panel>
+            <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+                <div className="grid min-w-0 content-start gap-5">
+                    <Replies campaignId={campaignId} />
+                    <TimelinePanel timeline={timeline} />
+                </div>
+                <div className="grid content-start gap-5 lg:sticky lg:top-4 lg:self-start">
+                    <Panel title="Message" bodyClassName="justify-items-center bg-muted/30"><PhonePreviewSkeleton /></Panel>
+                </div>
+            </div>
+            <span role="status" className="sr-only">Loading campaign…</span>
+        </PageBody>
+    )
+}
+
 function Replies({ campaignId }: { campaignId: Id<"campaigns"> }) {
     const { results, status, loadMore } = useWorkspacePaginatedQuery(api.campaigns.queries.replies, { campaignId }, 20)
     return (
         <TableSection title="Replies">
-            <DataTable rows={results} getRowId={row => row.contactId} loading={status === "LoadingFirstPage"}
+            <DataTable rows={results} getRowId={row => row.contactId} loading={status === "LoadingFirstPage"} loadingRows={3}
                 loadMore={status === "CanLoadMore" ? () => loadMore(20) : undefined} loadingMore={status === "LoadingMore"}
                 empty={<p className="rounded-xl border border-edge bg-card px-4 py-6 text-center text-sm text-muted-foreground">No replies yet.</p>}
                 columns={[
@@ -139,7 +202,7 @@ function FailedRecipients({ campaignId }: { campaignId: Id<"campaigns"> }) {
     if (status !== "LoadingFirstPage" && results.length === 0) return null
     return (
         <TableSection title="Failed deliveries">
-            <DataTable rows={results} getRowId={row => row._id} loading={status === "LoadingFirstPage"}
+            <DataTable rows={results} getRowId={row => row._id} loading={status === "LoadingFirstPage"} loadingRows={3}
                 loadMore={status === "CanLoadMore" ? () => loadMore(20) : undefined} loadingMore={status === "LoadingMore"} empty={null}
                 columns={[
                     { id: "contact", header: "Contact", accessorFn: row => row.contactName ?? row.phone },
