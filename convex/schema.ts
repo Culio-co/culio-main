@@ -7,6 +7,7 @@ import { campaignsTables } from "./schema/campaigns";
 import { captureTables } from "./schema/capture";
 import { contactsTables } from "./schema/contacts";
 import { messagingTables } from "./schema/messaging";
+import { culioTables } from "./schema/manualWhatsApp";
 import { platformTables } from "./schema/platform";
 import { segmentsTables } from "./schema/segments";
 import { templatesTables } from "./schema/templates";
@@ -101,6 +102,7 @@ export default defineSchema({
     ...tenancyTables,
     ...contactsTables,
     ...messagingTables,
+    ...culioTables,
     ...templatesTables,
     ...segmentsTables,
     ...campaignsTables,
