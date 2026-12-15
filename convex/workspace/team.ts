@@ -1,14 +1,14 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import type { Doc, Id } from "../_generated/dataModel";
-import { internalAction, internalMutation, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
+import { internalAction, internalQuery, mutation, query, type MutationCtx, type QueryCtx } from "../_generated/server";
 import { audit, findActiveMember, requirePermission, requireUser } from "../core/tenancy";
 import { fail } from "../lib/errors";
 import { DAY, MINUTE } from "../lib/time";
 import { activateMember } from "./members";
 import { requireWithinLimit } from "../plans/lib";
 import { lit } from "../schema/_shared";
-import { listActiveMembers, getSettings } from "./lib";
+import { listActiveMembers } from "./lib";
 import { verifyBranches } from "./branchSettings";
 
 const manager = "team.manage";
@@ -135,9 +135,6 @@ export const acceptInvite = mutation({
     const businessId = business._id;
     if (!await findActiveMember(ctx, businessId, user._id)) {
       await requireWithinLimit(ctx, business, "seats", (await listActiveMembers(ctx, businessId)).length + 1);
-      const pendingAssignments = await ctx.db.query("conversations").withIndex("by_business_assignee_last", q =>
-        q.eq("businessId", businessId).eq("assigneeUserId", user._id)).first();
-      if (pendingAssignments) fail("CONFLICT", "Previous assignments are still being cleared. Try accepting again shortly.");
       const branches = await Promise.all((row.branchIds ?? []).map(id => ctx.db.get(id)));
       const branchIds = branches.flatMap(branch => branch?.businessId === businessId && !branch.archivedAt ? [branch._id] : []);
       await activateMember(ctx, { businessId, userId: user._id, name: user.name, email: user.email,
@@ -211,32 +208,6 @@ export const changeRole = mutation({
   },
 });
 
-export const removalImpact = query({
-  args: memberArgs,
-  handler: async (ctx, { businessId, memberId }) => {
-    const { member } = await requirePermission(ctx, businessId, manager);
-    const target = await activeMember(ctx, businessId, memberId);
-    assertRole(member.role, target.role);
-    const rows = await ctx.db.query("conversations").withIndex("by_business_assignee_last", q =>
-      q.eq("businessId", businessId).eq("assigneeUserId", target.userId)).take(501);
-    return { count: Math.min(500, rows.length), capped: rows.length > 500 };
-  },
-});
-
-async function unassign(ctx: MutationCtx, businessId: Id<"businesses">, userId: string) {
-  const rows = await ctx.db.query("conversations").withIndex("by_business_assignee_last", q =>
-    q.eq("businessId", businessId).eq("assigneeUserId", userId)).take(101);
-  for (const row of rows.slice(0, 100)) await ctx.db.patch(row._id, { assigneeUserId: null });
-  if (rows.length > 100) await ctx.scheduler.runAfter(0, internal.workspace.team.unassignRemoved, { businessId, userId });
-}
-
-export const unassignRemoved = internalMutation({
-  args: { ...workspace, userId: v.string() },
-  handler: async (ctx, { businessId, userId }) => {
-    if (!await findActiveMember(ctx, businessId, userId)) await unassign(ctx, businessId, userId);
-  },
-});
-
 export const remove = mutation({
   args: memberArgs,
   handler: async (ctx, { businessId, memberId }) => {
@@ -244,13 +215,6 @@ export const remove = mutation({
     const target = await activeMember(ctx, businessId, memberId);
     assertRole(member.role, target.role);
     await ctx.db.patch(memberId, { status: "removed", removedAt: Date.now() });
-    const settings = await getSettings(ctx, businessId);
-    if (settings.messaging.autoAssign.memberUserIds.includes(target.userId)) {
-      const autoAssign = { ...settings.messaging.autoAssign, cursor: 0,
-        memberUserIds: settings.messaging.autoAssign.memberUserIds.filter(id => id !== target.userId) };
-      await ctx.db.patch(settings._id, { messaging: { ...settings.messaging, autoAssign }, updatedAt: Date.now() });
-    }
-    await unassign(ctx, businessId, target.userId);
     await audit(ctx, { businessId, actorType: "user", actorUserId: user._id,
       action: "member.removed", entityType: "member", entityId: memberId, summary: "Team member removed.",
     });

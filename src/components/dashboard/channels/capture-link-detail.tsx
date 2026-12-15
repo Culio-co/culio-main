@@ -66,8 +66,8 @@ export function CaptureLinkDetail({ linkId }: { linkId: Id<"captureLinks"> }) {
             <PageHeader title={<span className="flex items-center gap-2.5"><CaptureKindIcon kind={link.kind} className="size-8 rounded-lg [&>svg]:size-4" />{link.name}</span>} breadcrumb={<BackLink href="/dashboard/channels/qr">QR codes and links</BackLink>}
                 description={`${CAPTURE_KIND_LABELS[link.kind]} · opens ${link.destination === "sms" ? "SMS" : "WhatsApp"}${link.demo ? " on the demo channel" : ""}${link.archivedAt ? " · archived" : ""}`}
                 actions={!link.archivedAt && <PermissionGate permission="channels.manage"><div className="flex gap-2">
-                    <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setArchiving(true)}>Archive</Button>
-                    <Button variant="outline" onClick={() => { setName(link.name); setMessage(link.openingMessage); setEditing(true) }}><IconPencil aria-hidden />Edit</Button>
+                    <Button size="md" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setArchiving(true)}>Archive</Button>
+                    <Button size="md" variant="outline" onClick={() => { setName(link.name); setMessage(link.openingMessage); setEditing(true) }}><IconPencil aria-hidden />Edit</Button>
                 </div></PermissionGate>} />
             <section aria-label="Link results" className="grid gap-3 sm:grid-cols-3">
                 <StatCard label="Scans" value={link.stats.scans.toLocaleString()} icon={<IconScan aria-hidden />} tint="orange" />
@@ -85,9 +85,9 @@ export function CaptureLinkDetail({ linkId }: { linkId: Id<"captureLinks"> }) {
                             <div className="grid min-w-64 flex-1 gap-3">
                                 <FormField id="link-url" label="Link"><Input id="link-url" readOnly value={url} className="bg-muted/50 font-mono text-xs" onFocus={event => event.target.select()} /></FormField>
                                 <div className="flex flex-wrap gap-2">
-                                    <Button variant="outline" onClick={() => navigator.clipboard.writeText(url).then(() => toast.success("Link copied"))}><IconCopy aria-hidden />Copy link</Button>
-                                    <Button variant="outline" disabled={!png} onClick={() => download(png, `${fileName}.png`)}><IconDownload aria-hidden />Download PNG</Button>
-                                    <Button variant="outline" onClick={async () => {
+                                    <Button size="md" variant="outline" onClick={() => navigator.clipboard.writeText(url).then(() => toast.success("Link copied"))}><IconCopy aria-hidden />Copy link</Button>
+                                    <Button size="md" variant="outline" disabled={!png} onClick={() => download(png, `${fileName}.png`)}><IconDownload aria-hidden />Download PNG</Button>
+                                    <Button size="md" variant="outline" onClick={async () => {
                                         const svg = await QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M" })
                                         download(URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" })), `${fileName}.svg`)
                                     }}><IconDownload aria-hidden />Download SVG</Button>
@@ -105,7 +105,7 @@ export function CaptureLinkDetail({ linkId }: { linkId: Id<"captureLinks"> }) {
                             <form className="grid gap-4" onSubmit={event => { event.preventDefault(); void saveEdit() }}>
                                 <StackedInput id="edit-name" label="Name" value={name} onChange={event => setName(event.target.value)} maxLength={80} required />
                                 <StackedTextarea id="edit-message" label="Opening message" value={message} onChange={event => setMessage(event.target.value)} maxLength={300} rows={3} required />
-                                <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setEditing(false)}>Cancel</Button><Button type="submit">Save</Button></div>
+                                <div className="flex justify-end gap-2"><Button size="md" type="button" variant="outline" onClick={() => setEditing(false)}>Cancel</Button><Button size="md" type="submit">Save</Button></div>
                             </form>
                         </Panel>
                     )}
@@ -118,7 +118,7 @@ export function CaptureLinkDetail({ linkId }: { linkId: Id<"captureLinks"> }) {
                                     if (result) toast.success("Simulated message received", { action: { label: "Open Inbox", onClick: () => router.push(`/dashboard/inbox/${result.conversationId}`) } })
                                 }}>
                                     <FormField id="sim-phone" label="Customer phone" className="min-w-64 flex-1"><Input id="sim-phone" type="tel" value={phone} onChange={event => setPhone(event.target.value)} placeholder="024 123 4567" required /></FormField>
-                                    <Button type="submit">Simulate scan and message</Button>
+                                    <Button size="md" type="submit">Simulate scan and message</Button>
                                 </form>
                             </Panel>
                         </PermissionGate>
@@ -129,7 +129,7 @@ export function CaptureLinkDetail({ linkId }: { linkId: Id<"captureLinks"> }) {
                     <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">The reference at the end lets Culio attribute the lead to this code; it&apos;s hidden in your Inbox.</p>
                 </Panel>
             </div>
-            <ConfirmDialog open={archiving} onOpenChange={setArchiving} title="Archive this code?" destructive confirmLabel="Archive"
+            <ConfirmDialog open={archiving} onOpenChange={setArchiving} title="Archive this code?" destructive confirmLabel="Archive" pendingLabel="Archiving…"
                 consequence="Scanning it will show “not found”, and new messages won't be attributed to it. Existing leads keep their history."
                 onConfirm={async () => { await run(() => archive({ businessId, linkId })); router.push("/dashboard/channels/qr") }} />
         </PageBody>

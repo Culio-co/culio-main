@@ -1,11 +1,12 @@
 "use client"
 
+import { SearchIcon } from "@/components/ui/search-icon"
 import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useState } from "react"
 import { useMutation } from "convex/react"
 import { api } from "../../../../convex/_generated/api"
-import { IconPlus, IconSearch, IconTemplate } from "@tabler/icons-react"
+import { IconPlus, IconTemplate } from "@tabler/icons-react"
 import type { ReactNode } from "react"
 import { EmptyState, FilterBar, PageBody, PageHeader, PageTabs, PermissionGate, Pill, RelativeTime, selectClassName, StatusBadge, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
@@ -75,7 +76,7 @@ function MyTemplates() {
                     <ul className={gridClassName}>
                         {results.map(template => (
                             <li key={template._id} className="min-w-0">
-                                <Link href={`/dashboard/templates/${template._id}`} className={`${templateCardClassName} hover:border-primary/40 hover:shadow-xs focus-visible:outline-2 focus-visible:outline-ring`}>
+                                <Link href={`/dashboard/templates/${template._id}`} className={`${templateCardClassName} hover:border-primary/40 hover:shadow-xs`}>
                                     <span className="flex items-start justify-between gap-2">
                                         <span className="min-w-0 text-sm font-medium wrap-anywhere">{template.name}</span>
                                         <StatusBadge status={template.status === "submitted" ? "pending_approval" : template.status} />
@@ -123,7 +124,7 @@ function Library() {
                     <option value="">All channels</option><option value="whatsapp">WhatsApp</option><option value="sms">SMS</option>
                 </ToolbarSelect>
             </FilterBar>
-            {!entries ? <div className={gridClassName}>{[0, 1, 2].map(i => <Skeleton key={i} className="h-44 rounded-xl" />)}</div> : entries.length === 0 ? <EmptyState icon={<IconSearch aria-hidden />} title="No templates match" body="Try another industry or goal." /> : (
+            {!entries ? <div className={gridClassName}>{[0, 1, 2].map(i => <Skeleton key={i} className="h-44 rounded-xl" />)}</div> : entries.length === 0 ? <EmptyState icon={<SearchIcon aria-hidden />} title="No templates match" body="Try another industry or goal." /> : (
                 <ul className={gridClassName}>
                     {entries.map(entry => (
                         <li key={entry.systemKey} className={templateCardClassName}>

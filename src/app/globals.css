@@ -3,9 +3,10 @@
 @import "shadcn/tailwind.css";
 @import "react-phone-number-input/style.css" layer(components);
 
-/* Marketing and auth pages also go dark from the <html> attribute the theme script sets before
-   first paint, so a fresh load never flashes the light server render before React hydrates. */
-@custom-variant dark (&:is(.dark *, [data-marketing-theme="dark"] [data-marketing-shell] *));
+/* Marketing, auth and dashboard pages also go dark from the <html> attribute the theme script sets
+   before first paint, so a fresh load never flashes the light server render before React hydrates.
+   The dashboard matches on <html> itself so its portalled popovers and dialogs go dark too. */
+@custom-variant dark (&:is(.dark *, [data-marketing-theme="dark"] [data-marketing-shell] *, [data-marketing-theme="dark"]:has([data-dashboard-shell]) *));
 
 @theme inline {
   --color-background: var(--background);
@@ -71,6 +72,8 @@
   --animate-caret-blink: caret-blink 1s step-end infinite;
   --animate-shimmer: shimmer 2.6s ease-in-out infinite;
   --animate-dialog-shake: dialog-shake 340ms ease-out;
+  /* Toast countdown line (src/components/ui/sonner.tsx). */
+  --animate-toast-countdown: toast-countdown var(--toast-duration, 4s) linear forwards;
   /* Pricing comparison: cells slide in when the mobile plan tab changes. */
   --animate-plan-swap: plan-swap 380ms cubic-bezier(.22, 1, .36, 1) var(--swap-delay, 0ms) backwards;
 
@@ -81,6 +84,11 @@
       filter: blur(4px);
     }
     to { opacity: 1; transform: none; filter: none; }
+  }
+
+  @keyframes toast-countdown {
+    from { background-size: calc(100% - 2rem) 3px; }
+    to { background-size: 0 3px; }
   }
 
   @keyframes dialog-shake {
@@ -181,7 +189,8 @@
 }
 
 .dark,
-[data-marketing-theme="dark"] [data-marketing-shell] {
+[data-marketing-theme="dark"] [data-marketing-shell],
+[data-marketing-theme="dark"]:has([data-dashboard-shell]) {
   color-scheme: dark;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
@@ -226,7 +235,7 @@
   --sidebar-ring: oklch(0.439 0 0);
 }
 
-:root, .dark, [data-marketing-theme="dark"] [data-marketing-shell] {
+:root, .dark, [data-marketing-theme="dark"] [data-marketing-shell], [data-marketing-theme="dark"]:has([data-dashboard-shell]) {
   --chart-background: var(--card);
   --chart-foreground: var(--foreground);
   --chart-foreground-muted: var(--muted-foreground);
@@ -242,7 +251,8 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    /* No focus outlines anywhere, including the browser's default one. */
+    @apply border-border outline-none;
     scrollbar-width: none;
   }
 

@@ -35,9 +35,7 @@ async function conversationCount(ctx: QueryCtx, args: HomeScope, rows: Doc<"conv
 
 async function inboxRows(ctx: QueryCtx, args: HomeScope, now: number): Promise<AttentionRow[]> {
   const { businessId } = args;
-  const [unassigned, hotCandidates, overdue, tasks] = await Promise.all([
-    ctx.db.query("conversations").withIndex("by_business_assignee_status_unread", q =>
-      q.eq("businessId", businessId).eq("assigneeUserId", null).eq("status", "open")).take(limit),
+  const [hotCandidates, overdue, tasks] = await Promise.all([
     Promise.all(active.map(status => ctx.db.query("conversations").withIndex("by_business_status_sla", q =>
       q.eq("businessId", businessId).eq("status", status).eq("needsReply", true))
       .filter(q => q.and(q.gte(q.field("lastInboundAt"), 0), q.lte(q.field("lastInboundAt"), now - 30 * MINUTE)))
@@ -49,8 +47,8 @@ async function inboxRows(ctx: QueryCtx, args: HomeScope, now: number): Promise<A
       q.eq("businessId", businessId).eq("status", "open").lte("dueAt", now))
       .filter(q => q.eq(q.field("type"), "follow_up")).take(limit),
   ]);
-  const [unassignedCount, hotCount, overdueCount, due] = await Promise.all([
-    conversationCount(ctx, args, unassigned), conversationCount(ctx, args, hotCandidates.flat(), true),
+  const [hotCount, overdueCount, due] = await Promise.all([
+    conversationCount(ctx, args, hotCandidates.flat(), true),
     conversationCount(ctx, args, overdue.flat()),
     Promise.all(tasks.map(async task => {
       const [thread, contact] = await Promise.all([
@@ -69,7 +67,6 @@ async function inboxRows(ctx: QueryCtx, args: HomeScope, now: number): Promise<A
   return [
     { kind: "hot", severity: "critical", count: hotCount, title: "Hot leads waiting", ownerLabel: "Inbox", href: inboxHref(args, "hot_waiting"), cta: "View leads" },
     { kind: "sla", severity: "critical", count: overdueCount, title: "Overdue replies", ownerLabel: "Inbox", href: inboxHref(args, "sla_breached"), cta: "View overdue" },
-    { kind: "unassigned", severity: "warning", count: unassignedCount, title: "Unassigned conversations", ownerLabel: "Inbox", href: inboxHref(args, "unassigned_open"), cta: "Assign conversations" },
     { kind: "followups", severity: "warning", count: followUp, title: "Follow-ups due", ownerLabel: "Inbox", href: followUpHref, cta: "Review follow-ups" },
   ];
 }

@@ -1,10 +1,10 @@
 "use client"
 
+import { SearchIcon } from "@/components/ui/search-icon"
 import {
   IconBolt,
   IconFilter,
   IconInbox,
-  IconSearch,
   IconSpeakerphone,
   IconTemplate,
   IconUsers,
@@ -243,10 +243,10 @@ export function DashboardSearch() {
           aria-keyshortcuts="Control+K Meta+K"
           title="Search workspace (Ctrl+K or ⌘K)"
           className="flex size-9 min-w-0 items-center justify-center justify-self-end rounded-xl text-muted-foreground
-                     hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground focus-visible:outline-hidden
-                     md:w-full md:max-w-lg md:justify-start md:justify-self-center md:gap-2 md:border md:border-edge md:px-2.5 lg:pr-[5.5px]"
+                     hover:bg-muted hover:text-foreground focus-visible:bg-muted focus-visible:text-foreground
+                     md:w-full md:max-w-md md:justify-start md:justify-self-center md:gap-2 md:border md:border-edge md:px-2.5 lg:pr-[5.5px]"
         >
-          <IconSearch className="size-5 shrink-0" aria-hidden />
+          <SearchIcon className="size-5 shrink-0" aria-hidden />
           <span className="hidden min-w-0 flex-1 truncate text-left text-sm md:block">
             Search…
           </span>

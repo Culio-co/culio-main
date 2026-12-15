@@ -30,7 +30,7 @@ export function Conversation({ profile }: { profile: Profile }) {
         profile.conversationId &&
         can("inbox.manage") && (
           <Link
-            className={buttonVariants({ variant: "outline" })}
+            className={buttonVariants({ size: "md", variant: "outline" })}
             href={deepLinks.conversation(profile.conversationId)}
           >
             Open in Inbox
@@ -41,14 +41,14 @@ export function Conversation({ profile }: { profile: Profile }) {
       {!profile.conversationId ? (
         <div className="space-y-2">
           <p className="text-sm text-muted-foreground">No conversation yet.</p>
-          {can("inbox.manage") && <Link className={buttonVariants({ variant: "outline" })} href={deepLinks.message(profile.contact._id)}>Start a conversation</Link>}
+          {can("inbox.manage") && <Link className={buttonVariants({ size: "md", variant: "outline" })} href={deepLinks.message(profile.contact._id)}>Start a conversation</Link>}
         </div>
       ) : status === "LoadingFirstPage" ? (
-        <ListSkeleton label="Loading messages…" />
+        <ListSkeleton bare label="Loading messages…" />
       ) : results.length ? (
         <div className="grid gap-4">
           {(status === "CanLoadMore" || status === "LoadingMore") && (
-            <Button
+            <Button size="md"
               className="justify-self-center"
               variant="outline"
               disabled={status === "LoadingMore"}
@@ -159,11 +159,11 @@ export function Activity({ contactId }: { contactId: Id<"contacts"> }) {
           ))}
         </ul>
       ) : (
-        status === "LoadingFirstPage" ? <ListSkeleton label="Loading activity…" />
+        status === "LoadingFirstPage" ? <ListSkeleton bare label="Loading activity…" />
           : <p role="status" className="text-sm text-muted-foreground">No activity yet.</p>
       )}
       {(status === "CanLoadMore" || status === "LoadingMore") && (
-        <Button
+        <Button size="md"
           className="w-fit"
           variant="outline"
           disabled={status === "LoadingMore"}

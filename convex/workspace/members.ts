@@ -18,7 +18,7 @@ export async function activateMember(ctx: MutationCtx, fields: Omit<Doc<"busines
   const id = previous?._id ?? await ctx.db.insert("businessMembers", { ...fields, status: "active" });
   if (managers.length) await notify(ctx, {
     businessId, to: { userIds: managers }, type: "member_joined", title: "Team member joined",
-    body: fields.name || fields.email, href: "/dashboard/settings/team",
+    body: fields.name || fields.email, href: "/dashboard/members",
   });
   return id;
 }

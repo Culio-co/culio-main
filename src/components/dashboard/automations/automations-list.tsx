@@ -50,7 +50,7 @@ export function AutomationsList() {
     return (
         <PageBody>
             <PageHeader title="Automations" description="Automations follow up with customers even when your team is busy."
-                actions={<PermissionGate permission="automations.manage"><Button onClick={async () => {
+                actions={<PermissionGate permission="automations.manage"><Button size="md" onClick={async () => {
                     const id = await run(() => create({ businessId, name: "New automation" }))
                     if (id) router.push(`/dashboard/automations/${id}`)
                 }}><IconPlus aria-hidden /> New automation</Button></PermissionGate>} />

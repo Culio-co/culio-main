@@ -44,7 +44,6 @@ export function PricingBillingTabs({
                             "relative flex h-8 cursor-pointer items-center justify-center gap-1",
                             "whitespace-nowrap rounded-lg px-2 text-sm leading-none font-medium text-foreground",
                             "transition-[opacity,filter] duration-200 ease-in-out has-disabled:cursor-wait",
-                            "has-focus-visible:outline-2 has-focus-visible:outline-ring",
                             active ? "opacity-100" : "opacity-65 grayscale hover:opacity-85",
                         )}
                     >

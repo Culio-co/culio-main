@@ -70,7 +70,7 @@ export function BusinessOnboardingHeader({
             <Link
                 href={marketingHref("/")}
                 aria-label="Culio home"
-                className="inline-flex items-center justify-self-start rounded-md focus-visible:outline-2 focus-visible:outline-primary"
+                className="inline-flex items-center justify-self-start rounded-md"
             >
                 <Image
                     src="/assets/culio-wordmark.svg"
@@ -114,7 +114,6 @@ export function BusinessOnboardingHeader({
                                     aria-label={`${canGoBack ? "Back to step" : "Step"} ${number}: ${label}`}
                                     className={cn(
                                         "group flex h-8 items-center justify-center rounded-md",
-                                        "focus-visible:outline-2 focus-visible:outline-primary",
                                         isCurrent ? "w-8" : "w-2",
                                     )}
                                 >
@@ -139,7 +138,7 @@ export function BusinessOnboardingHeader({
                 <Popover>
                     <PopoverTrigger
                         aria-label="Account"
-                        className="rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
+                        className="rounded-lg"
                     >
                         <ProfileAvatar
                             seed={userId}

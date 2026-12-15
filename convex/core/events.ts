@@ -19,7 +19,7 @@ export type EventType =
   | "contact.created" | "enquiry.created" | "message.inbound"
   | "message.sent" | "message.delivered" | "message.read" | "message.failed"
   | "campaign.launched" | "campaign.completed" | "campaign.failed"
-  | "conversation.first_response" | "conversation.closed" | "conversation.assigned"
+  | "conversation.first_response" | "conversation.closed"
   | "conversion.recorded" | "contact.opted_out" | "capture.scanned"
   | "automation.entered" | "automation.completed"
   | "template.status_changed" | "channel.status_changed" | "import.completed" | "member.invited" | "task.completed";
@@ -36,7 +36,6 @@ export type EventMetadata = {
   reason?: string;           // message.failed: FailureReason
   strategy?: string;         // campaign.launched: channelStrategy
   goal?: string;             // campaign.launched, conversion.recorded: campaignGoal
-  assigneeUserId?: string;   // conversation.first_response / closed, conversion.recorded
   conversionType?: string;   // conversion.recorded: booking | quote | sale | visit | other
   reactivation?: boolean;    // conversion.recorded
   kind?: string;             // capture.scanned: captureLinks.kind
@@ -67,7 +66,6 @@ export function rollupsFor(event: EventInput): Rollup[] {
   const channel = dim("channel", event.channel);
   const campaign = dim("campaign", event.campaignId);
   const automation = dim("automation", event.automationId);
-  const assignee = dim("assignee", meta.assigneeUserId);
   switch (event.type) {
     case "contact.created": {
       const source = dim("source", event.source);
@@ -94,12 +92,12 @@ export function rollupsFor(event: EventInput): Rollup[] {
     case "campaign.launched":
       return [one("campaigns_sent", [...dim("channel", meta.strategy), ...dim("goal", meta.goal)])];
     case "conversation.first_response":
-      return [one("first_response", [...assignee, ...channel], value)];
+      return [one("first_response", channel, value)];
     case "conversation.closed":
-      return [one("conversations_closed", [...assignee, ...channel]), one("resolution", [...assignee, ...channel], value)];
+      return [one("conversations_closed", channel), one("resolution", channel, value)];
     case "conversion.recorded": {
       const dims = [
-        ...channel, ...campaign, ...automation, ...dim("source", event.source), ...assignee,
+        ...channel, ...campaign, ...automation, ...dim("source", event.source),
         ...dim("type", meta.conversionType), ...dim("goal", meta.goal), ...dim("segment", meta.segmentId),
       ];
       return [one("conversions", dims), one("revenue", dims, value), ...(meta.reactivation ? [one("reactivated", channel)] : [])];
@@ -178,15 +176,13 @@ function homeGroups(event: EventInput, rollup: Rollup, campaign: Doc<"campaigns"
     groups.push(CAMPAIGN_ACTIVITY, ...dim("campaign", event.campaignId));
   if (rollup.metric === "messages_delivered") groups.push(...dim("segment", campaign?.audience.segmentId));
   for (const value of rollup.dims) {
-    if (/^(source|assignee|type|automation|segment):/.test(value)) groups.push(value);
+    if (/^(source|type|automation|segment):/.test(value)) groups.push(value);
   }
-  if (rollup.metric === "conversions" || rollup.metric === "revenue")
-    groups.push(...dim("assignee", event.metadata?.assigneeUserId ?? "unassigned"));
   if (rollup.metric === "revenue" && typeof event.metadata?.currency === "string") {
     const currency = "currency:" + event.metadata.currency;
     groups.push(currency);
     for (const key of new Set([...rollup.dims, ...groups])) {
-      if (/^(campaign|automation|source|assignee|type):/.test(key) && key !== CAMPAIGN_ACTIVITY)
+      if (/^(campaign|automation|source|type):/.test(key) && key !== CAMPAIGN_ACTIVITY)
         groups.push(currency + "|" + key);
     }
   }

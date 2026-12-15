@@ -195,7 +195,7 @@ export function UseCases() {
                                     onClick={() => setActive(id)}
                                     className={cn(
                                         "relative flex shrink-0 cursor-pointer items-center gap-3 border-r border-dashed border-border px-5 py-4 text-left text-sm font-medium transition-colors lg:border-r-0 lg:border-b lg:last:border-b-0",
-                                        "focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+                                        "focus-visible:z-10",
                                         selected ? "bg-muted/60 text-foreground" : "text-muted-foreground hover:bg-muted/30 hover:text-foreground",
                                     )}
                                 >

@@ -18,7 +18,7 @@ const taskInstructions = {
   reply: "Write a short, ready-to-edit customer reply in plain text, at most 1,200 characters. Acknowledge the customer’s request and ask for missing details when needed. Omit greetings or signatures if they would repeat the thread.",
   summary: "Summarise the customer’s request, confirmed facts, and any outstanding questions in plain text. Use short bullets when useful. Keep it under 2,400 characters.",
   extract: "Return only a JSON object with optional string keys firstName, lastName, preferredService, leadDate, leadBudget. Omit unknown fields. Only extract information explicitly provided in the conversation for this customer. Use YYYY-MM-DD for an unambiguous requested date, never a past visit date. Preserve the stated currency or budget range without guessing or converting it. Return {} if no fields are supported.",
-  recommend: "Return only a JSON object with a short English reason and an action of assign, follow_up, convert, template, or none. Recommend at most one action. Choose convert only for a confirmed outcome and template only when a WhatsApp template is appropriate. Choose none when the conversation does not support an action.",
+  recommend: "Return only a JSON object with a short English reason and an action of follow_up, convert, template, or none. Recommend at most one action. Choose convert only for a confirmed outcome and template only when a WhatsApp template is appropriate. Choose none when the conversation does not support an action.",
 } as const
 
 const unavailable = "The smart helper couldn’t finish. Try again."

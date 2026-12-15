@@ -57,7 +57,7 @@ export function FaqSection({ groups, description, descriptionClassName }: { grou
                             {items.map(({ id, question, answer, link }) => (
                                 <Accordion.Item key={id} value={id} className="border-b border-dashed border-border last:border-b-0">
                                     <Accordion.Header render={<h4 />}>
-                                        <Accordion.Trigger className="group relative flex min-h-16 w-full scroll-mt-32 cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left text-sm leading-snug font-medium hover:bg-muted/70 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:px-8 sm:text-base md:scroll-mt-22 lg:px-12">
+                                        <Accordion.Trigger className="group relative flex min-h-16 w-full scroll-mt-32 cursor-pointer items-center justify-between gap-4 px-5 py-4 text-left text-sm leading-snug font-medium hover:bg-muted/70 focus-visible:z-10 sm:px-8 sm:text-base md:scroll-mt-22 lg:px-12">
                                             <span>{question}</span>
                                             <IconChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground transition-transform duration-200 ease-out group-aria-expanded:rotate-180 motion-reduce:transition-none" />
                                         </Accordion.Trigger>
@@ -68,7 +68,7 @@ export function FaqSection({ groups, description, descriptionClassName }: { grou
                                             {link && (
                                                 <>
                                                     {" "}
-                                                    <Link href={link.href} className="rounded-xs font-medium text-primary underline decoration-primary/40 underline-offset-3 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary">
+                                                    <Link href={link.href} className="rounded-xs font-medium text-primary underline decoration-primary/40 underline-offset-3 hover:decoration-current">
                                                         {link.label}
                                                     </Link>
                                                 </>

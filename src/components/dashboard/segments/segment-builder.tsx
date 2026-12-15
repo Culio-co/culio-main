@@ -9,6 +9,7 @@ import { api } from "../../../../convex/_generated/api"
 import { validateRules, type Rule, type Rules } from "../../../../convex/segments/rules"
 import { BackLink, DataTable, PageBody, PageHeader, Panel, selectClassName, StatusBadge, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
+import { DatePicker } from "@/components/ui/date-picker"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { FormField, LinkButton } from "@/components/dashboard/messaging/form"
@@ -85,8 +86,8 @@ function BuilderForm({ segment, summary, options }: { segment?: Doc<"segments">;
                     )}
                     {editable && (
                         <div className="flex flex-wrap justify-end gap-2 border-t border-sidebar-border pt-4">
-                            {segment && !isStatic && <Button type="button" variant="outline" onClick={() => run(() => recount({ businessId, segmentId: segment._id }))}>Recount now</Button>}
-                            <Button type="submit" loading={saving} disabled={!name.trim() || (!isStatic && errors.length > 0)}>{segment ? "Save segment" : "Create segment"}</Button>
+                            {segment && !isStatic && <Button size="md" type="button" variant="outline" onClick={() => run(() => recount({ businessId, segmentId: segment._id }))}>Recount now</Button>}
+                            <Button size="md" type="submit" loading={saving} loadingText={segment ? "Saving…" : "Creating…"} disabled={!name.trim() || (!isStatic && errors.length > 0)}>{segment ? "Save segment" : "Create segment"}</Button>
                         </div>
                     )}
                 </form>
@@ -155,7 +156,7 @@ function RuleRow({ rule, options, disabled, onChange, onRemove }: { rule: Rule; 
                 {ops.map(op => <option key={op} value={op}>{OP_LABELS[op] ?? op}</option>)}
             </select>
             {kind === "days" && <Input aria-label="Days" type="number" min={0} max={3650} className="h-8 w-24 rounded-lg" value={value ?? ""} disabled={disabled} onChange={event => onChange({ ...rule, value: event.target.value === "" ? "" : Number(event.target.value) })} />}
-            {kind === "date" && <Input aria-label="Date" type="date" className="h-8 w-44 rounded-lg" value={typeof value === "string" ? value : ""} disabled={disabled} onChange={event => onChange({ ...rule, value: event.target.value })} />}
+            {kind === "date" && <DatePicker aria-label="Date" className="w-44 rounded-lg" value={typeof value === "string" && value ? value : null} disabled={disabled} onValueChange={day => onChange({ ...rule, value: day ?? "" })} />}
             {kind === "number" && <Input aria-label="Number" type="number" className="h-8 w-28 rounded-lg" value={value ?? ""} disabled={disabled} onChange={event => onChange({ ...rule, value: event.target.value === "" ? "" : Number(event.target.value) })} />}
             {kind === "text" && (customField?.type === "select" && customField.options
                 ? pick(customField.options.map(option => ({ value: option, label: option })), "Choose…")

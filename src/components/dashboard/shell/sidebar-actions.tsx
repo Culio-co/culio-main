@@ -34,7 +34,7 @@ export function SidebarCreateMenu({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         render={
-          <Button
+          <Button size="md"
             aria-label="New"
             data-rail-tip="New"
             className={cn(
@@ -71,8 +71,8 @@ export function SidebarCreateMenu({
             <button
               key={label}
               type="button"
-              className="flex min-h-8 items-center gap-2 rounded-md px-2 text-left hover:bg-muted focus-visible:outline-2
-                         focus-visible:outline-ring"
+              className="flex min-h-8 items-center gap-2 rounded-md px-2 text-left hover:bg-muted
+                        "
               onClick={() => {
                 close()
                 upgrade({ message: label + " requires a different plan." })
@@ -84,7 +84,7 @@ export function SidebarCreateMenu({
           ) : (
             <Link
               key={label}
-              className="rounded-md px-2 py-1.5 hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
+              className="rounded-md px-2 py-1.5 hover:bg-muted"
               href={href}
               onClick={close}
             >

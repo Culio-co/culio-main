@@ -21,7 +21,7 @@ function fixture(t: TestConvex, businessId: Id<"businesses">, owner: TestUser, c
         deletedAt: archived ? now : undefined, ...timestamps,
       });
       const conversation = await ctx.db.insert("conversations", {
-        businessId, contactId: contact, status: "open", assigneeUserId: null, lastChannel: "sms",
+        businessId, contactId: contact, status: "open", lastChannel: "sms",
         lastMessageAt: now, lastMessagePreview: "Private message", lastMessageDirection: "inbound",
         unreadCount: 1, needsReply: true, createdAt: now,
       });

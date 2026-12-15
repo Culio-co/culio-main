@@ -40,8 +40,8 @@ export function SecretDialog({ secret, title, description, onClose }: { secret: 
                 className="sm:max-w-lg"
                 footer={
                     <DialogFooter>
-                        <Button variant="outline" onClick={() => { if (secret) { copy(secret); setCopied(true) } }}><IconCopy aria-hidden />{copied ? "Copied" : "Copy"}</Button>
-                        <Button onClick={() => { setCopied(false); onClose() }}>Done</Button>
+                        <Button size="md" variant="outline" onClick={() => { if (secret) { copy(secret); setCopied(true) } }}><IconCopy aria-hidden />{copied ? "Copied" : "Copy"}</Button>
+                        <Button size="md" onClick={() => { setCopied(false); onClose() }}>Done</Button>
                     </DialogFooter>
                 }
             >

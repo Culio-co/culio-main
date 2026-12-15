@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react"
 import { addDays, dayKey, isDayKey, parseClock, zonedTimeToEpoch } from "../../../../convex/lib/time"
 import { MemberPicker, useWorkspace } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
+import { DatePicker } from "@/components/ui/date-picker"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -12,17 +13,16 @@ export type InboxMember = { value: string; label: string }
 export type FollowUpFields = { title: string; dueAt: number; assigneeUserId: string; note?: string }
 
 export function FollowUpDialog({
-  members, assignee, mode, onClose, onSave,
+  members, mode, onClose, onSave,
 }: {
   members: InboxMember[]
-  assignee: string | null
   mode: "follow-up" | "send" | "task"
   onClose: () => void
   onSave: (fields: FollowUpFields) => Promise<boolean>
 }) {
   const { business, member, now } = useWorkspace()
   const [defaultDay] = useState(() => addDays(dayKey(now, business.timezone), 1))
-  const [owner, setOwner] = useState(() => assignee && members.some(person => person.value === assignee) ? assignee : member.userId)
+  const [owner, setOwner] = useState(member.userId)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const heading = mode === "task" ? "Create task" : mode === "send" ? "Send and schedule follow-up" : "Schedule follow-up"
@@ -59,8 +59,8 @@ export function FollowUpDialog({
         render={<form onSubmit={submit} />}
         footer={
           <DialogFooter>
-            <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
-            <Button type="submit" loading={busy}>{heading}</Button>
+            <Button size="md" type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
+            <Button size="md" type="submit" loading={busy} loadingText={mode === "task" ? "Creating…" : mode === "send" ? "Sending…" : "Scheduling…"}>{heading}</Button>
           </DialogFooter>
         }
       >
@@ -72,7 +72,7 @@ export function FollowUpDialog({
           </label>
           <MemberPicker label="Assignee" value={owner} options={members} onChange={setOwner} disabled={busy} />
           <div className="grid grid-cols-2 gap-3">
-            <label className="grid gap-1.5 text-sm"><span className="text-muted-foreground">Due date</span><Input required name="date" type="date" defaultValue={defaultDay} /></label>
+            <label className="grid gap-1.5 text-sm"><span className="text-muted-foreground">Due date</span><DatePicker required name="date" defaultValue={defaultDay} /></label>
             <label className="grid gap-1.5 text-sm"><span className="text-muted-foreground">Due time</span><Input required name="time" type="time" defaultValue="09:00" /></label>
           </div>
           <label className="grid gap-1.5 text-sm"><span className="text-muted-foreground">Note</span><Textarea name="note" maxLength={5000} /></label>

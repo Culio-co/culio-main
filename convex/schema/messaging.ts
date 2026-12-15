@@ -24,7 +24,9 @@ export const messagingTables = {
   conversations: defineTable({
     businessId: v.id("businesses"), contactId: v.id("contacts"),
     status: lit("open", "waiting_on_customer", "converted", "closed", "spam"),
-    assigneeUserId: nullableUserId, branchId: v.optional(v.id("branches")),
+    branchId: v.optional(v.id("branches")),
+    // Deprecated: chat assignment was removed. Cleared by migrations/removeChatAssignment; delete once it has run.
+    assigneeUserId: v.optional(nullableUserId),
     lastMessageAt: v.number(), lastMessagePreview: v.string(),
     lastMessageDirection: lit("inbound", "outbound", "internal"), lastChannel: channelType,
     unreadCount: v.number(), needsReply: v.boolean(), slaDueAt: v.optional(v.number()), slaNotifiedAt: v.optional(v.number()),
@@ -37,8 +39,7 @@ export const messagingTables = {
   }).index("by_business_contact", ["businessId", "contactId"])
     .index("by_business_last", ["businessId", "lastMessageAt"])
     .index("by_business_status_last", ["businessId", "status", "lastMessageAt"])
-    .index("by_business_assignee_last", ["businessId", "assigneeUserId", "lastMessageAt"])
-    .index("by_business_assignee_status_unread", ["businessId", "assigneeUserId", "status", "unreadCount"])
+    .index("by_business_status_unread", ["businessId", "status", "unreadCount"])
     .index("by_business_needs_reply", ["businessId", "needsReply", "slaDueAt"])
     .index("by_business_status_sla", ["businessId", "status", "needsReply", "slaDueAt"])
     .index("by_business_follow_up", ["businessId", "followUpAt"])

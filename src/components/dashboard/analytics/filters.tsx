@@ -10,9 +10,9 @@ import { api } from "../../../../convex/_generated/api"
 import { analyticsSections } from "../../../../convex/analytics/sections"
 import type { Id } from "../../../../convex/_generated/dataModel"
 import { addDays, dayKey, diffDays, isDayKey } from "../../../../convex/lib/time"
-import { PageBody, PageHeader, selectClassName, tabClassName, tabListClassName, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { PageBody, PageHeader, selectClassName, tabClassName, TabIndicator, tabListClassName, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { DatePicker } from "@/components/ui/date-picker"
 
 type Range = { fromDay: string; toDay: string }
 type Scope = Range & { branchId?: Id<"branches">; channel?: "sms" | "whatsapp"; compare: boolean }
@@ -75,6 +75,7 @@ function WorkspaceAnalytics({ children }: { children: ReactNode }) {
     <PageBody>
       <PageHeader title="Analytics" description="Your messages, customers, and results at a glance." />
       <nav aria-label="Analytics reports" className={tabListClassName}>
+        <TabIndicator />
         {links.map(([href, label]) =>
           <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className={tabClassName}>{label}</Link>,
         )}
@@ -112,10 +113,10 @@ function WorkspaceAnalytics({ children }: { children: ReactNode }) {
           </div>
         </div>
         {period === "custom" && <form onSubmit={apply} className="flex flex-wrap items-end gap-2.5 rounded-xl border border-edge bg-card p-3 text-sm">
-          <label className="grid min-w-0 gap-1 text-muted-foreground">From<Input type="date" name="from" required max={today} defaultValue={range.fromDay}
-            className="h-8 rounded-lg text-foreground" aria-invalid={!!error} aria-describedby={error ? "analytics-date-error" : undefined} /></label>
-          <label className="grid min-w-0 gap-1 text-muted-foreground">Through<Input type="date" name="to" required max={today} defaultValue={range.toDay}
-            className="h-8 rounded-lg text-foreground" aria-invalid={!!error} aria-describedby={error ? "analytics-date-error" : undefined} /></label>
+          <div className="grid min-w-0 gap-1 text-muted-foreground"><span id="analytics-date-label">Dates</span>
+            <DatePicker mode="range" name={{ from: "from", to: "to" }} required aria-labelledby="analytics-date-label" today={today} max={today}
+              defaultValue={{ from: range.fromDay, to: range.toDay }} className="w-auto rounded-lg"
+              aria-invalid={!!error} aria-describedby={error ? "analytics-date-error" : undefined} /></div>
           <Button type="submit" size="sm" variant="outline">Apply dates</Button>
           {error && <p role="alert" id="analytics-date-error" className="basis-full text-destructive">{error}</p>}
         </form>}

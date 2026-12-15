@@ -29,7 +29,7 @@ export type BusinessSummary = {
 
 const rowClass = [
   "flex min-h-10 w-full cursor-pointer items-center gap-2.5 rounded-full px-1.5 text-left text-sm",
-  "outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+  "outline-none hover:bg-muted",
 ].join(" ")
 const circleClass = "grid size-8 shrink-0 place-items-center rounded-full"
 const formatCount = (count: number) => count.toLocaleString("en")
@@ -163,7 +163,7 @@ export function SidebarWorkspaceSwitcher({
         data-rail-tip={business.name}
         className="block h-11.5 w-full shrink-0 cursor-pointer overflow-hidden rounded-full bg-background text-left
                    ring-1 ring-border ring-inset hover:bg-muted
-                   focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
+                  "
       >
         <span className={cn("flex h-full items-center gap-2.5 p-2", railRow)}>
           <span className="grid h-full w-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
@@ -256,7 +256,7 @@ export function SidebarWorkspaceSwitcher({
               <Link
                 href="/dashboard/settings/business"
                 onClick={close}
-                className={buttonVariants({
+                className={buttonVariants({ size: "md",
                   variant: "outline",
                   className: "w-full bg-popover text-muted-foreground",
                 })}
@@ -370,7 +370,7 @@ function BusinessRow({
           className={cn(
             circleClass,
             "pointer-events-none absolute inset-y-0 left-1.5 my-auto touch-none cursor-grab text-muted-foreground opacity-0",
-            "outline-none active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+            "outline-none active:cursor-grabbing",
             "group-hover/business:pointer-events-auto group-hover/business:opacity-100",
             "group-focus-within/business:pointer-events-auto group-focus-within/business:opacity-100",
             "[@media(hover:none)]:pointer-events-auto [@media(hover:none)]:right-1.5",
@@ -408,7 +408,7 @@ function ContactUsage({
         onClick={onNavigate}
         aria-label={`Usage and plan, ${detail}`}
         className="flex items-baseline justify-between gap-2 rounded-sm text-xs outline-none hover:underline
-                   focus-visible:ring-2 focus-visible:ring-ring"
+                  "
       >
         <span className="font-medium">Usage</span>
         <span className="text-muted-foreground tabular-nums">{detail}</span>

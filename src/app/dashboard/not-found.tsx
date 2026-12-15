@@ -4,5 +4,5 @@ import { Button } from "@/components/ui/button"
 
 export default function DashboardNotFound() {
   return <PageBody><EmptyState title="Page unavailable" body="This dashboard page may have moved or been removed."
-    actions={<Button variant="outline" nativeButton={false} render={<Link href="/dashboard" />}>Dashboard home</Button>} /></PageBody>
+    actions={<Button size="md" variant="outline" nativeButton={false} render={<Link href="/dashboard" />}>Dashboard home</Button>} /></PageBody>
 }

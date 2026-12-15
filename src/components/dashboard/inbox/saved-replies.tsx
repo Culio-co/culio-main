@@ -61,13 +61,13 @@ export function SavedRepliesDialog({ onClose, onInsert }: { onClose: () => void;
         render={editor ? <form onSubmit={save} /> : undefined}
         footer={editor ? (
           <DialogFooter>
-            <Button type="button" variant="outline" disabled={busy} onClick={() => setEditor(undefined)}>Cancel</Button>
-            <Button type="submit" loading={busy}>Save reply</Button>
+            <Button size="md" type="button" variant="outline" disabled={busy} onClick={() => setEditor(undefined)}>Cancel</Button>
+            <Button size="md" type="submit" loading={busy} loadingText="Saving…">Save reply</Button>
           </DialogFooter>
         ) : deleting ? (
           <DialogFooter>
-            <Button variant="outline" disabled={busy} onClick={() => setDeleting(undefined)}>Cancel</Button>
-            <Button variant="destructive" loading={busy} onClick={async () => {
+            <Button size="md" variant="outline" disabled={busy} onClick={() => setDeleting(undefined)}>Cancel</Button>
+            <Button size="md" variant="destructive" loading={busy} loadingText="Deleting…" onClick={async () => {
               setBusy(true)
               try {
                 if (await run(() => remove({ businessId, replyId: deleting._id })) !== undefined) setDeleting(undefined)
@@ -94,9 +94,9 @@ export function SavedRepliesDialog({ onClose, onInsert }: { onClose: () => void;
           <>
             <div className="flex gap-2">
               <Input aria-label="Search saved replies" placeholder="Search title or shortcut" value={search} onChange={event => setSearch(event.target.value)} />
-              <Button variant="outline" onClick={() => setEditor("new")}>New reply</Button>
+              <Button size="md" variant="outline" onClick={() => setEditor("new")}>New reply</Button>
             </div>
-            {!matches ? <ListSkeleton label="Loading saved replies…" />
+            {!matches ? <ListSkeleton bare label="Loading saved replies…" />
               : matches.length === 0 ? <p role="status" className="py-4 text-center text-sm text-muted-foreground">{query ? "No matching replies." : "No saved replies yet."}</p>
                 : <ul className="divide-y divide-edge">
                   {matches.map(row => (

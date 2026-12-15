@@ -1,8 +1,18 @@
 "use client"
 
-import { selectClassName } from "@/components/dashboard/kit"
-import { cn } from "@/lib/utils"
-import { useState, type FormEvent } from "react"
+import { Fragment, useState, type FormEvent } from "react"
+import {
+  RiChatOffLine,
+  RiCheckboxMultipleLine,
+  RiDeleteBinLine,
+  RiDownload2Line,
+  RiEraserLine,
+  RiGroupLine,
+  RiMegaphoneLine,
+  RiMoreFill,
+  RiPriceTag3Line,
+} from "react-icons/ri"
+import type { IconType } from "react-icons"
 import { useAction, useMutation } from "convex/react"
 import type { FunctionArgs } from "convex/server"
 import { ConvexError } from "convex/values"
@@ -20,33 +30,50 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import type { ContactOptions } from "./filters"
 
+/** Text actions inside the table's floating selection bar. */
+const pillButton = "h-9 gap-2 rounded-full px-3.5 text-sm text-muted-foreground hover:text-foreground [&_svg]:size-4.5"
+const menuItem = "gap-2.5 rounded-lg px-2.5 py-2 text-sm [&_svg:not([class*='size-'])]:size-[1.125rem]"
+
+/** In bar order: the first two allowed actions show as buttons, the rest go in the "More" menu. */
 const choices = {
-  addTag: { label: "Add tag", consequence: "Applies the chosen tag to these contacts." },
-  removeTag: { label: "Remove tag", consequence: "Removes the chosen tag from these contacts." },
-  addToSegment: {
-    label: "Add to segment",
-    consequence: "Adds these contacts to the chosen static segment.",
-  },
+  addTag: { label: "Add tag", pending: "Adding…", icon: RiPriceTag3Line, consequence: "Applies the chosen tag to these contacts." },
   campaign: {
-    label: "Create campaign",
+    label: "Create campaign", pending: "Creating…",
+    icon: RiMegaphoneLine,
     consequence: "Creates a campaign draft with these contacts as its audience.",
   },
+  addToSegment: {
+    label: "Add to segment", pending: "Adding…",
+    icon: RiGroupLine,
+    consequence: "Adds these contacts to the chosen static segment.",
+  },
+  removeTag: { label: "Remove tag", pending: "Removing…", icon: RiEraserLine, consequence: "Removes the chosen tag from these contacts." },
   export: {
-    label: "Export CSV",
+    label: "Export CSV", pending: "Exporting…",
+    icon: RiDownload2Line,
     consequence: "Creates a CSV download that expires five minutes after it is ready.",
   },
   optOut: {
-    label: "Mark opted out",
+    label: "Mark opted out", pending: "Opting out…",
+    icon: RiChatOffLine,
     consequence: "Stops messages across WhatsApp and SMS for these contacts.",
   },
   delete: {
-    label: "Delete contacts",
+    label: "Delete contacts", pending: "Deleting…",
+    icon: RiDeleteBinLine,
     consequence:
       "Removes these contacts from the workspace and future campaign audiences. Their opt-outs are kept.",
   },
-} as const
+} satisfies Record<string, { label: string; pending: string; icon: IconType; consequence: string }>
 
 type Choice = keyof typeof choices
 type BulkAction = FunctionArgs<typeof api.contacts.mutations.bulk>["action"]
@@ -81,11 +108,19 @@ export function ContactBulkActions({
   const affected = matches ?? ids.length
   const tags = options?.tags ?? []
   const staticSegments = options?.segments.filter((segment) => segment.type === "static") ?? []
-  const available: Choice[] = []
-  if (can("contacts.edit")) available.push("addTag", "removeTag", "optOut")
-  if (can("campaigns.manage")) available.push("addToSegment", "campaign")
-  if (can("contacts.export")) available.push("export")
-  if (can("contacts.delete")) available.push("delete")
+  const allowed = new Set<Choice>()
+  if (can("contacts.edit")) for (const item of ["addTag", "removeTag", "optOut"] as const) allowed.add(item)
+  if (can("campaigns.manage")) for (const item of ["addToSegment", "campaign"] as const) allowed.add(item)
+  if (can("contacts.export")) allowed.add("export")
+  if (can("contacts.delete")) allowed.add("delete")
+  const available = (Object.keys(choices) as Choice[]).filter((item) => allowed.has(item))
+  const shown = available.filter((item) => item !== "delete").slice(0, 2) as Choice[]
+  const more = available.filter((item) => !shown.includes(item))
+  const pick = (next: Choice) => {
+    setChoice(next)
+    setTarget("")
+    setError("")
+  }
 
   async function selectMatching() {
     setCounting(true)
@@ -143,45 +178,58 @@ export function ContactBulkActions({
 
   return (
     <>
-      {matches === undefined && canSelectMore && (
-        <Button variant="outline" size="sm" loading={counting} onClick={selectMatching}>
-          Select all matching contacts
-        </Button>
-      )}
       {matches !== undefined && (
-        <>
-          <span role="status">All {matches.toLocaleString()} matching contacts selected</span>
-          <Button variant="ghost" size="sm" onClick={() => setMatches(undefined)}>
-            Use loaded selection
+        <span role="status" className="px-2 whitespace-nowrap text-muted-foreground">
+          All {matches.toLocaleString()} matching
+        </span>
+      )}
+      {shown.map((item) => {
+        const { label, icon: ActionIcon } = choices[item]
+        return (
+          <Button size="md" key={item} type="button" variant="ghost" className={pillButton} disabled={counting} onClick={() => pick(item)}>
+            <ActionIcon aria-hidden /> {label}
           </Button>
+        )
+      })}
+      {(more.length > 0 || canSelectMore || matches !== undefined) && (
+        <>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button type="button" size="icon" variant="ghost" loading={counting} aria-label="More bulk actions"
+                  className="size-9 rounded-full text-muted-foreground hover:text-foreground" />
+              }
+            >
+              <RiMoreFill aria-hidden className="size-5" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="top" align="end" sideOffset={10} className="w-auto min-w-56 rounded-xl p-1 whitespace-nowrap">
+              {matches === undefined && canSelectMore && (
+                <DropdownMenuItem className={menuItem} onClick={selectMatching}>
+                  <RiCheckboxMultipleLine aria-hidden /> Select all matching contacts
+                </DropdownMenuItem>
+              )}
+              {matches !== undefined && (
+                <DropdownMenuItem className={menuItem} onClick={() => setMatches(undefined)}>
+                  <RiCheckboxMultipleLine aria-hidden /> Use loaded selection
+                </DropdownMenuItem>
+              )}
+              {(canSelectMore || matches !== undefined) && more.length > 0 && <DropdownMenuSeparator className="my-1" />}
+              {more.map((item) => {
+                const { label, icon: ActionIcon } = choices[item]
+                return (
+                  <Fragment key={item}>
+                    {item === "delete" && more.length > 1 && <DropdownMenuSeparator className="my-1" />}
+                    <DropdownMenuItem className={menuItem} variant={item === "delete" ? "destructive" : "default"}
+                      onClick={() => pick(item)}>
+                      <ActionIcon aria-hidden /> {label}
+                    </DropdownMenuItem>
+                  </Fragment>
+                )
+              })}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </>
       )}
-      <label className="text-sm">
-        <span className="sr-only">Choose bulk action</span>
-        <select
-          className={cn(selectClassName, "h-8")}
-          value=""
-          disabled={counting}
-          onChange={(event) => {
-            const next = available.find((item) => item === event.target.value)
-            if (next) {
-              setChoice(next)
-              setTarget("")
-              setError("")
-            }
-          }}
-        >
-          <option value="">Choose action…</option>
-          {available.map((item) => (
-            <option key={item} value={item}>
-              {choices[item].label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <Button variant="ghost" size="sm" onClick={onDone}>
-        Clear selection
-      </Button>
       {choice && (
         <Dialog
           open
@@ -194,7 +242,7 @@ export function ContactBulkActions({
             render={<form onSubmit={submit} />}
             footer={
               <DialogFooter>
-                <Button
+                <Button size="md"
                   type="button"
                   variant="outline"
                   disabled={saving}
@@ -202,10 +250,10 @@ export function ContactBulkActions({
                 >
                   Cancel
                 </Button>
-                <Button
+                <Button size="md"
                   type="submit"
                   variant={choice === "delete" ? "destructive" : "default"}
-                  loading={saving}
+                  loading={saving} loadingText={choices[choice].pending}
                   disabled={!action}
                 >
                   {choices[choice].label}

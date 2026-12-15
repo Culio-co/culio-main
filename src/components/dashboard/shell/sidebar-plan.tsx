@@ -11,6 +11,19 @@ import { useWorkspace } from "../kit/workspace"
 const dayMs = 86_400_000
 const frequencyLabels = { monthly: "Monthly", annual: "Yearly", "five-year": "5 years" } as const
 
+// Compact elapsed time, such as "1d ago", to fit the plan card.
+function shortAgo(ms: number) {
+  const minutes = Math.floor(ms / 60_000)
+  if (minutes < 1) return "just now"
+  if (minutes < 60) return `${minutes}m ago`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h ago`
+  const days = Math.floor(ms / dayMs)
+  if (days < 30) return `${days}d ago`
+  if (days < 365) return `${Math.floor(days / 30)}mo ago`
+  return `${Math.floor(days / 365)}y ago`
+}
+
 export function SidebarPlan() {
   const { business, can, entitlements, now, usage } = useWorkspace()
   if (!can("billing.view")) return null
@@ -27,7 +40,7 @@ export function SidebarPlan() {
   const expired = now >= trialEnd
   const elapsed = Math.max(0, Math.min(trialDuration, now - (trialEnd - trialDuration)))
   const day = Math.min(days, Math.floor(elapsed / dayMs) + 1)
-  const trialDetail = expired ? "Trial ended" : `On day ${day} of ${days}`
+  const trialDetail = expired ? `Trial ended ${shortAgo(now - trialEnd)}` : `On day ${day} of ${days}`
   const limit = entitlements.limits.contacts
   const contactsUsed = usage.contactCount.toLocaleString("en")
   const contactsLabel =
@@ -85,7 +98,7 @@ export function SidebarPlan() {
           <Link
             href="/dashboard/billing"
             className="flex min-h-8 items-center justify-center gap-1.5 rounded-md text-[0.8125rem] font-medium text-primary
-                       hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-ring"
+                       hover:bg-primary/10"
           >
             View usage &amp; plan
             <IconArrowRight className="size-3.5 shrink-0" aria-hidden />
@@ -96,7 +109,7 @@ export function SidebarPlan() {
   )
 }
 
-function TrialIcon() {
+export function TrialIcon() {
   return (
     <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" className="size-4 shrink-0">
       <path

@@ -120,7 +120,7 @@ function FooterLink({ href, children, className }: { href: string; children: Rea
     return (
         <Link
             href={href}
-            className={cn("flex min-h-14 items-center px-5 text-sm text-muted-foreground transition-colors hover:bg-muted/70 hover:text-primary focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none sm:px-8 md:min-h-16 md:text-base", className)}
+            className={cn("flex min-h-14 items-center px-5 text-sm text-muted-foreground transition-colors hover:bg-muted/70 hover:text-primary focus-visible:z-10 motion-reduce:transition-none sm:px-8 md:min-h-16 md:text-base", className)}
         >
             {children}
         </Link>

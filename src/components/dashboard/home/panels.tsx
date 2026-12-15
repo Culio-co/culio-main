@@ -33,7 +33,7 @@ export function HomeGreeting() {
           </p>
         </div>
         {can("campaigns.manage") && (
-          <Button nativeButton={false} render={<Link href={deepLinks.campaign()} />}>
+          <Button size="md" nativeButton={false} render={<Link href={deepLinks.campaign()} />}>
             <IconPlus />
             Create Campaign
           </Button>

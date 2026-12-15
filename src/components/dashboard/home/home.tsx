@@ -84,9 +84,9 @@ function WorkspaceHome() {
           <EmptyState title="Your growth dashboard is ready"
             body="Connect WhatsApp, import contacts, or launch a starter campaign to see results here."
             actions={<>
-              {showSetup && <Button nativeButton={false} render={<a href="#setup" />}>Continue setup</Button>}
-              {can("contacts.edit") && <Link className={buttonVariants({ variant: "outline" })} href={deepLinks.importContacts}>Import contacts</Link>}
-              {can("channels.manage") && <Link className={buttonVariants({ variant: "outline" })} href={deepLinks.whatsapp}>Connect WhatsApp</Link>}
+              {showSetup && <Button size="md" nativeButton={false} render={<a href="#setup" />}>Continue setup</Button>}
+              {can("contacts.edit") && <Link className={buttonVariants({ size: "md", variant: "outline" })} href={deepLinks.importContacts}>Import contacts</Link>}
+              {can("channels.manage") && <Link className={buttonVariants({ size: "md", variant: "outline" })} href={deepLinks.whatsapp}>Connect WhatsApp</Link>}
               <LoadSampleData />
             </>} />
         </HomeSection>

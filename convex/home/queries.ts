@@ -144,7 +144,7 @@ function eventHref(event: Doc<"events">, role: Role) {
   if (event.automationId && can(role, "automations.manage")) return `/dashboard/automations/${event.automationId}`;
   if (event.captureLinkId && can(role, "channels.manage")) return "/dashboard/channels/qr";
   if (event.type === "channel.status_changed" && can(role, "channels.manage")) return "/dashboard/channels";
-  if (event.type === "member.invited" && can(role, "team.manage")) return "/dashboard/settings/team";
+  if (event.type === "member.invited" && can(role, "team.manage")) return "/dashboard/members";
   if (event.type === "import.completed" && can(role, "contacts.edit")) return "/dashboard/contacts/import";
   return null;
 }

@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useMutation } from "convex/react"
 import {
   IconAddressBook, IconBell, IconBoltOff, IconClock, IconClockExclamation, IconCreditCard, IconFileExport, IconFileImport, IconFlame,
-  IconGauge, IconMessageCircle, IconMessageDollar, IconPlugOff, IconSpeakerphone, IconUserCheck, IconUserPlus, IconVectorBezier2,
+  IconGauge, IconMessageCircle, IconMessageDollar, IconPlugOff, IconSpeakerphone, IconUserPlus, IconVectorBezier2,
   type Icon,
 } from "@tabler/icons-react"
 import { api } from "../../../../convex/_generated/api"
@@ -18,7 +18,6 @@ type Alert = Doc<"notifications"> & { unread: boolean }
 const icons: Partial<Record<string, Icon>> = {
   "enquiry.new": IconMessageCircle,
   hot_lead: IconFlame,
-  conversation_assigned: IconUserCheck,
   sla_breached: IconClockExclamation,
   follow_up_due: IconClock,
   billing_issue: IconCreditCard,
@@ -61,7 +60,6 @@ export function NotificationFeed({ items, onNavigate }: { items: Alert[]; onNavi
               href={item.href}
               className={cn(
                 "grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 px-4 py-3.5 transition-colors hover:bg-muted/35",
-                "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
                 item.unread && "bg-primary/3",
               )}
               onClick={() => {

@@ -62,22 +62,22 @@ test("all six reports read recorded activity, keep currency separate, and scope 
         graph: { nodes: [{ id: "start", type: "trigger", position: { x: 0, y: 0 }, config: {} }], edges: [] }, version: 1,
         settings: { reentry: "never", respectQuietHours: true }, createdBy: owner.id, createdAt: start, updatedAt: start,
       });
-      await ctx.db.patch(conversationId, { needsReply: true, assigneeUserId: owner.id });
+      await ctx.db.patch(conversationId, { needsReply: true });
       const fixture = { businessId, contactId, at: start, channel: "sms" as const, summary: "Analytics fixture" };
       await recordEvent(ctx, { ...fixture, type: "automation.entered", automationId });
       await recordEvent(ctx, { ...fixture, type: "automation.completed", automationId });
       await recordEvent(ctx, { ...fixture, type: "conversation.closed", value: 2 * HOUR });
       await recordEvent(ctx, { ...fixture, type: "conversion.recorded", value: 3500, source: "qr",
-        automationId, metadata: { currency: "GHS", conversionType: "booking", assigneeUserId: owner.id, segmentId } });
+        automationId, metadata: { currency: "GHS", conversionType: "booking", segmentId } });
       await recordEvent(ctx, { ...fixture, type: "conversion.recorded", value: 5, source: "qr",
-        automationId, metadata: { currency: "USD", conversionType: "quote", assigneeUserId: owner.id, segmentId } });
+        automationId, metadata: { currency: "USD", conversionType: "quote", segmentId } });
       await ctx.db.insert("conversions", {
         businessId, contactId, branchId, channel: "sms", type: "booking", at: start,
-        valueMinor: 3500, currency: "GHS", reactivation: false, assigneeUserId: owner.id, markedBy: owner.id,
+        valueMinor: 3500, currency: "GHS", reactivation: false, markedBy: owner.id,
       });
       await ctx.db.insert("conversions", {
         businessId, contactId, branchId, channel: "whatsapp", type: "quote", at: start,
-        valueMinor: 5, currency: "USD", reactivation: false, assigneeUserId: owner.id, markedBy: owner.id,
+        valueMinor: 5, currency: "USD", reactivation: false, markedBy: owner.id,
       });
       await bumpStat(ctx, { businessId, metric: "leads_new", dims: ["source:qr", "channel:sms", "channel:sms|source:qr"], day });
       await bumpStat(ctx, { businessId, metric: "sms_credits_used", dims: ["channel:sms"], sum: 3, day });

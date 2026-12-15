@@ -124,6 +124,8 @@ export const catalog = query({
           key, ...planCatalog(key), monthly, annual,
           canStartMonthly: listed && canStart && monthly !== null,
           canStartAnnual: listed && canStart && annual !== null,
+          // Five years is a one-time prepaid Core payment, so it needs no subscription product.
+          canStartFiveYear: key === "growth" && canStart,
         };
       }),
     };

@@ -50,7 +50,7 @@ export function SetupChecklist({ progress }: { progress: SetupProgress }) {
   return (
     <div className="absolute right-4 bottom-4 z-40 md:right-6">
       <Popover modal open={open} onOpenChange={changeOpen} triggerId="setup">
-        <PopoverTrigger id="setup" className="group pointer-events-auto inline-flex cursor-pointer items-center gap-2.5 rounded-full border border-border bg-card p-2 pr-4 text-sm font-medium text-card-foreground shadow-[0_2px_5px_-2px_#0002,0_8px_24px_-8px_#0003] outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring">
+        <PopoverTrigger id="setup" className="group pointer-events-auto inline-flex cursor-pointer items-center gap-2.5 rounded-full border border-border bg-card p-2 pr-4 text-sm font-medium text-card-foreground shadow-[0_2px_5px_-2px_#0002,0_8px_24px_-8px_#0003] outline-none hover:bg-accent">
           <SetupProgressRing done={doneCount} total={steps.length} />
           Get set up
           <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground tabular-nums">
@@ -121,7 +121,7 @@ function SetupSteps({ progress }: { progress: SetupProgress }) {
                 href={step.href}
                 title={step.action}
                 aria-current={isCurrent ? "step" : undefined}
-                className={cn("group focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-ring", rowClass)}
+                className={cn("group", rowClass)}
                 onFocus={event => {
                   if (event.currentTarget.matches(":focus-visible")) setFocused(step.key)
                 }}

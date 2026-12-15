@@ -9,7 +9,7 @@ import { industryFor, subcategoryMaxLength } from "./industry-design"
 
 const choiceClassName =
     "inline-flex min-h-8 items-center gap-2 rounded-xl border px-3 py-1.5 text-left text-sm " +
-    "cursor-pointer transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-primary " +
+    "cursor-pointer transition-colors motion-reduce:transition-none " +
     "hover:border-primary hover:bg-primary/10 hover:text-foreground"
 
 const unselectedChoiceClassName = "border-border bg-card text-muted-foreground"

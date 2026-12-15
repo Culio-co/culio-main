@@ -179,13 +179,13 @@ export function Composer({ panel, members, onWorkflow }: {
 
   return (
     <>
-      <form className="overflow-hidden rounded-2xl border border-edge bg-card shadow-xs transition-[border-color,box-shadow] has-[textarea:focus-visible]:border-primary/50 has-[textarea:focus-visible]:ring-3 has-[textarea:focus-visible]:ring-primary/15"
+      <form className="overflow-hidden rounded-2xl border border-edge bg-card shadow-xs transition-[border-color,box-shadow] has-[textarea:focus-visible]:border-primary/50"
         onSubmit={event => { event.preventDefault(); void submit() }}>
         <div className="flex flex-wrap items-center gap-2 px-2.5 pt-2.5">
           <div role="group" aria-label="Message type" className="inline-flex gap-0.5 rounded-lg bg-muted p-0.5">
             {([[false, "Reply"], [true, "Internal note"]] as const).map(([value, label]) => (
               <button key={label} type="button" aria-pressed={note === value} disabled={busy}
-                className="h-6 cursor-pointer rounded-md px-2.5 text-xs font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-xs dark:aria-pressed:bg-input/50"
+                className="h-6 cursor-pointer rounded-md px-2.5 text-xs font-medium text-muted-foreground transition-colors outline-none hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-xs dark:aria-pressed:bg-input/50"
                 onClick={() => setNote(value)}>{label}</button>
             ))}
           </div>
@@ -236,7 +236,7 @@ export function Composer({ panel, members, onWorkflow }: {
             )}
             {(note || (!template && !closedWindow)) && (
               <Textarea ref={replyInput} aria-label={note ? "Private note" : "Reply"} placeholder={note ? "Write a private note…" : "Write a reply…"} maxLength={4096} value={body}
-                className="max-h-60 min-h-20 resize-none border-0 bg-transparent px-3.5 py-3 text-sm shadow-none focus-visible:ring-0 md:text-sm dark:bg-transparent"
+                className="max-h-60 min-h-20 resize-none border-0 bg-transparent px-3.5 py-3 text-sm shadow-none md:text-sm dark:bg-transparent"
                 disabled={busy} onChange={event => {
                   if (note) setNoteBody(event.target.value)
                   else {
@@ -269,7 +269,7 @@ export function Composer({ panel, members, onWorkflow }: {
                 {!note && type === "whatsapp" && !closedWindow && !template && (
                   <>
                     <label title="Attach image or PDF"
-                      className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "cursor-pointer text-muted-foreground has-focus-visible:ring-2 has-focus-visible:ring-primary/40 has-disabled:pointer-events-none has-disabled:opacity-50")}>
+                      className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "cursor-pointer text-muted-foreground has-disabled:pointer-events-none has-disabled:opacity-50")}>
                       <IconPaperclip className="size-4" aria-hidden />
                       <input ref={fileInput} aria-label="Attach image or PDF" className="sr-only" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"
                         disabled={busy} onChange={event => {
@@ -294,7 +294,7 @@ export function Composer({ panel, members, onWorkflow }: {
               <div className="ml-auto flex flex-wrap justify-end gap-2">
                 {!note && <Button size="sm" type="button" variant="outline" disabled={busy || reconnecting || !canSend || !members.length}
                   onClick={() => setFollowUpOpen(true)}>Send and schedule follow-up</Button>}
-                <Button size="sm" loading={busy} disabled={reconnecting || !canSend} type="submit">
+                <Button size="sm" loading={busy} loadingText={note ? "Saving…" : "Sending…"} disabled={reconnecting || !canSend} type="submit">
                   {note ? "Save note" : <>Send reply <IconSend data-icon="inline-end" aria-hidden /></>}
                 </Button>
               </div>
@@ -312,7 +312,6 @@ export function Composer({ panel, members, onWorkflow }: {
           setSmartOpen(false)
         } : undefined}
         actions={{
-          assign: members.length ? () => openWorkflow("assign") : undefined,
           follow_up: members.length ? () => openWorkflow("follow-up") : undefined,
           convert: conversation.status !== "converted" && conversation.status !== "spam" ? () => openWorkflow("convert") : undefined,
           template: type === "whatsapp" && !note && !stopped && !noConsent && conversation.status !== "spam" && templates?.length ? () => {
@@ -320,7 +319,7 @@ export function Composer({ panel, members, onWorkflow }: {
             setSmartOpen(false)
           } : undefined,
         }} />
-      {followUpOpen && <FollowUpDialog members={members} assignee={conversation.assigneeUserId}
+      {followUpOpen && <FollowUpDialog members={members}
         mode="send" onClose={() => setFollowUpOpen(false)} onSave={submit} />}
     </>
   )

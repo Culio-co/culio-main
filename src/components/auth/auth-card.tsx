@@ -175,7 +175,7 @@ export default function AuthCard({
                                 setNotice("")
                             }}
                             className="cursor-pointer rounded-sm text-foreground hover:text-primary
-                                       focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary
+                                      
                                        disabled:cursor-default disabled:opacity-60"
                         >
                             {usingCode ? "use password" : "get a code"}

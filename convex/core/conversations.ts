@@ -20,7 +20,7 @@ type Defaulted = "attempts" | "createdAt";
 /** A message row without system fields; `attempts` defaults to 0 and `createdAt` to now. */
 export type MessageInput = Omit<MessageDoc, "_id" | "_creationTime" | Defaulted> & Partial<Pick<MessageDoc, Defaulted>>;
 
-/** One conversation per (business, contact). Creates it (status open, unassigned) when missing. */
+/** One conversation per (business, contact). Creates it (status open) when missing. */
 export async function getOrCreateConversation(ctx: MutationCtx, args: {
   businessId: Id<"businesses">; contactId: Id<"contacts">; channelType: ChannelType;
 }): Promise<Id<"conversations">> {
@@ -31,7 +31,7 @@ export async function getOrCreateConversation(ctx: MutationCtx, args: {
   if (existing) return existing._id;
   const now = Date.now();
   const id = await ctx.db.insert("conversations", {
-    businessId: args.businessId, contactId: args.contactId, status: "open", assigneeUserId: null, branchId: contact.branchId,
+    businessId: args.businessId, contactId: args.contactId, status: "open", branchId: contact.branchId,
     lastMessageAt: now, lastMessagePreview: "", lastMessageDirection: "internal", lastChannel: args.channelType,
     unreadCount: 0, needsReply: false, createdAt: now,
   });

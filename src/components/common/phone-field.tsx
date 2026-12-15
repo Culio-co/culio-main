@@ -29,7 +29,7 @@ export function PhoneField(props: PhoneFieldProps) {
                 "[&_.PhoneInputCountryIcon]:bg-transparent [&_.PhoneInputCountryIcon]:shadow-none",
                 props["aria-invalid"]
                     ? "border-destructive ring-1 ring-destructive/20"
-                    : "border-transparent focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/50",
+                    : "border-transparent focus-within:border-primary",
             )}
             numberInputProps={{
                 className:

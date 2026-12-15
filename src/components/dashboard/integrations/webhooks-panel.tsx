@@ -85,10 +85,10 @@ export function WebhooksPanel({ endpoints, events, locked }: { endpoints: Endpoi
             }} />
             <SecretDialog secret={secret} onClose={() => setSecret(null)} title="Your signing secret" description="Use it to check that requests really come from Culio." />
             <ConfirmDialog open={confirm?.kind === "rotate"} onOpenChange={open => { if (!open) setConfirm(null) }} title="Issue a new signing secret?"
-                consequence="The current secret stops working straight away. Update it in your receiving tool." confirmLabel="Issue new secret"
+                consequence="The current secret stops working straight away. Update it in your receiving tool." confirmLabel="Issue new secret" pendingLabel="Issuing…"
                 onConfirm={async () => { if (!confirm) return; const result = await run(() => rotate({ businessId, endpointId: confirm.endpoint._id })); if (result) setSecret(result.secret) }} />
             <ConfirmDialog open={confirm?.kind === "delete"} onOpenChange={open => { if (!open) setConfirm(null) }} destructive title="Delete this endpoint?"
-                consequence="Culio stops sending events to it, and its delivery log is deleted." confirmLabel="Delete"
+                consequence="Culio stops sending events to it, and its delivery log is deleted." confirmLabel="Delete" pendingLabel="Deleting…"
                 onConfirm={async () => { if (!confirm) return; const done = await run(() => remove({ businessId, endpointId: confirm.endpoint._id })); if (done !== undefined) toast.success("Endpoint deleted") }} />
         </Panel>
     )
@@ -105,8 +105,8 @@ function AddEndpointDialog({ open, onOpenChange, events, onCreate }: { open: boo
               render={<form onSubmit={async event => { event.preventDefault(); setPending(true); await onCreate(url, chosen); setPending(false) }} />}
               footer={
                 <DialogFooter>
-                    <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-                    <Button type="submit" loading={pending} disabled={!url.trim() || chosen.length === 0}>Add endpoint</Button>
+                    <Button size="md" type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+                    <Button size="md" type="submit" loading={pending} loadingText="Adding…" disabled={!url.trim() || chosen.length === 0}>Add endpoint</Button>
                 </DialogFooter>
               }
             >

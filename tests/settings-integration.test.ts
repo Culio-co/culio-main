@@ -91,8 +91,8 @@ test("invitations reserve a seat, rotate their token, verify the email and redee
   }
 });
 
-test("role changes take effect on the next request, team removal unassigns, and the owner is protected", async () => {
-  const { t, owner, agent, businessId } = await setup();
+test("role changes take effect on the next request, team removal revokes access, and the owner is protected", async () => {
+  const { owner, agent, businessId } = await setup();
   const members = await owner.as.query(api.workspace.team.members, { businessId });
   const ownerId = members.find(row => row.userId === owner.id)!._id;
   const memberId = members.find(row => row.userId === agent.id)!._id;
@@ -101,12 +101,7 @@ test("role changes take effect on the next request, team removal unassigns, and 
   expect(await agent.as.query(api.workspace.team.members, { businessId })).toHaveLength(2);
   await owner.as.mutation(api.workspace.team.changeRole, { businessId, memberId, role: "agent", branchIds: [] });
   await expectAppError(agent.as.query(api.workspace.team.members, { businessId }), "FORBIDDEN");
-  const contactId = await owner.as.mutation(api.contacts.mutations.create, { businessId, phone: "+12025550188", fields: {} });
-  const conversationId = await owner.as.mutation(api.inbox.mutations.startConversation, { businessId, contactId, channel: "sms" });
-  await t.run(ctx => ctx.db.patch(conversationId, { assigneeUserId: agent.id }));
-  expect(await owner.as.query(api.workspace.team.removalImpact, { businessId, memberId })).toEqual({ count: 1, capped: false });
   await owner.as.mutation(api.workspace.team.remove, { businessId, memberId });
-  expect((await t.run(ctx => ctx.db.get(conversationId)))?.assigneeUserId).toBeNull();
   await expectAppError(agent.as.query(api.workspace.team.members, { businessId }), "NOT_FOUND");
 });
 

@@ -151,7 +151,7 @@ describe("runtime", () => {
     const tasks = await t.run(ctx => ctx.db.query("tasks").collect());
     expect(tasks).toMatchObject([{ title: "Follow up with Ama about Braids", assigneeUserId: owner.id, createdBy: "automation", type: "follow_up" }]);
     const steps = (await stepsOf(t, run._id)).map(step => [step.nodeId, step.outcome]);
-    expect(steps).toEqual([["trigger", "done"], ["ask", "waiting_reply"], ["save", "done"], ["assign", "done"], ["wait", "waiting_time"], ["task", "done"], ["end", "completed"]]);
+    expect(steps).toEqual([["trigger", "done"], ["ask", "waiting_reply"], ["save", "done"], ["wait", "waiting_time"], ["task", "done"], ["end", "completed"]]);
     expect(await t.run(ctx => readEntityStats(ctx, "automation", automationId))).toMatchObject({ entered: 1, completed: 1, "node:ask": 1, "node:task": 1 });
     const conversation = await t.run(ctx => ctx.db.query("conversations").first());
     expect(conversation?.activeAutomationRunId).toBeUndefined();

@@ -184,7 +184,7 @@ function ReportContent({ section, title }: { section: AnalyticsSection; title: s
   }
 
   const heading = <ReportHeading title={title}
-    actions={data && <Button size="sm" variant="outline" loading={exporting} onClick={exportCsv}><IconDownload aria-hidden />Export CSV</Button>} />
+    actions={data && <Button size="sm" variant="outline" loading={exporting} loadingText="Exporting…" onClick={exportCsv}><IconDownload aria-hidden />Export CSV</Button>} />
   if (!data) return <div className="grid min-w-0 gap-5">{heading}<ListSkeleton label="Loading report…" /></div>
   const credits = section === "costs" && scope.channel !== "whatsapp" ? data.current.tables[0] : null
   const creditChart = credits ? {
@@ -213,9 +213,9 @@ function ReportContent({ section, title }: { section: AnalyticsSection; title: s
       {snapshots && <ReportChart chart={snapshots.current} previous={snapshots.previous ?? undefined} snapshots />}
     </div>}
     {section === "revenue" && <ReportTable table={conversionTable}>
-      {conversions.status === "LoadingFirstPage" && <ListSkeleton label="Loading conversions…" />}
+      {conversions.status === "LoadingFirstPage" && <ListSkeleton bare label="Loading conversions…" className="p-4" />}
       {(conversions.status === "CanLoadMore" || conversions.status === "LoadingMore") &&
-        <Button size="sm" variant="outline" loading={conversions.status === "LoadingMore"} onClick={() => conversions.loadMore(25)}>Load more conversions</Button>}
+        <Button size="sm" variant="outline" loading={conversions.status === "LoadingMore"} loadingText="Loading…" onClick={() => conversions.loadMore(25)}>Load more conversions</Button>}
     </ReportTable>}
     {data.current.notes.length > 0 && <div className="grid gap-1 px-1">
       {data.current.notes.map(note => <p className="text-xs text-muted-foreground" key={note}>{note}</p>)}

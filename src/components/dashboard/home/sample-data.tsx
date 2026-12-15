@@ -17,7 +17,7 @@ export function LoadSampleData({ label = "Explore with sample data" }: { label?:
   if (!can("settings.manage") || business.sampleDataLoaded) return null
 
   return (
-    <Button variant="outline" loading={pending} onClick={async () => {
+    <Button size="md" variant="outline" loading={pending} loadingText="Loading sample data…" onClick={async () => {
       setPending(true)
       try {
         const result = await run(() => load({ businessId }))
@@ -65,7 +65,7 @@ export function SampleDataSettings({ embedded = false }: { embedded?: boolean })
         {business.sampleDataLoaded ? (
           <>
             <p className="text-sm text-muted-foreground">Sample data is active in this workspace.</p>
-            {can("settings.manage") && <Button variant="destructive" onClick={() => setConfirm(true)}>Delete sample data</Button>}
+            {can("settings.manage") && <Button size="md" variant="destructive" onClick={() => setConfirm(true)}>Delete sample data</Button>}
           </>
         ) : (
           <>
@@ -79,7 +79,7 @@ export function SampleDataSettings({ embedded = false }: { embedded?: boolean })
         onOpenChange={setConfirm}
         title="Delete sample data?"
         consequence="This will remove the demo contacts, conversations, campaigns, and activity from your workspace. Your workspace records and any starter templates or tags you’ve started using will be kept."
-        confirmLabel="Delete sample data"
+        confirmLabel="Delete sample data" pendingLabel="Deleting…"
         destructive
         onConfirm={async () => {
           const result = await clear({ businessId })

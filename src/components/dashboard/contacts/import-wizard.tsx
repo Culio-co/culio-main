@@ -8,10 +8,10 @@ import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useAction, useMutation } from "convex/react"
 import { ConvexError } from "convex/values"
-import { IconDownload, IconFileTypeCsv, IconUpload } from "@tabler/icons-react"
+import { IconDownload, IconFileTypeCsv, IconJson, IconUpload } from "@tabler/icons-react"
 import { api } from "../../../../convex/_generated/api"
 import type { Doc, Id } from "../../../../convex/_generated/dataModel"
-import { MAX_FILE_BYTES, type DateFormat } from "../../../../convex/imports/fields"
+import { MAX_FILE_BYTES, MAX_ROWS, type DateFormat } from "../../../../convex/imports/fields"
 import { BackLink,
   EmptyState,
   PageBody,
@@ -28,11 +28,27 @@ import { BackLink,
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { deepLinks } from "@/lib/dashboard/deep-links"
+import { jsonToCsv } from "@/lib/dashboard/json-to-csv"
 import { Mapping, ReviewCounts, TagChoices, selectClass, type ImportJob } from "./import-review"
 
 const sample =
   "Name,Phone,Email,WhatsApp available,Last visit,Tags,Preferred service,Birthday,Consent source\r\nAma Mensah,0241234567,ama@example.com,Yes,2026-01-15,Returning,Delivery,03-15,In person\r\n"
 const sampleUrl = "data:text/csv;charset=utf-8," + encodeURIComponent(sample)
+const sampleJson = JSON.stringify([
+  {
+    name: "Ama Mensah",
+    phone: "0241234567",
+    email: "ama@example.com",
+    whatsappAvailable: "Yes",
+    lastVisit: "2026-01-15",
+    tags: ["Returning"],
+    preferredService: "Delivery",
+    birthday: "03-15",
+    consentSource: "In person",
+  },
+], null, 2)
+const sampleJsonUrl = "data:application/json;charset=utf-8," + encodeURIComponent(sampleJson)
+const isJson = (file: File) => /\.json$/i.test(file.name)
 const busyStatus: Partial<Record<ImportJob["status"], string>> = {
   uploaded: "Waiting to process the upload",
   parsing: "Reading CSV",
@@ -107,14 +123,14 @@ function ImportRoute() {
         )}
       </>
     )
-  else if (job === undefined) content = <ListSkeleton label="Loading import…" />
+  else if (job === undefined) content = <ListSkeleton bare={modal} label="Loading import…" />
   else if (!job)
     content = (
       <EmptyState
         title="Import unavailable"
         body="This import is not available in your workspace."
         actions={
-          <Link href={href()} className={buttonVariants()}>
+          <Link href={href()} className={buttonVariants({ size: "md" })}>
             Start an import
           </Link>
         }
@@ -131,7 +147,7 @@ function ImportRoute() {
       >
         <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
           <DialogTitle>Import contacts</DialogTitle>
-          <DialogDescription>Upload a CSV and review the rows before importing.</DialogDescription>
+          <DialogDescription>Upload a CSV or JSON file and review the rows before importing.</DialogDescription>
           <div className="grid gap-5">{content}</div>
         </DialogContent>
       </Dialog>
@@ -170,6 +186,7 @@ function useImportCall() {
 function Upload({ onCreate }: { onCreate: (id: Id<"imports">) => void }) {
   const { businessId, can } = useWorkspace()
   const params = useSearchParams()
+  const format = params.get("format") === "json" ? "JSON" : "CSV"
   const [file, setFile] = useState<File>()
   const [campaignList, setCampaignList] = useState(
     () => params.get("mode") === "campaign" && can("campaigns.manage"),
@@ -180,8 +197,17 @@ function Upload({ onCreate }: { onCreate: (id: Id<"imports">) => void }) {
   const run = useImportCall()
 
   async function upload() {
-    if (!file || !/\.csv$/i.test(file.name) || !file.size || file.size > MAX_FILE_BYTES)
-      throw new Error("Choose a non-empty CSV file up to 10 MB.")
+    if (!file || !/\.(csv|json)$/i.test(file.name) || !file.size || file.size > MAX_FILE_BYTES)
+      throw new Error("Choose a non-empty CSV or JSON file up to 10 MB.")
+    // Imports run on CSV, so a JSON list is converted here and named to match.
+    const csv = isJson(file)
+      ? new File([jsonToCsv(await file.text(), MAX_ROWS)], file.name.replace(/\.json$/i, ".csv"), { type: "text/csv" })
+      : file
+    if (csv.size > MAX_FILE_BYTES) throw new Error("Choose a file up to 10 MB.")
+    await send(csv)
+  }
+
+  async function send(file: File) {
     const bytes = await file.arrayBuffer()
     const sha256 = btoa(
       String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))),
@@ -192,7 +218,7 @@ function Upload({ onCreate }: { onCreate: (id: Id<"imports">) => void }) {
       headers: { "Content-Type": "text/csv" },
       body: file,
     })
-    if (!response.ok) throw new Error("The CSV couldn’t upload. Please try again.")
+    if (!response.ok) throw new Error("The file couldn’t upload. Please try again.")
     const { storageId } = (await response.json()) as { storageId: Id<"_storage"> }
     const id = await run(() =>
       create({ businessId, grantId, fileStorageId: storageId, fileName: file.name, campaignList }),
@@ -202,17 +228,18 @@ function Upload({ onCreate }: { onCreate: (id: Id<"imports">) => void }) {
 
   return (
     <StepWizard
-      finishLabel="Upload CSV"
+      finishLabel={`Upload ${file && isJson(file) ? "JSON" : file ? "CSV" : format}`}
+      finishPendingLabel="Uploading…"
       stepOffset={0}
       totalSteps={6}
       onFinish={upload}
       steps={[
         {
-          title: "Upload a CSV",
+          title: `Upload a ${format} file`,
           content: (
             <div className="grid gap-4">
               <label
-                className={`grid cursor-pointer justify-items-center gap-2 rounded-lg border border-dashed p-6 text-center focus-within:ring-2 focus-within:ring-ring ${hover ? "border-primary bg-primary/5" : "bg-card"}`}
+                className={`grid cursor-pointer justify-items-center gap-2 rounded-lg border border-dashed p-6 text-center ${hover ? "border-primary bg-primary/5" : "bg-card"}`}
                 onDragOver={(event) => {
                   event.preventDefault()
                   setHover(true)
@@ -225,23 +252,33 @@ function Upload({ onCreate }: { onCreate: (id: Id<"imports">) => void }) {
                 }}
               >
                 <IconUpload className="size-6" aria-hidden />
-                <span className="font-medium">{file?.name ?? "Drop a CSV here or choose a file"}</span>
+                <span className="font-medium">{file?.name ?? `Drop a ${format} file here or choose one`}</span>
                 <span className="text-sm text-muted-foreground">Up to 10 MB and 50,000 rows</span>
                 <input
                   className="sr-only"
                   type="file"
-                  accept=".csv,text/csv"
-                  aria-label="Choose CSV file"
+                  accept=".csv,text/csv,.json,application/json"
+                  aria-label={`Choose ${format} file`}
                   onChange={(event) => setFile(event.target.files?.[0])}
                 />
               </label>
-              <a
-                className="inline-flex w-fit items-center gap-2 text-sm underline"
-                href={sampleUrl}
-                download="contacts-sample.csv"
-              >
-                <IconFileTypeCsv className="size-4" aria-hidden /> Download sample CSV
-              </a>
+              {format === "JSON" ? (
+                <a
+                  className="inline-flex w-fit items-center gap-2 text-sm underline"
+                  href={sampleJsonUrl}
+                  download="contacts-sample.json"
+                >
+                  <IconJson className="size-4" aria-hidden /> Download sample JSON
+                </a>
+              ) : (
+                <a
+                  className="inline-flex w-fit items-center gap-2 text-sm underline"
+                  href={sampleUrl}
+                  download="contacts-sample.csv"
+                >
+                  <IconFileTypeCsv className="size-4" aria-hidden /> Download sample CSV
+                </a>
+              )}
               {can("campaigns.manage") && (
                 <label className="flex items-center gap-2 text-sm">
                   <Checkbox
@@ -348,25 +385,25 @@ function ImportJobView({ job, startHref }: { job: ImportJob; startHref: string }
               (report ? (
                 <a
                   href={report}
-                  className={buttonVariants({ variant: "outline" })}
+                  className={buttonVariants({ size: "md", variant: "outline" })}
                   download="contact-import-errors.csv"
                 >
                   <IconDownload className="size-4" aria-hidden /> Download error CSV
                 </a>
               ) : (
-                <Button variant="outline" loading={fetching} onClick={errorReport}>
+                <Button size="md" variant="outline" loading={fetching} loadingText="Preparing…" onClick={errorReport}>
                   Download rows with errors
                 </Button>
               ))}
             {job.status === "completed" && job.segmentId && can("campaigns.manage") && (
-              <Link href={deepLinks.campaign({ segmentId: job.segmentId })} className={buttonVariants()}>
+              <Link href={deepLinks.campaign({ segmentId: job.segmentId })} className={buttonVariants({ size: "md" })}>
                 Use in new campaign
               </Link>
             )}
-            <Link href="/dashboard/contacts" className={buttonVariants({ variant: "outline" })}>
+            <Link href="/dashboard/contacts" className={buttonVariants({ size: "md", variant: "outline" })}>
               View contacts
             </Link>
-            <Link href={startHref} className={buttonVariants({ variant: "ghost" })}>
+            <Link href={startHref} className={buttonVariants({ size: "md", variant: "ghost" })}>
               Import another file
             </Link>
           </div>
@@ -419,6 +456,7 @@ function ConfigureImport({ job }: { job: ImportJob }) {
       stepOffset={1}
       startIndex={job.status === "ready" || job.status === "analyzing" ? 1 : 0}
       finishLabel="Start import"
+      finishPendingLabel="Starting import…"
       onFinish={submitImport}
       steps={[
         {

@@ -156,6 +156,12 @@ type ActivationPlanCardProps = {
     details?: string
     promo?: { label: string; note: string }
     action: ReactNode
+    /** Shown beside the plan name, such as a current-plan marker. */
+    badge?: ReactNode
+    id?: string
+    className?: string
+    /** `container` splits into columns from the grid's own width (it needs `@container`), for pages beside a sidebar. */
+    layout?: "viewport" | "container"
 }
 
 export function ActivationPlanCard({
@@ -166,6 +172,10 @@ export function ActivationPlanCard({
     details,
     promo,
     action,
+    badge,
+    id,
+    className,
+    layout = "viewport",
 }: ActivationPlanCardProps) {
     const reduced = useReducedMotion()
     const cursor = useRef<SVGCircleElement>(null)
@@ -175,6 +185,7 @@ export function ActivationPlanCard({
 
     return (
         <motion.article
+            id={id}
             initial={reduced ? false : { opacity: 0, y: 16 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true, amount: 0.2 }}
@@ -193,14 +204,20 @@ export function ActivationPlanCard({
             className={cn(
                 "relative isolate flex min-w-0 flex-col overflow-hidden border-b border-dashed border-border",
                 "px-5 py-7 last:border-b-0",
-                "md:row-span-5 md:grid md:grid-rows-subgrid md:border-r md:border-b-0 md:last:border-r-0",
+                layout === "container"
+                    ? "@3xl:row-span-5 @3xl:grid @3xl:grid-rows-subgrid @3xl:border-r @3xl:border-b-0 @3xl:last:border-r-0"
+                    : "md:row-span-5 md:grid md:grid-rows-subgrid md:border-r md:border-b-0 md:last:border-r-0",
                 inverted ? "bg-foreground text-background dark:bg-card dark:text-white" : "bg-background text-foreground",
+                className,
             )}
         >
             {plan.id !== "trial" && <BrickPattern inverted={inverted} cursor={cursor} />}
 
             <div>
-                <h2 className="text-lg font-medium">{plan.name}</h2>
+                <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-lg font-medium">{plan.name}</h2>
+                    {badge}
+                </div>
                 <p className={cn("text-base md:text-sm", muted)}>{plan.description}</p>
             </div>
             <div className="mt-6 flex min-h-9 flex-wrap items-baseline gap-x-1.5">

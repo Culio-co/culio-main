@@ -9,6 +9,7 @@ import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
 import { ListSkeleton, PageBody, PageHeader, SearchField, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
+import { DatePicker } from "@/components/ui/date-picker"
 import { cn } from "@/lib/utils"
 import { field, FormSection, panel, PanelHeading, rowList, SaveForm, selectClass, TextField, Toggle } from "./forms"
 
@@ -134,12 +135,12 @@ function SuppressionList() {
       actions={<>
         <input className="hidden" type="file" accept=".csv,text/csv" ref={upload}
           onChange={event => { const file = event.target.files?.[0]; if (file) void importFile(file) }} />
-        <Button variant="outline" onClick={() => upload.current?.click()} disabled={importing} loading={importing}>Import CSV</Button>
-        <Button variant="outline" onClick={() => download(api.workspace.suppressions.list, { businessId, phone },
+        <Button size="md" variant="outline" onClick={() => upload.current?.click()} disabled={importing} loading={importing} loadingText="Importing…">Import CSV</Button>
+        <Button size="md" variant="outline" onClick={() => download(api.workspace.suppressions.list, { businessId, phone },
           ["phone", "channel", "reason", "created_at"], "suppression-list.csv", (row: Suppression) =>
-            [row.phone, row.channel, row.reason, new Date(row.createdAt).toISOString()])} disabled={busy} loading={busy}>Export CSV</Button>
+            [row.phone, row.channel, row.reason, new Date(row.createdAt).toISOString()])} disabled={busy} loading={busy} loadingText="Exporting…">Export CSV</Button>
       </>} />
-    <SaveForm label="Suppress number" success="Suppression list updated." save={form =>
+    <SaveForm label="Suppress number" pendingLabel="Suppressing…" success="Suppression list updated." save={form =>
       add({ businessId, phone: field(form, "phone"), channel: field(form, "channel") as Channel })}>
       <div className="grid gap-3 sm:grid-cols-2">
         <TextField label="Phone number" name="phone" type="tel" required />
@@ -153,7 +154,7 @@ function SuppressionList() {
     <SearchField label="Search suppressed numbers" value={phone} onChange={event => setPhone(event.target.value)}
       placeholder="Search by phone or country-code prefix" className="sm:max-w-sm" />
     <div className={rowList}>
-      {list.status === "LoadingFirstPage" ? <ListSkeleton label="Loading suppression entries…" className="p-3" /> : !list.results.length &&
+      {list.status === "LoadingFirstPage" ? <ListSkeleton bare label="Loading suppression entries…" className="p-3" /> : !list.results.length &&
         <div className="grid justify-items-start gap-2 p-4">
           <p role="status" className="text-sm text-muted-foreground">{phone.trim() ? "No matching suppression entries." : "No numbers are suppressed."}</p>
           {phone.trim() && <Button variant="outline" size="sm" onClick={() => setPhone("")}>Clear search</Button>}
@@ -166,17 +167,17 @@ function SuppressionList() {
           </span>
           <Button size="sm" variant="ghost" onClick={() => setRemoving(row._id)}>Remove</Button>
         </div>
-        {removing === row._id && <SaveForm label="Remove suppression" success="Suppression removed." save={async form => {
+        {removing === row._id && <SaveForm label="Remove suppression" pendingLabel="Removing…" success="Suppression removed." save={async form => {
           await remove({ businessId, suppressionId: row._id, reason: field(form, "reason") })
           setRemoving(undefined)
         }}>
           <TextField label="Removal reason" name="reason" required maxLength={250} />
           <p className="text-xs text-muted-foreground">Removing a suppression does not grant marketing consent.</p>
-          <Button type="button" variant="ghost" onClick={() => setRemoving(undefined)}>Cancel</Button>
+          <Button size="md" type="button" variant="ghost" onClick={() => setRemoving(undefined)}>Cancel</Button>
         </SaveForm>}
       </div>)}
     </div>
-    {list.status === "CanLoadMore" && <div><Button variant="outline" onClick={() => list.loadMore(25)}>Load more</Button></div>}
+    {list.status === "CanLoadMore" && <div><Button size="md" variant="outline" onClick={() => list.loadMore(25)}>Load more</Button></div>}
   </section>
 }
 
@@ -204,7 +205,7 @@ function AuditLog() {
 
   return <section className={panel}>
     <PanelHeading title="Consent audit log" description="Every consent and suppression change, newest first."
-      actions={<Button variant="outline" onClick={exportLog} disabled={busy} loading={busy}>Export audit CSV</Button>} />
+      actions={<Button size="md" variant="outline" onClick={exportLog} disabled={busy} loading={busy} loadingText="Exporting…">Export audit CSV</Button>} />
     <div className="flex flex-wrap items-end gap-3">
       <label className="grid gap-1.5 text-sm font-medium">Log
         <select className={cn(selectClass, "font-normal")} value={kind} onChange={event => setKind(event.target.value as typeof kind)}>
@@ -218,14 +219,18 @@ function AuditLog() {
         <select className={cn(selectClass, "font-normal")} value={action ?? ""} onChange={event => setAction((event.target.value || undefined) as AuditAction | undefined)}>
           <option value="">All actions</option><option value="suppression.added">Added</option><option value="suppression.removed">Removed</option>
         </select></label>}
-      <TextField label="From (UTC)" type="date" value={from} onChange={event => setFrom(event.target.value)} />
-      <TextField label="Through (UTC)" type="date" value={to} onChange={event => setTo(event.target.value)} />
-      {(status || action || from || to) && <Button variant="ghost" onClick={() => {
+      <label className="grid min-w-0 content-start gap-1.5 text-sm font-medium">From (UTC)
+        <DatePicker value={from || null} max={to || undefined} placeholder="Any date" onValueChange={day => setFrom(day ?? "")} />
+      </label>
+      <label className="grid min-w-0 content-start gap-1.5 text-sm font-medium">Through (UTC)
+        <DatePicker value={to || null} min={from || undefined} placeholder="Any date" onValueChange={day => setTo(day ?? "")} />
+      </label>
+      {(status || action || from || to) && <Button size="md" variant="ghost" onClick={() => {
         setStatus(undefined); setAction(undefined); setFrom(""); setTo("")
       }}>Clear audit filters</Button>}
     </div>
     <ul className={rowList}>
-      {result.status === "LoadingFirstPage" ? <li><ListSkeleton label="Loading audit entries…" className="p-3" /></li> : !result.results.length &&
+      {result.status === "LoadingFirstPage" ? <li><ListSkeleton bare label="Loading audit entries…" className="p-3" /></li> : !result.results.length &&
         <li className="px-3.5 py-6 text-center text-sm text-muted-foreground"><span role="status">No matching entries.</span></li>}
       {kind === "consent" ? consent.results.map(row =>
         <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-3.5 py-3 text-sm" key={row._id} data-defer-row={result.results.length > 25 ? true : undefined}>
@@ -239,6 +244,6 @@ function AuditLog() {
         </li>
       )}
     </ul>
-    {result.status === "CanLoadMore" && <div><Button variant="outline" onClick={() => result.loadMore(25)}>Load more</Button></div>}
+    {result.status === "CanLoadMore" && <div><Button size="md" variant="outline" onClick={() => result.loadMore(25)}>Load more</Button></div>}
   </section>
 }

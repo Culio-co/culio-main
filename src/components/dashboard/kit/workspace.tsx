@@ -166,7 +166,7 @@ export function FeatureGate({
   const upgrade = useUpgradeGate()
   if (entitlements.features[feature]) return children
   return (
-    <Button variant="outline" onClick={() => upgrade({ message: `${label} requires a different plan.`, feature, label: label.toLowerCase() })}>
+    <Button size="md" variant="outline" onClick={() => upgrade({ message: `${label} requires a different plan.`, feature, label: label.toLowerCase() })}>
       {label} · Upgrade
     </Button>
   )

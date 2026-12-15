@@ -43,8 +43,8 @@ export function CampaignDetail({ campaignId }: { campaignId: Id<"campaigns"> }) 
                 description={`${GOAL_LABELS[campaign.goal]} · ${STRATEGY_LABELS[campaign.channelStrategy]} · ${segment ? segment.name : campaign.audience.type === "contacts" ? "Chosen contacts" : "No audience"}`}
                 actions={<div className="flex flex-wrap items-center gap-2">
                     <StatusBadge status={campaign.status} />
-                    {(active || campaign.status === "pending_approval") && can("campaigns.send") && <Button variant="ghost" onClick={() => setCancelling(true)}>Cancel</Button>}
-                    {can("campaigns.manage") && <Button variant="outline" onClick={async () => { const id = await run(() => duplicate({ businessId, campaignId })); if (id) router.push(`/dashboard/campaigns/${id}/edit`) }}>Duplicate</Button>}
+                    {(active || campaign.status === "pending_approval") && can("campaigns.send") && <Button size="md" variant="ghost" onClick={() => setCancelling(true)}>Cancel</Button>}
+                    {can("campaigns.manage") && <Button size="md" variant="outline" onClick={async () => { const id = await run(() => duplicate({ businessId, campaignId })); if (id) router.push(`/dashboard/campaigns/${id}/edit`) }}>Duplicate</Button>}
                     {campaign.status === "draft" && can("campaigns.manage") && <LinkButton href={`/dashboard/campaigns/${campaign._id}/edit`}>Continue editing</LinkButton>}
                 </div>} />
             {campaign.status === "scheduled" && campaign.scheduledAt && <SystemBanner>Scheduled for {new Date(campaign.scheduledAt).toLocaleString()}.</SystemBanner>}
@@ -53,9 +53,9 @@ export function CampaignDetail({ campaignId }: { campaignId: Id<"campaigns"> }) 
                 <Panel title="Waiting for approval">
                     {can("campaigns.approve") ? (
                         <div className="flex flex-wrap items-end gap-3">
-                            <Button onClick={async () => { const done = await run(() => approve({ businessId, campaignId })); if (done !== undefined) toast.success("Approved") }}>Approve and send</Button>
+                            <Button size="md" onClick={async () => { const done = await run(() => approve({ businessId, campaignId })); if (done !== undefined) toast.success("Approved") }}>Approve and send</Button>
                             <FormField id="reject-reason" label="Or request changes" className="min-w-64 flex-1"><Input id="reject-reason" value={rejectReason} onChange={event => setRejectReason(event.target.value)} placeholder="What should change?" /></FormField>
-                            <Button variant="outline" disabled={!rejectReason.trim()} onClick={() => run(() => reject({ businessId, campaignId, reason: rejectReason }))}>Request changes</Button>
+                            <Button size="md" variant="outline" disabled={!rejectReason.trim()} onClick={() => run(() => reject({ businessId, campaignId, reason: rejectReason }))}>Request changes</Button>
                         </div>
                     ) : <p className="text-sm text-muted-foreground">An owner or admin will review it.</p>}
                 </Panel>
@@ -110,7 +110,7 @@ export function CampaignDetail({ campaignId }: { campaignId: Id<"campaigns"> }) 
                     )}
                 </div>
             </div>
-            <ConfirmDialog open={cancelling} onOpenChange={setCancelling} title="Cancel this campaign?" destructive confirmLabel="Cancel campaign"
+            <ConfirmDialog open={cancelling} onOpenChange={setCancelling} title="Cancel this campaign?" destructive confirmLabel="Cancel campaign" pendingLabel="Cancelling…"
                 consequence={`Messages not sent yet will be stopped. ${stats.sent.toLocaleString()} already sent are unaffected.`}
                 onConfirm={async () => { await run(() => cancel({ businessId, campaignId })) }} />
         </PageBody>

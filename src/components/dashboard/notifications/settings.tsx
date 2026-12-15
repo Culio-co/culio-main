@@ -80,7 +80,7 @@ export function NotificationSettings() {
               <div className="flex flex-wrap gap-2 sm:max-w-md">
                 <Input id="alert-whatsapp-number" className="w-auto grow" type="tel" autoComplete="tel"
                   value={phone} onChange={event => { setPhone(event.target.value); setPending(undefined) }} required />
-                <Button type="submit" disabled={working}>{working ? "Preparing…" : "Verify number"}</Button>
+                <Button size="md" type="submit" loading={working} loadingText="Preparing…">Verify number</Button>
               </div>
               {pending && (
                 <p className="text-sm">

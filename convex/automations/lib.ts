@@ -3,7 +3,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { patchContact, setTags } from "../core/contacts";
 import { bumpEntityStat, recordEvent, type EventInput } from "../core/events";
-import { assignConversationTo, autoAssignConversation, notifyTeam } from "../core/hooks";
+import { notifyTeam } from "../core/hooks";
 import type { Actor } from "../core/tenancy";
 import { isAppError } from "../lib/errors";
 import { renderMessage } from "../lib/render";
@@ -14,7 +14,7 @@ import { evaluateContact } from "../segments/lib";
 import { createTask } from "../tasks/lib";
 import type { FieldValue, Purpose } from "../schema/_shared";
 import {
-  compareContext, matchChoice, MAX_STEPS_PER_RUN, nextNodeId, NODES_PER_INVOCATION, triggerNode, waitMs,
+  compareContext, isOwnerAssignee, matchChoice, MAX_STEPS_PER_RUN, nextNodeId, NODES_PER_INVOCATION, triggerNode, waitMs,
   type Graph, type GraphNode, type TriggerType,
 } from "./graph";
 
@@ -348,15 +348,11 @@ async function execute(ctx: MutationCtx, exec: Execution, node: GraphNode): Prom
         return { kind: "next", detail: `Skipped: ${error.data.message}` };
       }
     }
-    case "assign_conversation": {
-      if (!run.conversationId) return { kind: "next", detail: "Skipped: no conversation" };
-      if (c.userId === "auto") await autoAssignConversation(ctx, { conversationId: run.conversationId, actor: AUTOMATION });
-      else await assignConversationTo(ctx, { conversationId: run.conversationId, userId: String(c.userId), actor: AUTOMATION });
-      return { kind: "next", detail: "Assignment requested" };
-    }
+    // Chat assignment was removed. Runs pinned to an older graph version step over the block.
+    case "assign_conversation": return { kind: "next", detail: "Skipped: chat assignment was removed" };
     case "create_task": {
       const conversation = run.conversationId ? await ctx.db.get(run.conversationId) : null;
-      const assignee = c.assignee === "conversation_assignee" ? conversation?.assigneeUserId ?? business.ownerUserId : String(c.assignee);
+      const assignee = isOwnerAssignee(c.assignee) ? business.ownerUserId : String(c.assignee);
       try {
         await createTask(ctx, {
           businessId: business._id, type: "follow_up", title: (await render(ctx, exec, String(c.title ?? "Follow up"))).slice(0, 200),

@@ -1,19 +1,24 @@
 "use client";
 
-import { MoonIcon, SunIcon } from "@phosphor-icons/react/ssr";
+import { DesktopIcon, MoonIcon, SunIcon } from "@phosphor-icons/react/ssr";
 import { useId, useLayoutEffect, useSyncExternalStore, type ReactNode } from "react";
 
-import { MARKETING_THEME_COOKIE_PATTERN, MARKETING_THEME_STORAGE_KEY } from "@/lib/marketing-theme-script";
+import {
+    MARKETING_THEME_COOKIE_PATTERN,
+    MARKETING_THEME_DARK_QUERY,
+    MARKETING_THEME_STORAGE_KEY,
+} from "@/lib/marketing-theme-script";
 import { APP_ORIGIN, HOST_SPLIT_ENABLED, MARKETING_ORIGIN } from "@/lib/site-urls";
 import { cn } from "@/lib/utils";
 
-type Theme = "light" | "dark";
+type Theme = "light" | "dark" | "system";
 
 const THEME_CHANGE_EVENT = "culio-marketing-theme-change";
 
 const THEME_OPTIONS = [
     { value: "light", label: "Light", Icon: SunIcon },
     { value: "dark", label: "Dark", Icon: MoonIcon },
+    { value: "system", label: "System", Icon: DesktopIcon },
 ] as const;
 
 let fallbackPreference: Theme | undefined;
@@ -37,12 +42,16 @@ function writeCookie(theme: Theme) {
     document.cookie = `${MARKETING_THEME_STORAGE_KEY}=${theme}; path=/; max-age=31536000; samesite=lax${domain ? `; domain=${domain}` : ""}`;
 }
 
+function resolve(theme: Theme): "light" | "dark" {
+    return theme === "system" ? (window.matchMedia(MARKETING_THEME_DARK_QUERY).matches ? "dark" : "light") : theme;
+}
+
 function readPreference(): Theme {
     if (fallbackPreference) return fallbackPreference;
     try {
         const saved = document.cookie.match(MARKETING_THEME_COOKIE_PATTERN)?.[1]
             ?? window.localStorage.getItem(MARKETING_THEME_STORAGE_KEY);
-        return saved === "dark" ? "dark" : "light";
+        return saved === "dark" || saved === "system" ? saved : "light";
     } catch {
         return "light";
     }
@@ -50,6 +59,8 @@ function readPreference(): Theme {
 
 function writePreference(theme: Theme) {
     writeCookie(theme);
+    // The dashboard has no theme shell to sync this, so the toggle sets it directly.
+    document.documentElement.setAttribute("data-marketing-theme", resolve(theme));
     try {
         window.localStorage.setItem(MARKETING_THEME_STORAGE_KEY, theme);
         fallbackPreference = undefined;
@@ -65,17 +76,20 @@ function subscribe(onChange: () => void) {
         if (event.key === MARKETING_THEME_STORAGE_KEY || event.key === null) onChange();
     }
 
+    const media = window.matchMedia(MARKETING_THEME_DARK_QUERY);
     window.addEventListener(THEME_CHANGE_EVENT, onChange);
     window.addEventListener("storage", onStorage);
+    media.addEventListener("change", onChange);
 
     return () => {
         window.removeEventListener(THEME_CHANGE_EVENT, onChange);
         window.removeEventListener("storage", onStorage);
+        media.removeEventListener("change", onChange);
     };
 }
 
 function readAppearance() {
-    return readPreference() === "dark";
+    return resolve(readPreference()) === "dark";
 }
 
 export function MarketingThemeShell({ children }: { children: ReactNode }) {
@@ -112,6 +126,7 @@ export function MarketingThemeToggle({ className }: { className?: string }) {
                     "pointer-events-none absolute top-0.5 left-0.5 size-7 rounded-full bg-background shadow-[0_0_0_0.5px_var(--border),0_1px_2px_rgb(0_0_0/0.08)] transition-[translate,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
                     theme === null && "opacity-0",
                     theme === "dark" && "translate-x-full",
+                    theme === "system" && "translate-x-[200%]",
                 )}
             />
             {THEME_OPTIONS.map(({ value, label, Icon }) => (
@@ -126,7 +141,7 @@ export function MarketingThemeToggle({ className }: { className?: string }) {
                     />
                     <span
                         className={cn(
-                            "grid size-7 place-items-center rounded-full transition-colors duration-200 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-1 peer-focus-visible:outline-primary motion-reduce:transition-none",
+                            "grid size-7 place-items-center rounded-full transition-colors duration-200 motion-reduce:transition-none",
                             theme === value ? "text-foreground" : "text-muted-foreground hover:text-foreground",
                         )}
                     >

@@ -416,7 +416,7 @@ describe("inbound pipeline", () => {
     const c = await t.run(ctx => ctx.db.query("contacts").first());
     expect(c).toMatchObject({ source: "inbound", sms: "yes", lifecycleStage: "new_lead", phone: "+233241234567" });
     const conversation = await t.run(ctx => ctx.db.query("conversations").first());
-    expect(conversation).toMatchObject({ unreadCount: 2, needsReply: true, assigneeUserId: null });
+    expect(conversation).toMatchObject({ unreadCount: 2, needsReply: true });
     expect(await t.mutation(internal.messaging.inbound.receive, { channelId: smsChannelId, from: "12", body: "x" })).toEqual({ status: "ignored", reason: "invalid_number" });
   });
 
@@ -425,7 +425,7 @@ describe("inbound pipeline", () => {
     const tagId = await t.run(ctx => ctx.db.insert("tags", { businessId, name: "Counter QR", color: "orange", contactCount: 0, createdAt: 0 }));
     const linkId = await t.run(ctx => ctx.db.insert("captureLinks", {
       businessId, kind: "qr", name: "Store counter", code: "abcd2345", refToken: "REF-7KQ2M", channelId: whatsappChannelId, destination: "whatsapp",
-      openingMessage: "Hi! I'd like to book", tagIds: [tagId], assigneeUserId: null, createdBy: owner.id, createdAt: 0,
+      openingMessage: "Hi! I'd like to book", tagIds: [tagId], createdBy: owner.id, createdAt: 0,
     }));
     const result = await owner.as.mutation(api.channels.mutations.simulateInbound, {
       businessId, phone: "0241234567", body: "Hi! I'd like to book", channelType: "whatsapp", refToken: "REF-7KQ2M",

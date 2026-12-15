@@ -11,6 +11,7 @@ import {
   IconPlug,
   IconSettings,
   IconCreditCard,
+  IconUsersGroup,
   type Icon,
 } from "@tabler/icons-react"
 import type { Permission } from "../../../convex/core/permissions"
@@ -28,6 +29,7 @@ export const navigation: (Destination & { icon: Icon })[] = [
   { label: "Analytics", href: "/dashboard/analytics", icon: IconChartBar, permission: "analytics.view" },
   { label: "Channels", href: "/dashboard/channels", icon: IconMessage, permission: "channels.manage" },
   { label: "Integrations", href: "/dashboard/integrations", icon: IconPlug, permission: "integrations.manage" },
+  { label: "Members", href: "/dashboard/members", icon: IconUsersGroup, permission: "team.manage" },
   { label: "Settings", href: "/dashboard/settings", icon: IconSettings, permission: "settings.manage" },
   { label: "Billing", href: "/dashboard/billing", icon: IconCreditCard, permission: "billing.view" },
 ]

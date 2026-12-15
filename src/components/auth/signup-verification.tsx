@@ -117,7 +117,7 @@ export default function SignupVerification({ email, next, version, children }: {
                     </ScrollArea>
                     <label className="flex items-center gap-2 text-sm has-disabled:text-muted-foreground">
                         <Checkbox disabled={!reachedEnd} checked={checked} onCheckedChange={setChecked}
-                            className="rounded-sm focus-visible:ring-2 focus-visible:ring-primary/50" />
+                            className="rounded-sm" />
                         I accept the terms and conditions
                     </label>
                 </DialogContent>

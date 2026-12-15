@@ -5,7 +5,6 @@ import { ListSkeleton } from "@/components/dashboard/kit/states"
 import { useMutation } from "convex/react"
 import { api } from "../../../../convex/_generated/api"
 import { PageBody, PageHeader, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
-import { AssignmentSettings } from "@/components/dashboard/inbox/assignment-settings"
 import { field, FormSection, rowList, SaveForm, selectClass, TextField, Toggle } from "./forms"
 
 export function MessagingSettings() {
@@ -55,6 +54,5 @@ function MessagingForm({ data }: { data: Settings }) {
       </div>
       </FormSection>
     </SaveForm>
-    <AssignmentSettings embedded />
   </PageBody>
 }

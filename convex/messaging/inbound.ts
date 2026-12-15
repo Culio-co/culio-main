@@ -4,7 +4,7 @@ import { internalMutation, type MutationCtx } from "../_generated/server";
 import { contactDisplayName, optOutContact, patchContact, setTags, upsertContactByPhone } from "../core/contacts";
 import { appendMessage, getOrCreateConversation } from "../core/conversations";
 import { bumpEntityStat, recordEvent } from "../core/events";
-import { assignConversationTo, autoAssignConversation, notifyTeam } from "../core/hooks";
+import { notifyTeam } from "../core/hooks";
 import type { Actor } from "../core/tenancy";
 import { findRefToken } from "../lib/ids";
 import { consumeAlertCommand } from "../notifications/whatsappLink";
@@ -15,7 +15,7 @@ import { routeReply } from "../automations/lib";
 
 // Spec §5.6 inbound pipeline: dedupe → channel → contact → conversation → message →
 // WhatsApp reachability → opt-out keywords → capture-link effects → reply attribution →
-// automation resume / triggers (A3.1) → auto-assign (B hook) → events → notifications (B hook).
+// automation resume / triggers (A3.1) → events → notifications (B hook).
 
 export const ATTRIBUTION_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 export const OPT_OUT_CONFIRMATION = "You're unsubscribed from {{business_name}} messages. You won't receive more marketing messages from us.";
@@ -122,9 +122,6 @@ export async function receiveInbound(ctx: MutationCtx, input: InboundInput): Pro
     if (captureLink.tagIds.length > 0) await setTags(ctx, { businessId: business._id, contactIds: [contactId], add: captureLink.tagIds, actor: customer });
     const conversation = (await ctx.db.get(conversationId))!;
     if (conversation.sourceCaptureLinkId === undefined) await ctx.db.patch(conversationId, { sourceCaptureLinkId: captureLink._id });
-    if (captureLink.assigneeUserId && conversation.assigneeUserId === null) {
-      await assignConversationTo(ctx, { conversationId, userId: captureLink.assigneeUserId, actor: customer });
-    }
     if (!contact.branchId && captureLink.branchId) await patchContact(ctx, contactId, { branchId: captureLink.branchId }, customer);
     await bumpEntityStat(ctx, { businessId: business._id, entityType: "captureLink", entityId: captureLink._id, counts: { messages: 1, ...(created ? { leads: 1 } : {}) } });
   }
@@ -143,10 +140,7 @@ export async function receiveInbound(ctx: MutationCtx, input: InboundInput): Pro
   // 8. Automations: a run waiting for this contact's reply continues; otherwise triggers match on the event below.
   const resumedRun = await routeReply(ctx, { contactId, body });
 
-  // 9. Auto-assign when unassigned (B hook).
-  if ((await ctx.db.get(conversationId))!.assigneeUserId === null) await autoAssignConversation(ctx, { conversationId, actor: { type: "system" } });
-
-  // 10. Events.
+  // 9. Events.
   const name = contactDisplayName(contact);
   const campaignName = attributed?.campaignId ? (await ctx.db.get(attributed.campaignId))?.name : undefined;
   await recordEvent(ctx, {
@@ -164,7 +158,7 @@ export async function receiveInbound(ctx: MutationCtx, input: InboundInput): Pro
     });
   }
 
-  // 11. Notifications (B hook).
+  // 10. Notifications (B hook).
   if (isEnquiry) {
     await notifyTeam(ctx, {
       businessId: business._id, to: { permission: "inbox.manage" }, type: "enquiry.new", title: `New enquiry from ${name}`,

@@ -93,8 +93,8 @@ function Builder({ data }: { data: BuilderData }) {
                         </fieldset>
                     </div>
                     <div className="flex items-center justify-between gap-2 border-t border-edge pt-4">
-                        <Button variant="outline" disabled={step === 0} onClick={() => go(step - 1)}><IconArrowLeft aria-hidden /> Back</Button>
-                        {step < STEPS.length - 1 && <Button onClick={() => go(step + 1)}>Next <IconArrowRight aria-hidden /></Button>}
+                        <Button size="md" variant="outline" disabled={step === 0} onClick={() => go(step - 1)}><IconArrowLeft aria-hidden /> Back</Button>
+                        {step < STEPS.length - 1 && <Button size="md" onClick={() => go(step + 1)}>Next <IconArrowRight aria-hidden /></Button>}
                     </div>
                 </div>
                 <aside className="grid min-w-0 content-start gap-5 lg:sticky lg:top-4">
@@ -153,7 +153,7 @@ function Section({ title, description, children }: { title: string; description?
     )
 }
 
-const optionCardClassName = "rounded-xl border border-edge bg-card p-3.5 text-left transition-colors hover:border-primary/40 focus-visible:outline-2 focus-visible:outline-ring"
+const optionCardClassName = "rounded-xl border border-edge bg-card p-3.5 text-left transition-colors hover:border-primary/40"
 
 function GoalStep({ campaign, save }: { campaign: Campaign; save: Save }) {
     return (
@@ -180,7 +180,7 @@ function AudienceStep({ campaign, save }: { campaign: Campaign; save: Save }) {
                 <StepIntro title="Who should receive it?" description="You chose these contacts from your contact list." />
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary bg-primary/5 p-4">
                     <p className="text-2xl font-semibold tracking-tight tabular-nums">{campaign.audience.contactCount ?? 0} contacts</p>
-                    <Button variant="outline" className="w-fit" onClick={() => save({ audience: { type: "segment" } })}>Use a segment instead</Button>
+                    <Button size="md" variant="outline" className="w-fit" onClick={() => save({ audience: { type: "segment" } })}>Use a segment instead</Button>
                 </div>
             </>
         )
@@ -367,7 +367,7 @@ function ReviewStep({ campaign, save, data, estimate }: { campaign: Campaign; sa
                     if (result) toast.success("Test message sent")
                 }}>
                     <FormField id="test-phone" label="Your phone number" className="min-w-64 flex-1"><Input id="test-phone" type="tel" value={phone} onChange={event => setPhone(event.target.value)} required /></FormField>
-                    <Button type="submit" loading={sending} disabled={!phone.trim()}>{campaign.test ? "Send again" : "Send test"}</Button>
+                    <Button size="md" type="submit" loading={sending} loadingText="Sending…" disabled={!phone.trim()}>{campaign.test ? "Send again" : "Send test"}</Button>
                 </form>
                 {campaign.test && <p className="text-sm text-muted-foreground">Last test sent to {campaign.test.toPhone}.</p>}
             </Section>
@@ -441,12 +441,13 @@ function LaunchStep({ campaign, estimate }: { campaign: Campaign; estimate: Esti
             )}
             {mustSubmit && <p className="rounded-xl border border-primary/20 bg-primary/5 px-3.5 py-2.5 text-sm">Campaigns in this workspace need approval. An owner or admin will review it.</p>}
             <div className="flex flex-wrap gap-2">
-                <Button disabled={(mode === "schedule" && !scheduledAt) || reachable === 0} onClick={() => setConfirming(true)}>
+                <Button size="md" disabled={(mode === "schedule" && !scheduledAt) || reachable === 0} onClick={() => setConfirming(true)}>
                     {mustSubmit ? "Submit for approval" : mode === "schedule" ? "Schedule campaign" : `Send to ${reachable.toLocaleString()} contacts`}
                 </Button>
                 <LinkButton variant="outline" href="/dashboard/campaigns?tab=draft">Save draft</LinkButton>
             </div>
             <ConfirmDialog open={confirming} onOpenChange={setConfirming} confirmLabel={mustSubmit ? "Submit" : mode === "schedule" ? "Schedule" : `Send to ${reachable.toLocaleString()} contacts`}
+                pendingLabel={mustSubmit ? "Submitting…" : mode === "schedule" ? "Scheduling…" : "Sending…"}
                 title={mustSubmit ? "Submit for approval?" : mode === "schedule" ? "Schedule this campaign?" : "Send this campaign?"}
                 consequence={`${estimate?.whatsappReachable ?? 0} on WhatsApp and ${estimate?.smsReachable ?? 0} by SMS. ${(estimate?.excluded.optedOut ?? 0) + (estimate?.excluded.noConsent ?? 0)} contacts are excluded for opt-out or missing consent. ${mustSubmit ? "" : "Sending cannot be undone."}`}
                 onConfirm={go} />

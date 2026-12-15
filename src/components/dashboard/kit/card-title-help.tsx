@@ -10,7 +10,7 @@ export function CardTitleHelp({ children, description }: { children: string; des
     <Tooltip>
       <TooltipTrigger
         render={(props, { open }) => <span {...props} tabIndex={0} aria-describedby={open ? tooltipId : undefined} />}
-        className="cursor-help rounded-sm underline decoration-dashed decoration-1 decoration-muted-foreground/70 underline-offset-[0.3em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+        className="cursor-help rounded-sm underline decoration-dashed decoration-1 decoration-muted-foreground/70 underline-offset-[0.3em]"
       >
         {children}
       </TooltipTrigger>

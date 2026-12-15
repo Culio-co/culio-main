@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "../_generated/dataModel";
 import { mutation, type MutationCtx } from "../_generated/server";
-import { audit, findActiveMember, requirePermission } from "../core/tenancy";
+import { audit, requirePermission } from "../core/tenancy";
 import { fail } from "../lib/errors";
 import { isDemoProvider } from "../messaging/providers";
 import { requireFeature } from "../plans/lib";
@@ -13,11 +13,11 @@ import { newLinkIdentifiers, OPENING_MESSAGE_LIMIT } from "./lib";
 const kind = lit("qr", "whatsapp_link", "website_widget", "instagram", "google_business", "ad");
 const editable = {
   name: v.string(), openingMessage: v.string(), useCase: v.optional(v.string()), tagIds: v.optional(v.array(v.id("tags"))),
-  assigneeUserId: v.optional(v.union(v.string(), v.null())), branchId: v.optional(v.union(v.id("branches"), v.null())),
+  branchId: v.optional(v.union(v.id("branches"), v.null())),
 };
 
 async function checkFields(ctx: MutationCtx, businessId: Id<"businesses">, args: {
-  name: string; openingMessage: string; tagIds?: Id<"tags">[]; assigneeUserId?: string | null; branchId?: Id<"branches"> | null;
+  name: string; openingMessage: string; tagIds?: Id<"tags">[]; branchId?: Id<"branches"> | null;
 }) {
   const name = args.name.trim();
   if (!name || name.length > 80) fail("VALIDATION", "Give the link a name of up to 80 characters.", { field: "name" });
@@ -28,9 +28,6 @@ async function checkFields(ctx: MutationCtx, businessId: Id<"businesses">, args:
   for (const tagId of args.tagIds ?? []) {
     const tag = await ctx.db.get(tagId);
     if (!tag || tag.businessId !== businessId) fail("NOT_FOUND", "One of the tags no longer exists.");
-  }
-  if (args.assigneeUserId && !(await findActiveMember(ctx, businessId, args.assigneeUserId))) {
-    fail("VALIDATION", "Choose an active team member.", { field: "assigneeUserId" });
   }
   if (args.branchId) {
     const branch = await ctx.db.get(args.branchId);
@@ -65,14 +62,14 @@ export const create = mutation({
     const { code, refToken } = await newLinkIdentifiers(ctx, args.businessId);
     const linkId = await ctx.db.insert("captureLinks", {
       businessId: args.businessId, kind: args.kind, name, code, refToken, channelId: channel._id, destination: channel.type,
-      openingMessage, useCase: args.useCase, tagIds: args.tagIds ?? [], assigneeUserId: args.assigneeUserId ?? null,
+      openingMessage, useCase: args.useCase, tagIds: args.tagIds ?? [],
       branchId: args.branchId ?? undefined, createdBy: user._id, createdAt: Date.now(),
     });
     return { linkId, code, refToken };
   },
 });
 
-/** Name, message, tags, assignee and branch can change; the code and ref marker never do (printed QR codes keep working). */
+/** Name, message, tags and branch can change; the code and ref marker never do (printed QR codes keep working). */
 export const update = mutation({
   args: { businessId: v.id("businesses"), linkId: v.id("captureLinks"), ...editable },
   returns: v.null(),
@@ -83,7 +80,6 @@ export const update = mutation({
     const { name, openingMessage } = await checkFields(ctx, args.businessId, args);
     await ctx.db.patch(link._id, {
       name, openingMessage, useCase: args.useCase, tagIds: args.tagIds ?? link.tagIds,
-      assigneeUserId: args.assigneeUserId === undefined ? link.assigneeUserId : args.assigneeUserId,
       branchId: args.branchId === undefined ? link.branchId : args.branchId ?? undefined,
     });
     return null;

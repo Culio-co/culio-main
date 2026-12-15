@@ -103,7 +103,7 @@ export default function EmailVerificationCard({ email, purpose = "email-verifica
                         onClick={onBackToLogin}
                         disabled={busy}
                         className="cursor-pointer rounded-sm text-foreground hover:text-primary
-                                   focus-visible:outline-2 focus-visible:outline-primary
+                                  
                                    disabled:cursor-default disabled:opacity-50 disabled:no-underline"
                     >
                         Back to login
@@ -182,7 +182,7 @@ export default function EmailVerificationCard({ email, purpose = "email-verifica
                             disabled={cooldown > 0 || busy}
                             aria-busy={resending || undefined}
                             className="relative cursor-pointer rounded-sm text-primary hover:underline
-                                       focus-visible:outline-2 focus-visible:outline-primary
+                                      
                                        disabled:cursor-default disabled:text-muted-foreground disabled:no-underline"
                         >
                             <span className={cn(resending && "opacity-0")}>

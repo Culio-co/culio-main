@@ -115,6 +115,7 @@ import type * as messaging_providers_types from "../messaging/providers/types.js
 import type * as messaging_scheduled from "../messaging/scheduled.js";
 import type * as messaging_status from "../messaging/status.js";
 import type * as messaging_webhooks from "../messaging/webhooks.js";
+import type * as migrations_removeChatAssignment from "../migrations/removeChatAssignment.js";
 import type * as notifications_delivery from "../notifications/delivery.js";
 import type * as notifications_events from "../notifications/events.js";
 import type * as notifications_lib from "../notifications/lib.js";
@@ -163,6 +164,7 @@ import type * as workspace_demoFixtures from "../workspace/demoFixtures.js";
 import type * as workspace_lib from "../workspace/lib.js";
 import type * as workspace_members from "../workspace/members.js";
 import type * as workspace_mutations from "../workspace/mutations.js";
+import type * as workspace_profile from "../workspace/profile.js";
 import type * as workspace_queries from "../workspace/queries.js";
 import type * as workspace_scheduled from "../workspace/scheduled.js";
 import type * as workspace_security from "../workspace/security.js";
@@ -284,6 +286,7 @@ declare const fullApi: ApiFromModules<{
   "messaging/scheduled": typeof messaging_scheduled;
   "messaging/status": typeof messaging_status;
   "messaging/webhooks": typeof messaging_webhooks;
+  "migrations/removeChatAssignment": typeof migrations_removeChatAssignment;
   "notifications/delivery": typeof notifications_delivery;
   "notifications/events": typeof notifications_events;
   "notifications/lib": typeof notifications_lib;
@@ -332,6 +335,7 @@ declare const fullApi: ApiFromModules<{
   "workspace/lib": typeof workspace_lib;
   "workspace/members": typeof workspace_members;
   "workspace/mutations": typeof workspace_mutations;
+  "workspace/profile": typeof workspace_profile;
   "workspace/queries": typeof workspace_queries;
   "workspace/scheduled": typeof workspace_scheduled;
   "workspace/security": typeof workspace_security;

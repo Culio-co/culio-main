@@ -54,7 +54,6 @@ export function defaultSettings(businessId: Id<"businesses">): Omit<Doc<"busines
     messaging: {
       sendWindowStart: "08:00", sendWindowEnd: "20:00", quietHoursEnabled: true, timezoneMode: "business",
       defaultOptOutText: "Reply STOP to opt out.", language: "en", followUpSlaMinutes: 60,
-      autoAssign: { mode: "none", memberUserIds: [], cursor: 0 },
       requireCampaignApproval: false, pauseAutomationOnAgentReply: true,
     },
     consent: {

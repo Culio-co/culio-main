@@ -132,7 +132,7 @@ function Checkbox({ className, size, indicatorClassName, ...props }: CheckboxPro
       render={<button type="button" />}
       data-slot="checkbox"
       className={cn(
-        "group/checkbox peer relative inline-flex shrink-0 cursor-pointer items-center justify-center align-middle rounded-md outline-none focus-visible:ring-2 focus-visible:ring-primary/50 data-disabled:cursor-not-allowed data-disabled:opacity-50 aria-invalid:ring-2 aria-invalid:ring-destructive/30",
+        "group/checkbox peer relative inline-flex shrink-0 cursor-pointer items-center justify-center align-middle rounded-md outline-none data-disabled:cursor-not-allowed data-disabled:opacity-50 aria-invalid:ring-2 aria-invalid:ring-destructive/30",
         className,
       )}
       {...props}

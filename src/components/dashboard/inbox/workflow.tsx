@@ -18,32 +18,18 @@ import { deepLinks } from "@/lib/dashboard/deep-links"
 import type { ContactPanel } from "./composer"
 import { FollowUpDialog, type InboxMember } from "./follow-up-dialog"
 
-export type WorkflowAction = "assign" | "close" | "convert" | "spam" | "follow-up" | "task" | "opt-out" | "stop"
+export type WorkflowAction = "close" | "convert" | "spam" | "follow-up" | "task" | "opt-out" | "stop"
 type WorkflowProps = { panel: ContactPanel; members: InboxMember[] }
 
-export function ThreadActions({ panel, members, onOpen }: WorkflowProps & { onOpen: (action: WorkflowAction) => void }) {
-  const { businessId, can } = useWorkspace()
+export function ThreadActions({ panel, onOpen }: { panel: ContactPanel; onOpen: (action: WorkflowAction) => void }) {
+  const { businessId } = useWorkspace()
   const { conversation, contact } = panel
-  const assign = useMutation(api.inbox.mutations.assign)
   const status = useMutation(api.inbox.mutations.setStatus)
   const run = useRunAction()
-  const [assigning, setAssigning] = useState(false)
-  const options = conversation.assigneeUserId && !members.some(member => member.value === conversation.assigneeUserId)
-    ? [...members, { value: conversation.assigneeUserId, label: "Unavailable assignee" }]
-    : members
   const args = { businessId, conversationId: conversation._id }
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <MemberPicker label="Assignee" emptyLabel="Unassigned" options={options} value={conversation.assigneeUserId ?? ""}
-        disabled={assigning || !members.length} onChange={async value => {
-          setAssigning(true)
-          try {
-            await run(() => assign({ ...args, assigneeUserId: value || null }))
-          } finally {
-            setAssigning(false)
-          }
-        }} />
       <DropdownMenu>
         <DropdownMenuTrigger aria-label="More actions" title="More actions" render={<Button variant="outline" size="icon-sm" />}><IconDots className="size-4" aria-hidden /></DropdownMenuTrigger>
         <DropdownMenuContent align="end">
@@ -55,7 +41,6 @@ export function ThreadActions({ panel, members, onOpen }: WorkflowProps & { onOp
           {conversation.status !== "converted" && conversation.status !== "spam" && <DropdownMenuItem onClick={() => onOpen("convert")}>Mark as converted</DropdownMenuItem>}
           <DropdownMenuItem onClick={() => onOpen("follow-up")}>Schedule follow-up</DropdownMenuItem>
           <DropdownMenuItem render={<Link href={deepLinks.contact(contact._id)} />}>View contact</DropdownMenuItem>
-          {can("settings.manage") && <DropdownMenuItem render={<Link href="/dashboard/settings/messaging" />}>Auto-assignment settings</DropdownMenuItem>}
           <DropdownMenuSeparator />
           {conversation.status !== "spam" && <DropdownMenuItem variant="destructive" onClick={() => onOpen("spam")}>Mark as spam</DropdownMenuItem>}
           <DropdownMenuItem variant="destructive" onClick={() => onOpen("opt-out")}>Opt out contact</DropdownMenuItem>
@@ -66,12 +51,11 @@ export function ThreadActions({ panel, members, onOpen }: WorkflowProps & { onOp
 }
 
 const text = {
-  assign: { title: "Assign conversation", description: "Choose who should handle this conversation.", label: "Save assignment" },
-  close: { title: "Close conversation", description: "A new customer reply can reopen this conversation.", label: "Close conversation" },
-  convert: { title: "Mark as converted", description: "Record the outcome of this conversation.", label: "Record conversion" },
-  spam: { title: "Mark as spam", description: "This conversation will move to the Spam filter. You can reopen it from there.", label: "Mark as spam" },
-  "opt-out": { title: "Opt out contact", description: "Choose which messages this contact should stop receiving.", label: "Opt out contact" },
-  stop: { title: "Stop automation", description: "End the active automation run for this contact.", label: "Stop automation" },
+  close: { title: "Close conversation", description: "A new customer reply can reopen this conversation.", label: "Close conversation", pending: "Closing…" },
+  convert: { title: "Mark as converted", description: "Record the outcome of this conversation.", label: "Record conversion", pending: "Recording…" },
+  spam: { title: "Mark as spam", description: "This conversation will move to the Spam filter. You can reopen it from there.", label: "Mark as spam", pending: "Marking…" },
+  "opt-out": { title: "Opt out contact", description: "Choose which messages this contact should stop receiving.", label: "Opt out contact", pending: "Opting out…" },
+  stop: { title: "Stop automation", description: "End the active automation run for this contact.", label: "Stop automation", pending: "Stopping…" },
 } as const
 
 function readAmount(raw: string, fractionDigits: number) {
@@ -86,7 +70,6 @@ export function WorkflowDialog({ panel, members, action, onClose }: WorkflowProp
   const { business, businessId } = useWorkspace()
   const args = { businessId, conversationId: panel.conversation._id }
   const run = useRunAction()
-  const assign = useMutation(api.inbox.mutations.assign)
   const close = useMutation(api.inbox.mutations.close)
   const convert = useMutation(api.inbox.mutations.markConverted)
   const spam = useMutation(api.inbox.mutations.markSpam)
@@ -98,7 +81,7 @@ export function WorkflowDialog({ panel, members, action, onClose }: WorkflowProp
   const [error, setError] = useState("")
 
   if (action === "follow-up" || action === "task") {
-    return <FollowUpDialog members={members} assignee={panel.conversation.assigneeUserId} mode={action} onClose={onClose} onSave={async fields => {
+    return <FollowUpDialog members={members} mode={action} onClose={onClose} onSave={async fields => {
       const id = action === "follow-up"
         ? await run(() => schedule({ ...args, ...fields }))
         : await run(() => create({ ...args, ...fields, type: "task" }))
@@ -119,9 +102,6 @@ export function WorkflowDialog({ panel, members, action, onClose }: WorkflowProp
     try {
       let saved
       switch (action) {
-        case "assign":
-          saved = await run(() => assign({ ...args, assigneeUserId: String(data.get("assignee") ?? "") || null }))
-          break
         case "close":
           saved = await run(() => close({ ...args, note }))
           break
@@ -166,23 +146,14 @@ export function WorkflowDialog({ panel, members, action, onClose }: WorkflowProp
         render={<form onSubmit={submit} />}
         footer={
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
-            <Button type="submit" variant={destructive ? "destructive" : "default"} loading={busy}>{labels.label}</Button>
+            <Button size="md" type="button" variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
+            <Button size="md" type="submit" variant={destructive ? "destructive" : "default"} loading={busy} loadingText={labels.pending}>{labels.label}</Button>
           </DialogFooter>
         }
       >
         <DialogTitle>{labels.title}</DialogTitle>
         <DialogDescription>{labels.description}</DialogDescription>
         <div className="grid gap-3">
-          {action === "assign" && (
-            <label className="grid gap-1.5 text-sm"><span className="text-muted-foreground">Assignee</span>
-              <select name="assignee" className={selectClassName}
-                defaultValue={members.some(member => member.value === panel.conversation.assigneeUserId) ? panel.conversation.assigneeUserId ?? "" : ""}>
-                <option value="">Unassigned</option>
-                {members.map(member => <option key={member.value} value={member.value}>{member.label}</option>)}
-              </select>
-            </label>
-          )}
           {action === "convert" && (
             <>
               <label className="grid gap-1.5 text-sm"><span className="text-muted-foreground">Outcome</span>
@@ -221,17 +192,17 @@ export function ContextTools({ panel, members, onOpen }: WorkflowProps & { onOpe
   const changeTemperature = useMutation(api.inbox.mutations.setLeadTemperature)
   const run = useRunAction()
   const [tag, setTag] = useState("")
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState<"add" | "remove">()
   const args = { businessId, conversationId: conversation._id }
   const tagOptions = fields?.tags.filter(item => !tags.some(tag => tag.id === item._id)) ?? []
 
   async function applyTag(id: Id<"tags">, add: boolean) {
-    setBusy(true)
+    setBusy(add ? "add" : "remove")
     try {
       const saved = await run(() => changeTag({ ...args, tagId: id, add }))
       if (saved !== undefined && add) setTag("")
     } finally {
-      setBusy(false)
+      setBusy(undefined)
     }
   }
 
@@ -265,14 +236,14 @@ export function ContextTools({ panel, members, onOpen }: WorkflowProps & { onOpe
           onChange={value => void run(() => update({ businessId, contactId: contact._id, fields: { ownerUserId: value || null } }))} />}
         <div className="flex flex-wrap items-center gap-2">
           <TagPicker label="Add tag" value={tag} options={tagOptions.map(row => ({ value: row._id, label: row.name }))}
-            disabled={busy || !tagOptions.length} onChange={setTag} />
-          <Button size="sm" variant="outline" disabled={busy || !tag} onClick={() => void applyTag(tag as Id<"tags">, true)}>Add</Button>
+            disabled={!!busy || !tagOptions.length} onChange={setTag} />
+          <Button size="sm" variant="outline" disabled={!!busy || !tag} loading={busy === "add"} loadingText="Adding…" onClick={() => void applyTag(tag as Id<"tags">, true)}>Add</Button>
         </div>
         {tags.length > 0 && <ul aria-label="Contact tags" className="flex flex-wrap gap-1.5">
           {tags.map(item => (
             <li key={item.id} className="inline-flex h-6 items-center gap-1 rounded-md bg-orange-50 pr-0.5 pl-2 text-xs font-medium text-orange-700 ring-1 ring-orange-600/15 ring-inset dark:bg-orange-500/10 dark:text-orange-300 dark:ring-orange-400/20">
               {item.name}
-              <button type="button" aria-label={`Remove tag ${item.name}`} disabled={busy}
+              <button type="button" aria-label={`Remove tag ${item.name}`} disabled={!!busy}
                 className="grid size-5 cursor-pointer place-items-center rounded hover:bg-orange-600/10 hover:text-destructive disabled:opacity-50" onClick={() => void applyTag(item.id, false)}>
                 <IconX className="size-3" aria-hidden />
               </button>
@@ -297,7 +268,7 @@ export function OpenTasks({ tasks }: { tasks: ContactPanel["tasks"] }) {
         {tasks.slice(0, 5).map(task => (
           <li key={task._id} className="flex items-start justify-between gap-2 py-2">
             <div className="min-w-0"><p className="font-medium">{task.title}</p><span className="text-xs text-muted-foreground"><RelativeTime at={task.dueAt} /></span></div>
-            <Button size="xs" variant="outline" disabled={!!pending} aria-label={`Complete task ${task.title}`} onClick={async () => {
+            <Button size="xs" variant="outline" disabled={!!pending} loading={pending === task._id} loadingText="Completing…" aria-label={`Complete task ${task.title}`} onClick={async () => {
               setPending(task._id)
               try {
                 await run(() => complete({ businessId, taskId: task._id }))

@@ -2,7 +2,6 @@ import { v } from "convex/values";
 import { internal } from "../_generated/api";
 import { internalMutation } from "../_generated/server";
 import { contactDisplayName } from "../core/contacts";
-import { can, findActiveMember } from "../core/tenancy";
 import { notify } from "../notifications/lib";
 
 const active = ["open", "waiting_on_customer", "converted"] as const;
@@ -19,14 +18,13 @@ export const slaSweep = internalMutation({
       .take(batchSize)));
     let sent = 0;
     for (const conversation of pages.flat()) {
-      const { businessId, contactId, assigneeUserId } = conversation;
+      const { businessId, contactId } = conversation;
       const contact = await ctx.db.get(contactId);
       await ctx.db.patch(conversation._id, { slaNotifiedAt: now });
       if (!contact || contact.businessId !== businessId || contact.deletedAt !== undefined || contact.isSample) continue;
-      const assignee = assigneeUserId ? await findActiveMember(ctx, businessId, assigneeUserId) : null;
       await notify(ctx, {
         businessId,
-        to: assignee && can(assignee.role, "inbox.manage") ? { userIds: [assignee.userId] } : { permission: "inbox.manage" },
+        to: { permission: "inbox.manage" },
         type: "sla_breached",
         title: `Reply overdue for ${contactDisplayName(contact)}`,
         href: `/dashboard/inbox/${conversation._id}`,

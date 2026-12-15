@@ -14,7 +14,7 @@ export const leadDetails = z.strictObject({
 export type LeadDetails = z.infer<typeof leadDetails>
 
 export const recommendation = z.strictObject({
-  action: z.enum(["assign", "follow_up", "convert", "template", "none"]),
+  action: z.enum(["follow_up", "convert", "template", "none"]),
   reason: z.string().trim().min(1).max(500),
 })
 

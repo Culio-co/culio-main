@@ -2,7 +2,7 @@ import type { Doc, Id } from "../_generated/dataModel";
 import type { QueryCtx, MutationCtx } from "../_generated/server";
 import { findSendChannel } from "../channels/lib";
 import { findActiveMember } from "../core/tenancy";
-import { validateGraph, type Graph, type GraphIssue } from "./graph";
+import { isOwnerAssignee, validateGraph, type Graph, type GraphIssue } from "./graph";
 import { automationPurpose } from "./lib";
 
 type Ctx = QueryCtx | MutationCtx;
@@ -42,8 +42,7 @@ export async function validateAutomation(ctx: Ctx, automation: Doc<"automations"
       const tag = id ? await ctx.db.get(id) : null;
       if (!tag || tag.businessId !== businessId) errors.push({ nodeId: node.id, message: "A chosen tag no longer exists." });
     }
-    const userIds = node.type === "assign_conversation" && c.userId !== "auto" ? [String(c.userId ?? "")]
-      : node.type === "create_task" && c.assignee !== "conversation_assignee" ? [String(c.assignee ?? "")]
+    const userIds = node.type === "create_task" && !isOwnerAssignee(c.assignee) ? [String(c.assignee ?? "")]
         : node.type === "notify_team" ? (((c.to as { userIds?: string[] } | undefined)?.userIds) ?? []) : [];
     for (const userId of userIds) {
       if (userId && !(await findActiveMember(ctx, businessId, userId))) errors.push({ nodeId: node.id, message: "A chosen team member is no longer active." });

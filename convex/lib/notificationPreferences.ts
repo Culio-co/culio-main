@@ -1,5 +1,5 @@
 export const notificationKinds = [
-  "enquiry.new", "hot_lead", "conversation_assigned", "sla_breached", "follow_up_due",
+  "enquiry.new", "hot_lead", "sla_breached", "follow_up_due",
   "campaign_completed", "campaign_failed", "campaign_needs_approval", "template_rejected",
   "template_approved", "billing_issue", "low_sms_credits", "usage_limit", "automation_failure",
   "channel_disconnected", "import_completed", "export_ready", "contacts_bulk_completed", "member_joined",
@@ -20,7 +20,6 @@ export function defaultNotificationChoices(kind: NotificationKind): Notification
 export const notificationLabels: Record<NotificationKind, string> = {
   "enquiry.new": "New enquiry",
   hot_lead: "New hot lead",
-  conversation_assigned: "Conversation assigned",
   sla_breached: "Reply overdue",
   follow_up_due: "Follow-up due",
   campaign_completed: "Campaign completed",

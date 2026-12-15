@@ -79,13 +79,13 @@ export function KitPreview() {
           columns={columns}
           getRowId={(row) => row.value}
           empty="No rows"
-          bulkActions={() => <Button onClick={() => setConfirm(true)}>Review selection</Button>}
+          bulkActions={() => <Button size="md" onClick={() => setConfirm(true)}>Review selection</Button>}
         />
       </div>
       <EmptyState
         title="No contacts yet"
         body="Import contacts to get started."
-        actions={<Button onClick={() => setConfirm(true)}>Preview confirmation</Button>}
+        actions={<Button size="md" onClick={() => setConfirm(true)}>Preview confirmation</Button>}
       />
       <ConfirmDialog
         open={confirm}
@@ -93,7 +93,7 @@ export function KitPreview() {
         title="Remove selected item?"
         consequence="This removes it from the preview selection."
         count={1}
-        confirmLabel="Remove"
+        confirmLabel="Remove" pendingLabel="Removing…"
         destructive
         onConfirm={() => {
           setValue("")

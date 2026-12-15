@@ -206,7 +206,7 @@ export default function AgentChat({
                 <form
                     onSubmit={send}
                     className="flex items-end gap-2 rounded-xl border border-border bg-card p-2 shadow-sm
-                               shadow-foreground/5 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/50"
+                               shadow-foreground/5 focus-within:border-primary"
                 >
                     <textarea
                         aria-label="Message your agent"

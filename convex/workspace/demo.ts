@@ -128,11 +128,11 @@ async function seedConversations(
         ...shared, direction: "outbound", sourceType: "agent", status: "delivered", body: fixture.reply,
         createdAt: sentAt, sentAt, deliveredAt: sentAt,
       }));
-      await ctx.db.patch(conversationId, { firstResponseAt: sentAt, unreadCount: 0, assigneeUserId: userId });
+      await ctx.db.patch(conversationId, { firstResponseAt: sentAt, unreadCount: 0 });
     }
     if (fixture.followUp) {
       const dueAt = now - 15 * MINUTE;
-      await ctx.db.patch(conversationId, { followUpAt: dueAt, assigneeUserId: userId });
+      await ctx.db.patch(conversationId, { followUpAt: dueAt });
       seed.taskIds.push(await ctx.db.insert("tasks", {
         businessId, contactId, conversationId, type: "follow_up", title: "Call back about the estimate",
         assigneeUserId: userId, dueAt, status: "open", createdBy: userId, createdAt: at,
@@ -143,7 +143,7 @@ async function seedConversations(
       await ctx.db.patch(conversationId, { status: fixture.status, convertedAt });
       seed.conversionIds.push(await ctx.db.insert("conversions", {
         businessId, contactId, conversationId, type: "booking", reactivation: false,
-        markedBy: userId, assigneeUserId: userId, at: convertedAt,
+        markedBy: userId, at: convertedAt,
       }));
     }
     if (fixture.status === "closed") await ctx.db.patch(conversationId, { status: fixture.status, closedAt: at + 3 * MINUTE });

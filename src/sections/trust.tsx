@@ -58,7 +58,7 @@ export function Trust() {
                             key={title}
                             className={cn("border-dashed border-border", EDGES[index])}
                         >
-                            <Link href={href} className="group flex h-full flex-col p-6 transition-colors hover:bg-muted/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary md:p-8">
+                            <Link href={href} className="group flex h-full flex-col p-6 transition-colors hover:bg-muted/40 md:p-8">
                                 <span className="grid size-10 place-items-center rounded-xl border border-border bg-background text-primary">
                                     <Icon aria-hidden="true" className="size-5" stroke={1.7} />
                                 </span>

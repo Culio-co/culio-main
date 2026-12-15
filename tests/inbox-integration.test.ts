@@ -94,16 +94,9 @@ test("Inbox queries and writes are scoped to Inbox managers and the workspace", 
     }),
     "FORBIDDEN",
   );
-  await expectAppError(
-    owner.as.mutation(api.inbox.mutations.assign, {
-      ...args,
-      assigneeUserId: outsider.id,
-    }),
-    "NOT_FOUND",
-  );
   const rows = await agent.as.query(api.inbox.queries.list, {
     businessId,
-    filter: "unassigned",
+    filter: "open",
     search: "024 123 4567",
     lead: "new_lead",
     ...page,
@@ -153,10 +146,6 @@ test("closed-window WhatsApp blocks free text; demo inbound, notes, dedupe and d
     ...args,
     body: "Is the order ready?",
   });
-  await agent.as.mutation(api.inbox.mutations.assign, {
-    ...args,
-    assigneeUserId: agent.id,
-  });
   const latest = await owner.as.mutation(api.inbox.mutations.simulateInbound, {
     ...args,
     body: "Please let me know",
@@ -167,7 +156,7 @@ test("closed-window WhatsApp blocks free text; demo inbound, notes, dedupe and d
   });
   expect(
     await agent.as.query(api.inbox.queries.counts, { businessId }),
-  ).toMatchObject({ mineUnread: 1, unassigned: 0 });
+  ).toMatchObject({ unread: 1 });
   expect(await t.run((ctx) => ctx.db.get(conversationId))).toMatchObject({
     unreadCount: 2,
     needsReply: true,
@@ -178,7 +167,7 @@ test("closed-window WhatsApp blocks free text; demo inbound, notes, dedupe and d
   });
   expect(
     await agent.as.query(api.inbox.queries.counts, { businessId }),
-  ).toMatchObject({ mineUnread: 0 });
+  ).toMatchObject({ unread: 0 });
   vi.setSystemTime(NOW + 2 * MINUTE);
   const activeRunId = await t.run(async (ctx) => {
     const automationId = await ctx.db.insert("automations", {
@@ -271,26 +260,10 @@ test("closed-window WhatsApp blocks free text; demo inbound, notes, dedupe and d
   ).toMatchObject({ reason: "opted_out" });
 }, 20_000);
 
-test("assignment, status changes, and linked follow-ups keep their audit and queue state", async () => {
+test("status changes and linked follow-ups keep their audit and queue state", async () => {
   vi.useFakeTimers();
   vi.setSystemTime(NOW);
   const { t, owner, agent, contactId, businessId } = await setup();
-  await t.run(async (ctx) => {
-    const settings = await ctx.db
-      .query("businessSettings")
-      .withIndex("by_business", (q) => q.eq("businessId", businessId))
-      .unique();
-    await ctx.db.patch(settings!._id, {
-      messaging: {
-        ...settings!.messaging,
-        autoAssign: {
-          mode: "round_robin",
-          memberUserIds: [agent.id, owner.id],
-          cursor: 0,
-        },
-      },
-    });
-  });
   const conversationId = await owner.as.mutation(
     api.inbox.mutations.startConversation,
     { businessId, contactId, channel: "sms" },
@@ -301,7 +274,6 @@ test("assignment, status changes, and linked follow-ups keep their audit and que
     body: "Please call me",
   });
   expect(await t.run((ctx) => ctx.db.get(conversationId))).toMatchObject({
-    assigneeUserId: agent.id,
     lastMessagePreview: "Please call me",
   });
   const later = await owner.as.mutation(api.inbox.mutations.scheduleFollowUp, {
@@ -363,7 +335,7 @@ test("assignment, status changes, and linked follow-ups keep their audit and que
   ).toBe(true);
   const audit = await t.run((ctx) => ctx.db.query("auditLog").collect());
   expect(audit.map((row) => row.action)).toEqual(
-    expect.arrayContaining(["conversation.assigned", "conversation.closed"]),
+    expect.arrayContaining(["conversation.closed"]),
   );
 }, 20_000);
 

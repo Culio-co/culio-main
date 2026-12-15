@@ -5,11 +5,18 @@ import { formatDistanceToNow } from "date-fns"
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { CardTitleHelp } from "./card-title-help"
+import { TabIndicator } from "./tab-indicator"
 
 /** The page canvas: a soft grey field that white cards and tables sit on. */
 export function PageBody({ children, className }: { children: ReactNode; className?: string }) {
   return (
-    <div className={cn("grid min-h-full w-full min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-5 bg-sidebar px-4 pt-4 pb-8 md:px-6 md:pt-6", className)}>
+    <div className={cn(
+      "grid min-h-full w-full min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-5 bg-sidebar px-4 pt-4 pb-8 md:px-6 md:pt-6",
+      // An empty DataTable fills the height left in the panel; a flex column lets it take the remaining space,
+      // and the bottom padding matches the gap above it so the card sits evenly.
+      "has-[>[data-table-fill]]:flex has-[>[data-table-fill]]:flex-col has-[>[data-table-fill]]:pb-5",
+      className,
+    )}>
       {children}
     </div>
   )
@@ -44,26 +51,34 @@ export function PageHeader({
 /** A back link for detail pages, shown above the title. */
 export function BackLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} className="inline-flex items-center gap-1 rounded-md text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+    <Link href={href} className="inline-flex items-center gap-1 rounded-md text-sm text-muted-foreground hover:text-foreground">
       <IconChevronLeft aria-hidden className="size-4" />
       {children}
     </Link>
   )
 }
 
+/**
+ * A tab in a `tabListClassName` row. The active pill and underline are drawn by
+ * `TabIndicator` so they slide between tabs; the tab itself only turns orange.
+ * Inactive tabs show a faint pill on hover (a `before:` layer, so links and
+ * buttons both work).
+ */
 export const tabClassName = cn(
-  "relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-t-lg px-3 text-sm text-muted-foreground transition-colors",
-  "hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-  "aria-[current=page]:bg-primary/8 aria-[current=page]:font-medium aria-[current=page]:text-primary",
-  "aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-0 aria-[current=page]:after:-bottom-px aria-[current=page]:after:h-0.5 aria-[current=page]:after:bg-primary",
-  "aria-selected:bg-primary/8 aria-selected:font-medium aria-selected:text-primary",
-  "aria-selected:after:absolute aria-selected:after:inset-x-0 aria-selected:after:-bottom-px aria-selected:after:h-0.5 aria-selected:after:bg-primary",
+  "relative isolate inline-flex h-11 shrink-0 items-center gap-1.5 px-4 pb-3 text-sm text-foreground transition-colors duration-300",
+  "before:absolute before:inset-x-0 before:top-0 before:-z-10 before:h-8 before:rounded-lg before:transition-colors",
+  "hover:not-aria-selected:not-aria-[current=page]:before:bg-foreground/5",
+  "aria-[current=page]:text-primary aria-selected:text-primary",
 )
-export const tabListClassName = "flex min-w-0 gap-1 overflow-x-auto border-b border-sidebar-border [scrollbar-width:none]"
+// The divider is an inset shadow, not a border, so the active underline can cover it inside the scroll box.
+// Like PageHeader, the row bleeds through PageBody's padding so the divider runs edge to edge.
+// Start the row with <TabIndicator /> to draw the sliding pill and underline.
+export const tabListClassName = "relative -mx-4 flex min-w-0 gap-3 overflow-x-auto px-4 md:-mx-6 md:px-6 shadow-[inset_0_-1px_0_var(--color-sidebar-border)] [scrollbar-width:none]"
 
 export function PageTabs({ tabs, active }: { tabs: { label: ReactNode; href: string; count?: number }[]; active: string }) {
   return (
     <nav aria-label="Sections" className={tabListClassName}>
+      <TabIndicator />
       {tabs.map((tab) => (
         <Link key={tab.href} href={tab.href} aria-current={active === tab.href ? "page" : undefined} className={tabClassName}>
           {tab.label}
@@ -168,7 +183,7 @@ export function StatCard({
   description?: string
 }) {
   return (
-    <section className="flex min-w-0 flex-col gap-1.5 rounded-[1.125rem] border bg-muted/65 p-1.5 [overflow-wrap:anywhere]">
+    <section className="flex min-w-0 flex-col gap-1.5 rounded-[1.125rem] border bg-muted/65 p-1.5 wrap-anywhere">
       <div className="flex min-w-0 items-center gap-2 px-1.5 pt-1">
         <span aria-hidden className={cn("grid size-5 shrink-0 place-items-center rounded-md text-white [&>svg]:size-3.5", statTints[tint])}>
           {icon ?? <span className="size-1.5 rounded-full bg-white/90" />}
@@ -295,15 +310,31 @@ export function ChannelIcon({ channel }: { channel: "whatsapp" | "sms" }) {
 export function TagChip({ label }: { label: string }) {
   return <Pill tone="orange" icon={<IconTag aria-hidden />}>{label}</Pill>
 }
-export function RelativeTime({ at }: { at: number }) {
+/** "1m ago", "40m ago", "3h ago": for tight rows such as the inbox list. Older than five weeks shows the date. */
+function compactTimeAgo(at: number, now = Date.now()) {
+  const minutes = Math.floor((now - at) / 60000)
+  if (minutes < 1) return "just now"
+  if (minutes < 60) return `${minutes}m ago`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h ago`
+  const days = Math.floor(hours / 24)
+  if (days < 7) return `${days}d ago`
+  if (days < 35) return `${Math.floor(days / 7)}w ago`
+  const date = new Date(at)
+  return date.toLocaleDateString("en", {
+    month: "short", day: "numeric", year: date.getFullYear() === new Date(now).getFullYear() ? undefined : "numeric",
+  })
+}
+export function RelativeTime({ at, compact }: { at: number; compact?: boolean }) {
   return (
     <time dateTime={new Date(at).toISOString()} title={new Date(at).toISOString()} suppressHydrationWarning>
-      {formatDistanceToNow(at, { addSuffix: true })}
+      {compact ? compactTimeAgo(at) : formatDistanceToNow(at, { addSuffix: true })}
     </time>
   )
 }
-export function Avatar({ name }: { name: string }) {
-  return <ProfileAvatar seed={name} role="img" aria-label={name} />
+/** A generated avatar. Pass `className="size-8"` in table rows. */
+export function Avatar({ name, className }: { name: string; className?: string }) {
+  return <ProfileAvatar seed={name} role="img" aria-label={name} className={className} />
 }
 export function Money({ minor, currency }: { minor: number; currency: string }) {
   const formatter = new Intl.NumberFormat("en", { style: "currency", currency })
@@ -321,7 +352,7 @@ export function SystemBanner({
     <div
       role="status"
       className={cn(
-        "flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm",
+        "flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm mx-4",
         severity === "critical"
           ? "border-destructive/25 bg-destructive/6 text-destructive"
           : severity === "warning"

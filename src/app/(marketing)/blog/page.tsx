@@ -84,7 +84,7 @@ export default async function BlogPage({ searchParams }: Props) {
 
                     {featured && <Link
                         href={`/blog/${featured.slug}`}
-                        className="group grid grid-cols-1 border-b border-dashed border-border focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary md:min-h-102 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] 2xl:min-h-128"
+                        className="group grid grid-cols-1 border-b border-dashed border-border md:min-h-102 md:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] 2xl:min-h-128"
                     >
                         {/* Fills the row's full height, so the cover is cropped at the sides; keep cover art inside the middle ~80%. */}
                         <div className="relative aspect-video overflow-hidden border-b border-dashed border-border md:aspect-auto md:border-r md:border-b-0">
@@ -102,7 +102,7 @@ export default async function BlogPage({ searchParams }: Props) {
 
                     {rest.length > 0 && <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
                         {rest.map(post => <li key={post._id} className="border-b border-dashed border-border sm:border-r sm:even:border-r-0 lg:even:border-r lg:[&:nth-child(3n)]:border-r-0">
-                            <Link href={`/blog/${post.slug}`} className="group flex h-full flex-col p-6 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary md:p-8">
+                            <Link href={`/blog/${post.slug}`} className="group flex h-full flex-col p-6 md:p-8">
                                 {post.category && <p className="mb-2.5 text-xs font-medium uppercase tracking-[.08em] text-primary">{post.category}</p>}
                                 <h2 className="text-xl font-medium leading-snug tracking-[-.025em] text-balance group-hover:text-primary md:text-[1.375rem]">{post.title}</h2>
                                 {post.excerpt && <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-muted-foreground">{post.excerpt}</p>}

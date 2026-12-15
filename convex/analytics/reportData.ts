@@ -58,10 +58,7 @@ function keys(...maps: Map<string, Stats>[]) {
 
 async function displayNames(ctx: QueryCtx, businessId: Doc<"businesses">["_id"], entity: string, ids: string[]) {
   const names = new Map<string, string>();
-  if (entity === "assignee") {
-    const members = await ctx.db.query("businessMembers").withIndex("by_business", q => q.eq("businessId", businessId)).collect();
-    for (const member of members) names.set(member.userId, member.name || member.email);
-  } else if (entity === "campaign" || entity === "automation" || entity === "segment") {
+  if (entity === "campaign" || entity === "automation" || entity === "segment") {
     const table = entity === "campaign" ? "campaigns" : entity === "automation" ? "automations" : "segments";
     await Promise.all(ids.map(async key => {
       const id = ctx.db.normalizeId(table, key);
@@ -69,7 +66,7 @@ async function displayNames(ctx: QueryCtx, businessId: Doc<"businesses">["_id"],
       if (row?.businessId === businessId) names.set(key, row.name);
     }));
   }
-  return (key: string) => names.get(key) ?? (entity === "source" || entity === "type" ? words(key) : key === "unassigned" ? "Unassigned" : "Unavailable");
+  return (key: string) => names.get(key) ?? (entity === "source" || entity === "type" ? words(key) : "Unavailable");
 }
 
 const limited = "Some breakdowns reached the rollup limit. Choose a shorter date range for more detail.";
@@ -87,23 +84,15 @@ async function liveInbox(ctx: QueryCtx, range: HomeRange) {
   const contacts = await Promise.all(candidates.map(row => ctx.db.get(row.contactId)));
   const hot = candidates.filter((row, i) => contacts[i]?.deletedAt === undefined && contacts[i]?.businessId === businessId &&
     (row.leadTemperature ?? contacts[i]?.leadTemperature) === "hot").length;
-  const byAssignee = new Map<string, number>();
-  for (const row of open) {
-    const key = row.assigneeUserId ?? "unassigned";
-    byAssignee.set(key, (byAssignee.get(key) ?? 0) + 1);
-  }
-  return { open: open.length, closed: current[3].length, hot, byAssignee, partial: results.some(rows => rows.length > 500) };
+  return { open: open.length, closed: current[3].length, hot, partial: results.some(rows => rows.length > 500) };
 }
 
 export async function inboxReport(ctx: QueryCtx, range: HomeRange, live: boolean): Promise<Report> {
-  const [data, byAssignee, state] = await Promise.all([
+  const [data, state] = await Promise.all([
     metricData(ctx, range, ["conversations_new", "first_response", "resolution"]),
-    groups(ctx, range, "conversions", "assignee"),
     live ? liveInbox(ctx, range) : null,
   ]);
   const [opened, response, closed] = data.map(all);
-  const ids = [...new Set([...byAssignee.result.keys(), ...(state?.byAssignee.keys() ?? [])])];
-  const label = await displayNames(ctx, range.businessId, "assignee", ids);
   return {
     metrics: [
       several("New conversations", opened.count), several("Average first response", average(response.sum, response.count), "duration"),
@@ -111,11 +100,9 @@ export async function inboxReport(ctx: QueryCtx, range: HomeRange, live: boolean
       several("Open now", state?.open ?? null), several("Closed now", state?.closed ?? null), several("Hot leads waiting", state?.hot ?? null),
     ],
     trend: trend("New conversations by day", data[0]),
-    tables: [{ title: "Conversations and conversions by assignee", columns: ["Assignee", "Open now", "Conversions"],
-      rows: ids.map(key => ({ key, cells: [label(key), state?.byAssignee.get(key) ?? null, byAssignee.result.get(key)?.count ?? 0] })) }],
+    tables: [],
     notes: [channelNote, "Open, closed, and waiting counts show current Inbox state.",
-      ...(state?.partial ? ["Live counts cover up to the 500 most recently active conversations per status."] : []),
-      ...(byAssignee.partial ? [limited] : [])],
+      ...(state?.partial ? ["Live counts cover up to the 500 most recently active conversations per status."] : [])],
   };
 }
 
@@ -206,7 +193,7 @@ export async function segmentHistory(ctx: QueryCtx, range: HomeRange, segment: D
 }
 
 export async function revenueReport(ctx: QueryCtx, range: HomeRange, currency: string): Promise<Report> {
-  const families = ["campaign", "automation", "source", "assignee", "type"];
+  const families = ["campaign", "automation", "source", "type"];
   const [data, attribution] = await Promise.all([
     Promise.all([series(ctx, range, "conversions"), series(ctx, range, "revenue", "currency:" + currency), series(ctx, range, "reactivated")]),
     Promise.all(families.map(async family => {

@@ -43,7 +43,6 @@ type NavigationResourceFeature = typeof resourceFeature;
 
 const signInHref = appHref("/sign-in");
 const frame = "mx-auto w-full max-w-[calc(100%-2rem)] md:max-w-[calc(100%-8rem)] xl:max-w-240 2xl:max-w-292 3xl:max-w-312";
-const focus = "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary";
 const panelScroll = "h-full overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 // The open mobile menu stops this far above the bottom of the screen, so the page stays visible under it.
 const MOBILE_MENU_GAP = 96;
@@ -67,7 +66,7 @@ function MenuTag({ tag, onNavigate }: { tag: NavigationTag; onNavigate: () => vo
         <Link
             href={tag.href}
             onClick={onNavigate}
-            className={cn("group/arrow relative z-10 inline-flex items-center gap-1 rounded-md bg-foreground/5 px-2 py-0.5 text-[0.8125rem] leading-5 text-foreground/60 transition-colors hover:bg-foreground/10", focus)}
+            className={cn("group/arrow relative z-10 inline-flex items-center gap-1 rounded-md bg-foreground/5 px-2 py-0.5 text-[0.8125rem] leading-5 text-foreground/60 transition-colors hover:bg-foreground/10")}
         >
             {tag.label}
             {tag.arrow ? <ArrowSwap className="size-3" /> : null}
@@ -129,7 +128,7 @@ function MenuRow({
                 href={item.href}
                 aria-label={item.title}
                 onClick={onNavigate}
-                className={cn("absolute inset-0 z-0 transition-colors focus-visible:bg-foreground/[0.035]", focus)}
+                className={cn("absolute inset-0 z-0 transition-colors focus-visible:bg-foreground/[0.035]")}
             />
             <div className="pointer-events-none relative flex gap-3 px-6 py-4 lg:px-10">
                 <Icon
@@ -234,7 +233,7 @@ function ProductsPanel({
                         <Link
                             href={featured.href}
                             onClick={onNavigate}
-                            className={cn("group/arrow relative block overflow-hidden bg-primary px-4 pt-4 pb-5 text-primary-foreground transition-[filter] hover:brightness-110", focus)}
+                            className={cn("group/arrow relative block overflow-hidden bg-primary px-4 pt-4 pb-5 text-primary-foreground transition-[filter] hover:brightness-110")}
                         >
                             <span className="flex items-center gap-2">
                                 <span className="rounded-md bg-primary-foreground/15 px-2 py-1 text-xs leading-4">
@@ -257,7 +256,7 @@ function ProductsPanel({
                         <Link
                             href={featured.storyHref}
                             onClick={onNavigate}
-                            className={cn("group/arrow relative z-10 flex flex-1 flex-col py-4", focus)}
+                            className={cn("group/arrow relative z-10 flex flex-1 flex-col py-4")}
                         >
                             <span className="flex items-center">
                                 <span className="rounded-md bg-primary/12 px-2 py-1 text-xs font-medium text-primary backdrop-blur-sm">
@@ -286,7 +285,7 @@ function ProductsPanel({
                     <Link
                         href={featured.storiesHref}
                         onClick={onNavigate}
-                        className={cn("group flex items-start gap-3 border-t border-dashed border-border px-6 py-4 transition-colors hover:bg-foreground/[0.035] lg:px-8", focus)}
+                        className={cn("group flex items-start gap-3 border-t border-dashed border-border px-6 py-4 transition-colors hover:bg-foreground/[0.035] lg:px-8")}
                     >
                         <ArrowRight className="size-5 text-foreground/70 transition-transform duration-300 group-hover:translate-x-0.5" weight="bold" />
                         <span>
@@ -351,7 +350,7 @@ function ResourcesPanel({
                     <Link
                         href={resourceFeature.href}
                         onClick={onNavigate}
-                        className={cn("group relative flex items-start gap-3 border-t border-r border-dashed border-border bg-background px-6 py-4 transition-colors hover:bg-foreground/[0.035] lg:px-8", focus)}
+                        className={cn("group relative flex items-start gap-3 border-t border-r border-dashed border-border bg-background px-6 py-4 transition-colors hover:bg-foreground/[0.035] lg:px-8")}
                     >
                         <ArrowRight className="size-5 text-foreground/70 transition-transform duration-300 group-hover:translate-x-0.5" weight="bold" />
                         <span>
@@ -402,7 +401,7 @@ function MobileItemLink({
         <Link
             href={href}
             onClick={onNavigate}
-            className={cn("flex items-center gap-3 border-b border-dashed border-border px-5 py-4 text-base text-foreground", focus)}
+            className={cn("flex items-center gap-3 border-b border-dashed border-border px-5 py-4 text-base text-foreground")}
         >
             <Icon className={cn("size-5 shrink-0", accent && "text-primary")} weight={accent ? "duotone" : "regular"} />
             {title}
@@ -447,7 +446,7 @@ function MobileMenu({
         <div className="flex flex-col bg-background">
             <button
                 type="button"
-                className={cn("flex w-full cursor-pointer items-center justify-between border-b border-dashed border-border px-5 py-5 text-left text-base text-foreground", focus)}
+                className={cn("flex w-full cursor-pointer items-center justify-between border-b border-dashed border-border px-5 py-5 text-left text-base text-foreground")}
                 aria-expanded={section === "products"}
                 aria-controls={`${menuId}-mobile-products`}
                 onClick={() => onToggle("products")}
@@ -506,7 +505,7 @@ function MobileMenu({
             </div>
             <button
                 type="button"
-                className={cn("flex w-full cursor-pointer items-center justify-between border-b border-dashed border-border px-5 py-5 text-left text-base text-foreground", focus)}
+                className={cn("flex w-full cursor-pointer items-center justify-between border-b border-dashed border-border px-5 py-5 text-left text-base text-foreground")}
                 aria-expanded={section === "resources"}
                 aria-controls={`${menuId}-mobile-resources`}
                 onClick={() => onToggle("resources")}
@@ -545,7 +544,7 @@ function MobileMenu({
                     key={link.label}
                     href={link.href}
                     onClick={onNavigate}
-                    className={cn("border-b border-dashed border-border px-5 py-5 text-base text-foreground", focus)}
+                    className={cn("border-b border-dashed border-border px-5 py-5 text-base text-foreground")}
                 >
                     {link.label}
                 </Link>
@@ -618,7 +617,7 @@ function MenuTrigger({
                 event.preventDefault();
                 onEnter(event.currentTarget);
             }}
-            className="relative inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            className="relative inline-flex h-8 cursor-pointer items-center gap-1 rounded-lg px-2.5 text-sm text-foreground"
         >
             {background}
             {label}
@@ -808,7 +807,7 @@ export default function Navigation() {
                     <Link
                         href={announcement.href}
                         onClick={close}
-                        className="block rounded-[10px] bg-primary px-4 py-1.75 text-center text-sm leading-snug text-balance text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                        className="block rounded-[10px] bg-primary px-4 py-1.75 text-center text-sm leading-snug text-balance text-primary-foreground"
                     >
                         {announcement.parts.map((part) => (
                             <span key={part.text} className={part.emphasize ? "underline decoration-current/80 underline-offset-2" : undefined}>
@@ -835,7 +834,7 @@ export default function Navigation() {
                     <Link
                         href="/"
                         aria-label="Culio home"
-                        className="flex min-h-10 items-center justify-self-start rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary md:min-h-9"
+                        className="flex min-h-10 items-center justify-self-start rounded-sm md:min-h-9"
                         onClick={close}
                         onMouseEnter={close}
                     >
@@ -871,7 +870,7 @@ export default function Navigation() {
                                     setHoveredNavItem(href);
                                     close();
                                 }}
-                                className="relative inline-flex h-8 items-center rounded-lg px-2.5 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                                className="relative inline-flex h-8 items-center rounded-lg px-2.5 text-sm text-foreground"
                             >
                                 {navHoverBackground(href)}
                                 {label}
@@ -906,7 +905,7 @@ export default function Navigation() {
                             aria-expanded={mobileOpen}
                             aria-controls={panelId + "-mobile"}
                             onClick={toggleMobileMenu}
-                            className="group relative -my-2 -mr-1.75 grid size-12 cursor-pointer place-items-center overflow-hidden rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary lg:hidden"
+                            className="group relative -my-2 -mr-1.75 grid size-12 cursor-pointer place-items-center overflow-hidden rounded-md lg:hidden"
                         >
                             {/* One stroke: two bars that unwind into an X as the icon turns an eighth. */}
                             <svg

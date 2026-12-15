@@ -30,5 +30,5 @@ export { Panel }
 
 /** A Button that navigates (renders a Next link, not a <button>). */
 export function LinkButton({ href, children, ...props }: Omit<React.ComponentProps<typeof Button>, "render" | "nativeButton"> & { href: string }) {
-    return <Button {...props} nativeButton={false} render={<Link href={href} />}>{children}</Button>
+    return <Button size="md" {...props} nativeButton={false} render={<Link href={href} />}>{children}</Button>
 }

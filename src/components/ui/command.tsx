@@ -1,5 +1,6 @@
 "use client"
 
+import { SearchIcon } from "@/components/ui/search-icon"
 import * as React from "react"
 import { Command as CommandPrimitive } from "cmdk"
 
@@ -15,7 +16,7 @@ import {
   InputGroup,
   InputGroupAddon,
 } from "@/components/ui/input-group"
-import { IconSearch, IconCheck } from "@tabler/icons-react"
+import { IconCheck } from "@tabler/icons-react"
 
 function Command({
   className,
@@ -83,7 +84,7 @@ function CommandInput({
           {...props}
         />
         <InputGroupAddon>
-          <IconSearch className="size-4 shrink-0 opacity-50" />
+          <SearchIcon className="size-4 shrink-0 opacity-50" />
         </InputGroupAddon>
       </InputGroup>
     </div>

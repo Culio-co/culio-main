@@ -222,7 +222,7 @@ export function PlanComparison({ plans, groups, defaultPlan }: { plans: Comparis
                                         onClick={() => selectPlan(index)}
                                         onKeyDown={onTabKeyDown}
                                         className={cn(
-                                            "relative h-8 min-w-0 flex-1 rounded-lg px-2 text-sm font-medium outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ring",
+                                            "relative h-8 min-w-0 flex-1 rounded-lg px-2 text-sm font-medium outline-none transition-opacity",
                                             selected ? "opacity-100" : "opacity-65 hover:opacity-85",
                                         )}
                                     >

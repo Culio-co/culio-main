@@ -2,25 +2,23 @@
 
 import { selectClassName } from "@/components/dashboard/kit"
 import Link from "next/link"
-import { IconAdjustmentsHorizontal } from "@tabler/icons-react"
 import { useSearchParams } from "next/navigation"
 import { useDeferredValue, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react"
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual"
 import type { FunctionArgs } from "convex/server"
 import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
-import { DashboardQueryBoundary, ListSkeleton, RelativeTime, SearchField, TagChip, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
-import { ChannelGlyph } from "@/components/dashboard/messaging/channel-icon"
+import { DashboardQueryBoundary, RelativeTime, SearchField, TagChip, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { ProfileAvatar } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 import { deepLinks } from "@/lib/dashboard/deep-links"
 import { cn } from "@/lib/utils"
 import { SimulateMessage } from "./simulate-message"
 
 const filters = {
-  unassigned_open: "Unassigned and open",
   hot_waiting: "Hot leads waiting", sla_breached: "Overdue replies",
-  all: "All conversations", unassigned: "Unassigned", mine: "Mine", open: "Open",
+  all: "All conversations", open: "Open",
   waiting_on_customer: "Waiting on customer", follow_up_due: "Follow-up due",
   converted: "Booked or converted", closed: "Closed", spam: "Spam",
 } as const
@@ -51,7 +49,7 @@ type Channel = NonNullable<ListArgs["channel"]>
 type Filter = NonNullable<ListArgs["filter"]>
 type Lead = NonNullable<ListArgs["lead"]>
 
-export function ConversationList({ selected }: { selected?: Id<"conversations"> }) {
+export function ConversationList({ selected, className }: { selected?: Id<"conversations">; className?: string }) {
   const params = useSearchParams()
   const filterParam = params.get("filter") ?? ""
   const leadParam = params.get("lead") ?? ""
@@ -76,50 +74,33 @@ export function ConversationList({ selected }: { selected?: Id<"conversations"> 
     window.history.replaceState(null, "", url)
   }
 
-  const filtersActive = filter !== "all" || !!lead || !!branchId
-  const [filtersOpen, setFiltersOpen] = useState(filtersActive)
-  const channels = [
-    { value: "", label: "All" },
-    { value: "whatsapp", label: "WhatsApp" },
-    { value: "sms", label: "SMS" },
-  ] as const
+  // Links from elsewhere (home's attention cards) can arrive filtered; show those filters so they can be changed or cleared.
+  const filtersActive = filter !== "all" || !!lead || !!branchId || !!channel
   return (
-    <section aria-label="Conversations" className="flex h-full min-w-0 flex-col bg-card">
+    <section aria-label="Conversations" className={cn("flex h-full min-w-0 flex-col bg-card", className)}>
       <div className="space-y-3 px-4 pt-4 pb-3">
-        <div className="flex items-center justify-between gap-2">
-          <h1 className="text-base font-medium tracking-tight">Conversations</h1>
-          <div className="flex items-center gap-1">
-            {filtered && <Button type="button" variant="ghost" size="xs" onClick={clearFilters}>Clear filters</Button>}
-            <Button type="button" variant="outline" size="icon-sm" aria-label="Filters" aria-expanded={filtersOpen}
-              aria-controls="inbox-filters" title="Filters" className="relative rounded-lg" onClick={() => setFiltersOpen(open => !open)}>
-              <IconAdjustmentsHorizontal className="size-4" aria-hidden />
-              {filtersActive && <span aria-hidden className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-primary ring-2 ring-card" />}
-              {filtersActive && <span className="sr-only">(active)</span>}
-            </Button>
-          </div>
-        </div>
-        <SearchField label="Search conversations" placeholder="Search by name or phone" maxLength={120}
+        {/* The inbox's page heading, kept for screen readers only. */}
+        <h1 className="sr-only">Conversations</h1>
+        <SearchField pill label="Search conversations" placeholder="Search by name or phone" maxLength={120}
           className="basis-auto sm:max-w-none" value={params.get("search") ?? ""} onChange={event => setFilter("search", event.target.value)} />
-        <fieldset className="grid grid-cols-3 gap-0.5 rounded-lg bg-muted p-0.5">
-          <legend className="sr-only">Channel filter</legend>
-          {channels.map(option => (
-            <label key={option.value} className="flex h-7 cursor-pointer items-center justify-center rounded-md text-xs font-medium text-muted-foreground transition-colors hover:text-foreground has-checked:bg-card has-checked:text-foreground has-checked:shadow-xs has-focus-visible:ring-2 has-focus-visible:ring-primary/40 dark:has-checked:bg-input/50">
-              <input type="radio" name="inbox-channel" value={option.value} className="sr-only"
-                checked={(channel ?? "") === option.value} onChange={() => setFilter("channel", option.value)} />
-              {option.label}
-            </label>
-          ))}
-        </fieldset>
-        {filtersOpen && (
-          <div id="inbox-filters" className="grid grid-cols-2 gap-2">
+        {filtersActive && (
+          <div className="grid grid-cols-2 gap-2">
             <select aria-label="Conversation filter" className={cn(selectClass, "col-span-2")} value={filter} onChange={event => setFilter("filter", event.target.value === "all" ? "" : event.target.value)}>
               {Object.entries(filters).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+            <select aria-label="Channel filter" className={cn(selectClass, "col-span-2")} value={channel ?? ""} onChange={event => setFilter("channel", event.target.value)}>
+              <option value="">All channels</option>
+              <option value="whatsapp">WhatsApp</option>
+              <option value="sms">SMS</option>
             </select>
             <select aria-label="Lead filter" className={cn(selectClass, "col-span-2")} value={lead ?? ""} onChange={event => setFilter("lead", event.target.value)}>
               <option value="">All leads</option>
               {Object.entries(leads).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select>
-            {branchId && <Button className="col-span-2 w-fit" size="xs" variant="outline" onClick={() => setFilter("branchId", "")}>Show all branches</Button>}
+            <div className="col-span-2 flex flex-wrap gap-1">
+              {branchId && <Button size="xs" variant="outline" onClick={() => setFilter("branchId", "")}>Show all branches</Button>}
+              <Button type="button" variant="ghost" size="xs" onClick={clearFilters}>Clear filters</Button>
+            </div>
           </div>
         )}
       </div>
@@ -191,7 +172,7 @@ function ConversationResults({ selected, filters, queryString, filtered }: {
   }
 
   function renderRow(index: number, start?: number) {
-    const { conversation, contact, tags, extraTags, assignee } = results[index]
+    const { conversation, contact, tags, extraTags } = results[index]
     const sla = conversation.slaDueAt
     const span = sla && conversation.lastInboundAt ? sla - conversation.lastInboundAt : undefined
     const overdue = !!(sla && conversation.needsReply && now >= sla)
@@ -204,16 +185,15 @@ function ConversationResults({ selected, filters, queryString, filtered }: {
         <Link href={deepLinks.conversation(conversation._id) + queryString} prefetch={false}
           data-conversation-link={conversation._id} aria-current={conversation._id === selected ? "page" : undefined}
           onFocus={() => setFocused(conversation._id)} onKeyDown={event => traverse(event, index)}
-          className="relative flex gap-3 rounded-xl px-3 py-2.5 transition-colors before:absolute before:inset-y-2.5 before:left-0 before:hidden before:w-0.5 before:rounded-full before:bg-primary hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-muted aria-[current=page]:before:block">
+          className="relative flex gap-3 rounded-xl px-3 py-2.5 transition-colors before:absolute before:inset-y-2.5 before:-left-2 before:hidden before:w-0.75 before:rounded-r-full before:bg-primary hover:bg-muted/50 aria-[current=page]:bg-muted aria-[current=page]:before:block">
           <ProfileAvatar seed={contact.name} aria-hidden="true" className="size-9" />
           <div className="min-w-0 flex-1 space-y-0.5">
             <div className="flex items-center gap-2">
               <span className="min-w-0 flex-1 truncate text-sm font-medium">{contact.name}{contact.isSample && <span className="ml-1.5 text-xs font-normal text-muted-foreground">(Sample)</span>}</span>
-              <span className="shrink-0 text-[11px] text-muted-foreground"><RelativeTime at={conversation.lastMessageAt} /></span>
+              <span className="shrink-0 text-[11px] text-muted-foreground"><RelativeTime compact at={conversation.lastMessageAt} /></span>
             </div>
             <div className="flex items-start gap-2">
-              <p className="line-clamp-2 min-w-0 flex-1 text-xs leading-snug text-muted-foreground">
-                <ChannelGlyph channel={conversation.lastChannel} className="mr-1 inline size-3 align-[-2px]" />
+              <p className="line-clamp-2 min-w-0 flex-1 text-sm leading-snug text-muted-foreground">
                 {conversation.lastMessagePreview || "New conversation"}
               </p>
               {!!conversation.unreadCount && <span className="mt-0.5 inline-flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-[10px] font-semibold text-primary-foreground">
@@ -221,9 +201,8 @@ function ConversationResults({ selected, filters, queryString, filtered }: {
                 <span aria-hidden="true">{conversation.unreadCount > 99 ? "99+" : conversation.unreadCount}</span>
               </span>}
             </div>
-            {(assignee || overdue || dueSoon || tags.length > 0 || extraTags > 0) && (
+            {(overdue || dueSoon || tags.length > 0 || extraTags > 0) && (
               <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs text-muted-foreground">
-                {assignee && <ProfileAvatar seed={assignee.id} title={assignee.name} role="img" aria-label={`Assigned to ${assignee.name}`} className="size-4" />}
                 {overdue ? <span className="font-medium text-destructive">SLA overdue</span>
                   : dueSoon && <span className="font-medium text-amber-700 dark:text-amber-400">SLA due soon</span>}
                 {tags.map(tag => <TagChip key={tag.id} label={tag.name} />)}
@@ -238,7 +217,20 @@ function ConversationResults({ selected, filters, queryString, filtered }: {
 
   return (
     <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-      {status === "LoadingFirstPage" && <ListSkeleton label="Loading conversations…" rows={5} className="p-3" />}
+      {status === "LoadingFirstPage" && (
+        <div role="status" className="grid gap-0.5 px-2 pt-0.5">
+          <span className="sr-only">Loading conversations…</span>
+          {Array.from({ length: 6 }, (_, index) => (
+            <div key={index} aria-hidden="true" className="flex gap-3 px-3 py-2.5">
+              <Skeleton className="size-9 shrink-0 rounded-full" />
+              <div className="grid flex-1 content-start gap-2 pt-0.5">
+                <Skeleton className="h-3.5 w-2/5 rounded-sm" />
+                <Skeleton className="h-3 w-4/5 rounded-sm" />
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
       {status !== "LoadingFirstPage" && !results.length && (
         <div className="space-y-3 px-4 py-6 text-sm text-muted-foreground">
           <p role="status">{status !== "Exhausted"
@@ -259,7 +251,7 @@ function ConversationResults({ selected, filters, queryString, filtered }: {
         {windowed ? windowRows.map(row => renderRow(row.index, row.start)) : results.map((_, index) => renderRow(index))}
       </ul>}
       {(status === "CanLoadMore" || status === "LoadingMore") && (
-        <Button className="mx-4 my-2" size="sm" variant="outline" loading={status === "LoadingMore"} focusableWhenDisabled
+        <Button className="mx-4 my-2" size="sm" variant="outline" loading={status === "LoadingMore"} loadingText="Loading…" focusableWhenDisabled
           onClick={() => { if (status === "CanLoadMore") loadMore(30) }}>
           Load more
         </Button>

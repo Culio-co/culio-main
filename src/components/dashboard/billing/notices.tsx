@@ -1,11 +1,11 @@
 "use client"
 
-import Link from "next/link"
-import { useState } from "react"
-
 import { api } from "../../../../convex/_generated/api"
 import { usageMeterLabels } from "../../../../convex/lib/plans"
-import { SystemBanner, UsageBanner, useWorkspace, useWorkspaceQueryOutcome } from "../kit"
+import { useWorkspace, useWorkspaceQueryOutcome } from "../kit"
+import { NoticeToast, type Notice } from "../kit/notice-toast"
+
+type Level = 70 | 90 | 100
 
 export function BillingNotices({ ready }: { ready: boolean }) {
   const { businessId, can } = useWorkspace()
@@ -17,116 +17,107 @@ export function BillingNotices({ ready }: { ready: boolean }) {
   return <BaseNotices />
 }
 
+function levelSeverity(level: Level): Notice["severity"] {
+  return level === 100 ? "critical" : level === 90 ? "warning" : "info"
+}
+
+function paymentNotice(canManage: boolean): Notice {
+  return {
+    version: "payment",
+    severity: "critical",
+    message: canManage
+      ? "We could not process your payment."
+      : "We could not process your payment. Ask the workspace owner to update billing.",
+    action: canManage ? { label: "Update billing", href: "/dashboard/billing" } : undefined,
+  }
+}
+
 function BaseNotices() {
-  const { can, usage, entitlements } = useWorkspace()
+  const { businessId, can, usage, entitlements } = useWorkspace()
+  const max = entitlements.limits.contacts ?? null
+  const percent = max && max > 0 ? Math.floor((100 * usage.contactCount) / max) : 0
+  const level: Level | null = percent >= 100 ? 100 : percent >= 90 ? 90 : percent >= 70 ? 70 : null
 
   return (
     <>
-      {entitlements.status === "past_due" && (
-        <SystemBanner severity="critical">
-          We could not process your payment.{" "}
-          {can("billing.manage") ? (
-            <Link href="/dashboard/billing" className="underline">
-              Update billing
-            </Link>
-          ) : (
-            "Contact your workspace owner to update billing."
-          )}
-        </SystemBanner>
-      )}
-      <UsageBanner
-        used={usage.contactCount}
-        max={entitlements.limits.contacts ?? null}
-        label="Contacts"
+      <NoticeToast
+        slot={`${businessId}:payment`}
+        notice={entitlements.status === "past_due" ? paymentNotice(can("billing.manage")) : null}
+      />
+      <NoticeToast
+        slot={`${businessId}:contacts`}
+        notice={
+          level
+            ? {
+                version: String(level),
+                severity: levelSeverity(level),
+                message: `Contacts usage is at ${percent}% (${usage.contactCount} of ${max}).`,
+              }
+            : null
+        }
       />
     </>
   )
 }
 
 function WorkspaceBillingNotices() {
-  const { can } = useWorkspace()
+  const { businessId, can } = useWorkspace()
   const data = useWorkspaceQueryOutcome(api.plans.queries.notices, {})
-  const [dismissed, setDismissed] = useState<string[]>([])
 
   if (!data || data instanceof Error) return <BaseNotices />
 
   const { levels, used, limits, paymentIssue, available } = data
   const canManage = can("billing.manage")
-  const smsNotice = levels.smsCredits
-    ? {
-        key: "smsCredits",
-        level: levels.smsCredits,
-        text:
-          available <= 0
-            ? "No SMS credits are available."
-            : `Only ${available.toLocaleString()} SMS credits are available.`,
-        href: canManage ? "/dashboard/billing?credits=1" : "/dashboard/billing",
-        action: canManage ? "Add credits" : "View billing",
-      }
-    : null
 
   // The workspace switcher shows seat usage.
   const meterKeys = ["contacts", "activeAutomations"] as const
-  const quotaNotices = meterKeys.flatMap((key) => {
-    const level = levels[key]
-    if (!level) return []
-
-    const percentUsed = Math.floor((used[key] / (limits[key] ?? 1)) * 100)
-    return [
-      {
-        key,
-        level,
-        text:
-          level === 100
-            ? `${usageMeterLabels[key]} limit reached.`
-            : `${usageMeterLabels[key]} are at ${percentUsed}% of the plan limit.`,
-        href: "/dashboard/billing",
-        action: "View usage",
-      },
-    ]
-  })
-
-  const notices = [...(smsNotice ? [smsNotice] : []), ...quotaNotices]
-    .filter(({ key, level }) => level !== 70 || !dismissed.includes(key))
-    .sort((a, b) => b.level - a.level)
-    .slice(0, 2)
 
   return (
     <>
-      {paymentIssue && (
-        <SystemBanner severity="critical">
-          We could not process your payment.{" "}
-          {canManage ? (
-            <Link className="underline underline-offset-4" href="/dashboard/billing">
-              Update billing
-            </Link>
-          ) : (
-            "Ask the workspace owner to update billing."
-          )}
-        </SystemBanner>
-      )}
-      {notices.map(({ key, level, text, href, action }) => {
-        const severity = level === 100 ? "critical" : level === 90 ? "warning" : "info"
+      <NoticeToast
+        slot={`${businessId}:payment`}
+        notice={paymentIssue ? paymentNotice(canManage) : null}
+      />
+      <NoticeToast
+        slot={`${businessId}:smsCredits`}
+        notice={
+          levels.smsCredits
+            ? {
+                version: String(levels.smsCredits),
+                severity: levelSeverity(levels.smsCredits),
+                message:
+                  available <= 0
+                    ? "No SMS credits are available."
+                    : `Only ${available.toLocaleString()} SMS credits are available.`,
+                action: canManage
+                  ? { label: "Add credits", href: "/dashboard/billing?credits=1" }
+                  : { label: "View billing", href: "/dashboard/billing" },
+              }
+            : null
+        }
+      />
+      {meterKeys.map((key) => {
+        const level = levels[key]
+        const percentUsed = Math.floor((used[key] / (limits[key] ?? 1)) * 100)
 
         return (
-          <SystemBanner key={key} severity={severity}>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span>{text}</span>
-              <Link href={href} className="font-medium underline underline-offset-4">
-                {action}
-              </Link>
-              {level === 70 && (
-                <button
-                  type="button"
-                  className="ml-auto px-2 underline underline-offset-4"
-                  aria-label={`Dismiss ${text}`}
-                  onClick={() => setDismissed((current) => [...current, key])}
-                >
-                  Dismiss
-                </button>
-              )}
-            </div>
-          </SystemBanner>
+          <NoticeToast
+            key={key}
+            slot={`${businessId}:${key}`}
+            notice={
+              level
+                ? {
+                    version: String(level),
+                    severity: levelSeverity(level),
+                    message:
+                      level === 100
+                        ? `${usageMeterLabels[key]} limit reached.`
+                        : `${usageMeterLabels[key]} are at ${percentUsed}% of the plan limit.`,
+                    action: { label: "View usage", href: "/dashboard/billing" },
+                  }
+                : null
+            }
+          />
         )
       })}
     </>

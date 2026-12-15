@@ -17,7 +17,7 @@ const buttonStyles = cva(
   [
     "group/button inline-flex shrink-0 cursor-pointer items-center justify-center rounded-xl font-medium font-sans!",
     "border border-transparent bg-clip-padding text-sm whitespace-nowrap",
-    "transition-all outline-none select-none focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring/50",
+    "transition-all outline-none select-none focus-visible:border-ring",
     "disabled:pointer-events-none disabled:opacity-50",
     "aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive/20",
     "dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40",
@@ -30,7 +30,7 @@ const buttonStyles = cva(
           ...primaryButtonSurface,
           "normal-case",
           "active:shadow-[inset_0_1px_0_rgb(255_255_255/25%),0_1px_2px_color-mix(in_oklab,var(--button-shadow)_18%,transparent)]",
-          "transition-[filter,translate,box-shadow] hover:brightness-105 focus-visible:border-(color:--button-border)/70 focus-visible:ring-3 focus-visible:ring-primary/35",
+          "transition-[filter,translate,box-shadow] hover:brightness-105 focus-visible:border-(color:--button-border)/70",
           "motion-safe:active:translate-y-px motion-reduce:transition-none",
         ],
         outline:
@@ -40,7 +40,7 @@ const buttonStyles = cva(
         ghost:
           "hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50",
         destructive:
-          "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
+          "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 dark:bg-destructive/20 dark:hover:bg-destructive/30",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
@@ -48,15 +48,17 @@ const buttonStyles = cva(
           "h-10 gap-1.5 px-4 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
         xs: "h-6 gap-1 px-2 text-xs has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
         sm: "h-7 gap-1 px-2.5 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
+        md: "h-9 gap-1.5 px-4 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
         lg: "h-10.5 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
         icon: "size-8",
         "icon-xs": "size-6 [&_svg:not([class*='size-'])]:size-3",
         "icon-sm": "size-7",
+        "icon-md": "size-9",
         "icon-lg": "size-10",
       },
     },
     compoundVariants: [
-      { variant: "default", size: "default", className: "h-9 gap-3" },
+      { variant: "default", size: "default", className: "gap-3" },
     ],
     defaultVariants: {
       variant: "default",
@@ -74,11 +76,17 @@ function Button({
   variant = "default",
   size = "default",
   loading = false,
+  loadingText,
   disabled,
   "aria-busy": ariaBusy,
   children,
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants> & { loading?: boolean }) {
+}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants> & {
+  loading?: boolean
+  /** Replaces the label while loading, led by a spinner. Without it the spinner covers the label instead. */
+  loadingText?: React.ReactNode
+}) {
+  const labelled = loading && loadingText != null
   return (
     <ButtonPrimitive
       data-slot="button"
@@ -87,10 +95,10 @@ function Button({
       aria-busy={loading || ariaBusy}
       {...props}
     >
-      <span className={cn("inline-flex items-center gap-1.5", loading && "opacity-0")}>
-        {children}
+      <span className={cn("inline-flex items-center gap-1.5", loading && !labelled && "opacity-0")}>
+        {labelled ? <><Spinner aria-hidden="true" />{loadingText}</> : children}
       </span>
-      {loading && (
+      {loading && !labelled && (
         <span className="pointer-events-none absolute inset-0 grid place-items-center">
           <Spinner aria-hidden="true" />
         </span>

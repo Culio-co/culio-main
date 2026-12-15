@@ -49,12 +49,12 @@ export function CaptureLinks() {
         <PageBody>
             <PageHeader title="QR codes and links" breadcrumb={<BackLink href="/dashboard/channels">Channels</BackLink>}
                 description="Each code opens a chat with a ready-to-send message, so new leads arrive tagged and attributed."
-                actions={<PermissionGate permission="channels.manage"><Button onClick={() => setOpen(true)}><IconPlus aria-hidden />Generate QR code</Button></PermissionGate>} />
+                actions={<PermissionGate permission="channels.manage"><Button size="md" onClick={() => setOpen(true)}><IconPlus aria-hidden />Generate QR code</Button></PermissionGate>} />
             <DataTable
                 rows={rows} getRowId={row => row._id} loading={status === "LoadingFirstPage"}
                 loadMore={status === "CanLoadMore" ? () => loadMore(25) : undefined} loadingMore={status === "LoadingMore"}
                 empty={<EmptyState icon={<IconQrcode aria-hidden />} title="No QR codes or links yet" body="Create a code for your counter, menu or flyers. Customers scan it and a chat opens with your message ready to send."
-                    actions={<PermissionGate permission="channels.manage"><Button onClick={() => setOpen(true)}><IconPlus aria-hidden />Generate QR code</Button></PermissionGate>} />}
+                    actions={<PermissionGate permission="channels.manage"><Button size="md" onClick={() => setOpen(true)}><IconPlus aria-hidden />Generate QR code</Button></PermissionGate>} />}
                 columns={[
                     { id: "name", header: "Name", accessorFn: row => row.name, cell: ({ row }) => <span className="flex items-center gap-2.5"><CaptureKindIcon kind={row.original.kind} /><Link className="font-medium underline-offset-4 hover:underline" href={`/dashboard/channels/qr/${row.original._id}`}>{row.original.name}</Link></span> },
                     { id: "kind", header: "Type", accessorFn: row => CAPTURE_KIND_LABELS[row.kind], cell: ({ row }) => <span className="text-muted-foreground">{CAPTURE_KIND_LABELS[row.original.kind]}</span> },
@@ -82,7 +82,6 @@ function CreateLinkDialog({ open, onOpenChange, initialKind }: { open: boolean; 
     const [channelId, setChannelId] = useState("")
     const [openingMessage, setOpeningMessage] = useState<string>(CAPTURE_PRESETS[0].openingMessage)
     const [tagIds, setTagIds] = useState<string[]>([])
-    const [assignee, setAssignee] = useState("")
     const [branchId, setBranchId] = useState("")
     const [saving, setSaving] = useState(false)
     const chosenChannel = channelId || connected.find(channel => channel.type === "whatsapp" && channel.isDefault)?._id || connected[0]?._id || ""
@@ -91,7 +90,7 @@ function CreateLinkDialog({ open, onOpenChange, initialKind }: { open: boolean; 
         setSaving(true)
         const result = await run(() => create({
             businessId, kind, name, openingMessage, channelId: chosenChannel as Id<"channels">,
-            tagIds: tagIds as Id<"tags">[], assigneeUserId: assignee || null, branchId: (branchId || null) as Id<"branches"> | null,
+            tagIds: tagIds as Id<"tags">[], branchId: (branchId || null) as Id<"branches"> | null,
         }))
         setSaving(false)
         if (result) {
@@ -107,8 +106,8 @@ function CreateLinkDialog({ open, onOpenChange, initialKind }: { open: boolean; 
                 render={<form onSubmit={event => { event.preventDefault(); void submit() }} />}
                 footer={
                     <DialogFooter>
-                        <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-                        <Button type="submit" loading={saving} disabled={!chosenChannel || !name.trim() || !openingMessage.trim()}>Create</Button>
+                        <Button size="md" type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+                        <Button size="md" type="submit" loading={saving} loadingText="Creating…" disabled={!chosenChannel || !name.trim() || !openingMessage.trim()}>Create</Button>
                     </DialogFooter>
                 }
             >
@@ -156,20 +155,12 @@ function CreateLinkDialog({ open, onOpenChange, initialKind }: { open: boolean; 
                             </div>
                         </fieldset>
                     )}
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        <FormField id="link-assignee" label="Assign leads to">
-                            <select id="link-assignee" className={selectClass} value={assignee} onChange={event => setAssignee(event.target.value)}>
-                                <option value="">Nobody (use auto-assign)</option>
-                                {options?.members.map(member => <option key={member.userId} value={member.userId}>{member.name}</option>)}
-                            </select>
-                        </FormField>
-                        <FormField id="link-branch" label="Branch">
-                            <select id="link-branch" className={selectClass} value={branchId} onChange={event => setBranchId(event.target.value)}>
-                                <option value="">Any branch</option>
-                                {options?.branches.map(branch => <option key={branch._id} value={branch._id}>{branch.name}</option>)}
-                            </select>
-                        </FormField>
-                    </div>
+                    <FormField id="link-branch" label="Branch">
+                        <select id="link-branch" className={selectClass} value={branchId} onChange={event => setBranchId(event.target.value)}>
+                            <option value="">Any branch</option>
+                            {options?.branches.map(branch => <option key={branch._id} value={branch._id}>{branch.name}</option>)}
+                        </select>
+                    </FormField>
                 </div>
             </DialogContent>
         </Dialog>

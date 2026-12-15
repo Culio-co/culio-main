@@ -74,7 +74,7 @@ export function SegmentsList() {
                         ),
                     },
                 ]} />
-            <ConfirmDialog open={!!archiving} onOpenChange={open => { if (!open) setArchiving(null) }} title="Archive this segment?" destructive confirmLabel="Archive"
+            <ConfirmDialog open={!!archiving} onOpenChange={open => { if (!open) setArchiving(null) }} title="Archive this segment?" destructive confirmLabel="Archive" pendingLabel="Archiving…"
                 consequence="It can't be chosen for new campaigns. Campaigns that used it keep their history."
                 onConfirm={async () => { if (archiving) await run(() => archive({ businessId, segmentId: archiving })) }} />
         </PageBody>

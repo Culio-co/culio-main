@@ -23,7 +23,6 @@ export async function getSettings(
       defaultOptOutText: "Reply STOP to opt out.",
       language: "en",
       followUpSlaMinutes: 60,
-      autoAssign: { mode: "none", cursor: 0, memberUserIds: [] },
       requireCampaignApproval: false,
       pauseAutomationOnAgentReply: true,
     },

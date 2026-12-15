@@ -16,14 +16,13 @@ const OPT_OUT = " Reply STOP to opt out.";
 export const SYSTEM_AUTOMATIONS: SystemAutomation[] = [
   {
     systemKey: "lead_capture", name: "Lead capture", category: "lead_capture", channel: "whatsapp", reentry: "after_completion",
-    description: "New enquiry from a QR code or chat link: thank them, ask what they need, assign it and follow up the next day.",
+    description: "New enquiry from a QR code or chat link: thank them, ask what they need and follow up the next day.",
     graph: linearGraph([
       { id: "trigger", type: "trigger", config: { type: "capture_link" } },
       { id: "ask", type: "ask_question", config: { channel: "whatsapp", body: "Thanks for contacting {{business_name}}! Which service are you interested in?", saveAs: "service", expects: "text", timeoutMinutes: 1200 }, next: { reply: "save", timeout: "nudge" } },
       { id: "save", type: "update_contact", config: { field: "preferredService", fromContext: "service" } },
-      { id: "assign", type: "assign_conversation", config: { userId: "auto" } },
       { id: "wait", type: "wait", config: { amount: 1, unit: "days" } },
-      { id: "task", type: "create_task", config: { title: "Follow up with {{first_name}} about {{service}}", dueInMinutes: 0, assignee: "conversation_assignee" }, next: { default: "end" } },
+      { id: "task", type: "create_task", config: { title: "Follow up with {{first_name}} about {{service}}", dueInMinutes: 0, assignee: "owner" }, next: { default: "end" } },
       { id: "nudge", type: "send_whatsapp", config: { body: "Just checking in from {{business_name}}. Reply here whenever you're ready and we'll help." }, next: { default: "end" } },
       { id: "end", type: "stop" },
     ]),
@@ -35,7 +34,7 @@ export const SYSTEM_AUTOMATIONS: SystemAutomation[] = [
       { id: "trigger", type: "trigger", config: { type: "inbound_message", firstMessageOnly: true } },
       { id: "ask", type: "ask_question", config: { channel: "whatsapp", body: "Thanks for your message! We'll get back to you shortly. Is there anything else we should know?", saveAs: "details", expects: "text", timeoutMinutes: 1200 }, next: { reply: "end", timeout: "nudge" } },
       { id: "nudge", type: "send_whatsapp", config: { body: "Hi {{first_name}}, just checking in from {{business_name}}. Do you still need help with your enquiry?" } },
-      { id: "task", type: "create_task", config: { title: "Follow up enquiry from {{first_name}}", dueInMinutes: 60, assignee: "conversation_assignee" } },
+      { id: "task", type: "create_task", config: { title: "Follow up enquiry from {{first_name}}", dueInMinutes: 60, assignee: "owner" } },
       { id: "end", type: "stop" },
     ]),
   },

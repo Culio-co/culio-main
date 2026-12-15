@@ -50,7 +50,7 @@ export function AdminLogin({
           href="/"
           aria-label="Culio home"
           className="grid size-14 place-items-center rounded-full hover:bg-muted
-                     focus-visible:outline-2 focus-visible:outline-offset-5 focus-visible:outline-primary"
+                    "
         >
           <Image
             src="/assets/culio-logo-icon.svg"
@@ -115,7 +115,7 @@ export function AdminLogin({
                        rounded-full border border-border bg-linear-to-b from-card to-surface px-4.5 py-3.5
                        text-[15px] font-medium shadow-xs transition-[border-color,box-shadow,translate]
                        enabled:hover:border-neutral enabled:hover:shadow-sm
-                       focus-visible:outline-2 focus-visible:outline-offset-5 focus-visible:outline-primary
+                      
                        disabled:cursor-wait disabled:opacity-65 motion-safe:enabled:hover:-translate-y-px
                        motion-reduce:transition-none"
           >

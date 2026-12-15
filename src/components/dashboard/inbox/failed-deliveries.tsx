@@ -40,7 +40,7 @@ export function FailedDeliveries({ failures, contactId }: {
       {[...reasons].map(([reason, count]) => <li key={reason}>{reason} · {count}</li>)}
     </ul>
     {can("contacts.export") && business.deletionRequestedAt === undefined && <div className="mt-2 flex flex-wrap items-center gap-2">
-      <Button variant="outline" size="sm" loading={busy} onClick={() => void prepareExport()}>Export affected contact</Button>
+      <Button variant="outline" size="sm" loading={busy} loadingText="Exporting…" onClick={() => void prepareExport()}>Export affected contact</Button>
       {download && download.expiresAt > now &&
         <a href={download.url} download="affected-contact.csv" className="font-medium text-primary underline-offset-4 hover:underline">Download contact CSV</a>}
     </div>}

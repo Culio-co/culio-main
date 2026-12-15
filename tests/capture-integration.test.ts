@@ -56,8 +56,8 @@ test("links on the demo channel: unique code and ref marker, attribution, scans 
   const listed = await owner.as.query(api.capture.queries.list, { businessId, paginationOpts: { cursor: null, numItems: 10 } });
   expect(listed.page.map(row => row._id)).toEqual([second.linkId]);
   await expectAppError(owner.as.mutation(api.capture.mutations.update, { businessId, linkId: created.linkId, name: "x", openingMessage: "y" }), "CONFLICT");
-  await owner.as.mutation(api.capture.mutations.update, { businessId, linkId: second.linkId, name: "Counter (new)", openingMessage: "Hello!", assigneeUserId: owner.id });
-  expect(await t.run(ctx => ctx.db.get(second.linkId))).toMatchObject({ name: "Counter (new)", openingMessage: "Hello!", assigneeUserId: owner.id, code: second.code, refToken: second.refToken });
+  await owner.as.mutation(api.capture.mutations.update, { businessId, linkId: second.linkId, name: "Counter (new)", openingMessage: "Hello!" });
+  expect(await t.run(ctx => ctx.db.get(second.linkId))).toMatchObject({ name: "Counter (new)", openingMessage: "Hello!", code: second.code, refToken: second.refToken });
 });
 
 test("redirect targets for real numbers; links for live channels need a paid plan", async () => {
@@ -86,7 +86,6 @@ test("permissions and validation", async () => {
   await expect(marketer.as.query(api.capture.queries.list, { businessId, paginationOpts: { cursor: null, numItems: 5 } })).resolves.toMatchObject({ page: [] });
   await expectAppError(stranger.as.query(api.capture.queries.presets, { businessId }), "NOT_FOUND");
   await expectAppError(owner.as.mutation(api.capture.mutations.create, { businessId, channelId: whatsappChannelId, ...fields, openingMessage: "x".repeat(301) }), "VALIDATION");
-  await expectAppError(owner.as.mutation(api.capture.mutations.create, { businessId, channelId: whatsappChannelId, ...fields, assigneeUserId: stranger.id }), "VALIDATION");
   const otherOwner = await createUser(t, "other@example.com");
   const other = await createWorkspace(t, otherOwner);
   await expectAppError(owner.as.mutation(api.capture.mutations.create, { businessId, channelId: other.whatsappChannelId, ...fields }), "NOT_FOUND");

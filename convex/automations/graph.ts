@@ -15,9 +15,13 @@ export const SCANNED_TRIGGERS: TriggerType[] = ["inactivity", "date_field"];
 
 export const BLOCK_TYPES = [
   "trigger", "wait", "condition", "send_whatsapp", "send_sms", "ask_question", "tag_contact", "update_contact",
-  "assign_conversation", "create_task", "notify_team", "mark_converted", "stop",
+  "create_task", "notify_team", "mark_converted", "stop",
 ] as const;
 export type BlockType = (typeof BLOCK_TYPES)[number];
+
+/** `create_task` assignee for the workspace owner. Graphs saved before chat assignment was removed use `conversation_assignee`. */
+export const OWNER_ASSIGNEE = "owner";
+export const isOwnerAssignee = (value: unknown) => value === OWNER_ASSIGNEE || value === "conversation_assignee";
 
 export const MAX_NODES = 60;
 export const MAX_STEPS_PER_RUN = 200;
@@ -32,7 +36,7 @@ export const TRIGGER_LABELS: Record<TriggerType, string> = {
 
 export const BLOCK_LABELS: Record<BlockType, string> = {
   trigger: "Trigger", wait: "Wait", condition: "Condition", send_whatsapp: "Send WhatsApp", send_sms: "Send SMS",
-  ask_question: "Ask a question", tag_contact: "Tag contact", update_contact: "Update contact", assign_conversation: "Assign conversation",
+  ask_question: "Ask a question", tag_contact: "Tag contact", update_contact: "Update contact",
   create_task: "Create task", notify_team: "Notify team", mark_converted: "Mark converted", stop: "Stop",
 };
 
@@ -109,7 +113,6 @@ function configError(node: GraphNode): string | null {
       if (!ok) return "Choose the contact field to update.";
       return c.value !== undefined || str(c.fromContext) ? null : "Set the value or the saved answer to use.";
     }
-    case "assign_conversation": return str(c.userId) ? null : "Choose who to assign to.";
     case "create_task":
       if (!str(c.title)) return "Give the task a title.";
       if (!(num(c.dueInMinutes) >= 0)) return "Enter when the task is due.";

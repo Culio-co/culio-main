@@ -17,7 +17,6 @@ export function SwellBadge({ className, children, ...props }: ComponentPropsWith
                 "[--shaft:1] hover:[--shaft:0] focus-visible:[--shaft:0]",
                 "transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.96] active:duration-100 active:ease-out",
                 "motion-reduce:transition-none motion-reduce:active:scale-100",
-                "focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                 className,
             )}
             {...props}

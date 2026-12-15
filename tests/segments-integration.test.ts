@@ -255,14 +255,14 @@ describe("segments with data", () => {
         await ctx.db.insert("campaignRecipients", { businessId, campaignId, contactId, phone: "+233", status: "delivered", updatedAt: 0, repliedAt: contactId === replied ? NOW : undefined });
       }
       const conversationId = await ctx.db.insert("conversations", {
-        businessId, contactId: replied, status: "open", assigneeUserId: null, lastMessageAt: NOW, lastMessagePreview: "x", lastMessageDirection: "inbound",
+        businessId, contactId: replied, status: "open", lastMessageAt: NOW, lastMessagePreview: "x", lastMessageDirection: "inbound",
         lastChannel: "sms", unreadCount: 1, needsReply: true, createdAt: 0,
       });
       await ctx.db.insert("messages", {
         businessId, conversationId, contactId: replied, channelId: smsChannelId, channelType: "sms", direction: "inbound", kind: "text",
         body: "Can I book for Saturday?", status: "received", attempts: 0, sourceType: "customer", createdAt: NOW,
       });
-      await ctx.db.insert("conversions", { businessId, contactId: replied, type: "booking", reactivation: false, markedBy: owner.id, assigneeUserId: null, at: NOW - DAY });
+      await ctx.db.insert("conversions", { businessId, contactId: replied, type: "booking", reactivation: false, markedBy: owner.id, at: NOW - DAY });
     });
     const evaluate = (contactId: Id<"contacts">, rule: Rule) => t.run(async ctx => evaluateContact(ctx, (await ctx.db.get(contactId))!, { match: "all", include: [rule], exclude: [] }));
     expect(await evaluate(replied, { field: "campaignReply", op: "replied", value: campaignId })).toBe(true);

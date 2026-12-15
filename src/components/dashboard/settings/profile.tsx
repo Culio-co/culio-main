@@ -22,8 +22,8 @@ export function ProfileSettings() {
   }
   return <PageBody>
     <PageHeader title="Business profile" description="How your business appears to customers and your team." />
-    <LogoEditor key={businessId} logo={logo} />
-    <SaveForm key={businessId} title="Business details" save={form => save({
+    <LogoEditor key={`logo-${businessId}`} logo={logo} />
+    <SaveForm key={`details-${businessId}`} title="Business details" save={form => save({
       businessId, name: field(form, "name"), industry: field(form, "industry"), country: field(form, "country"),
       city: field(form, "city"), timezone: field(form, "timezone"), currency: field(form, "currency"),
       website: field(form, "website"), brandColor: field(form, "brandColor"),
@@ -61,17 +61,17 @@ function LogoEditor({ logo }: { logo: string | null }) {
   const setLogo = useAction(api.workspace.settings.setLogo)
   const input = useRef<HTMLInputElement>(null)
   const run = useRunAction()
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState<"upload" | "remove">()
   async function update(file?: File) {
     if (file && file.size > 2 * 1024 * 1024) { toast.error("Choose a logo up to 2 MB."); return }
-    setBusy(true)
+    setBusy(file ? "upload" : "remove")
     try {
       if (await run(async () => {
         await setLogo({ businessId, bytes: await file?.arrayBuffer() })
         return true
       })) toast.success(file ? "Logo uploaded." : "Logo removed.")
     } finally {
-      setBusy(false)
+      setBusy(undefined)
       if (input.current) input.current.value = ""
     }
   }
@@ -85,8 +85,8 @@ function LogoEditor({ logo }: { logo: string | null }) {
     <div className="flex flex-wrap gap-2">
       <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" className="hidden"
         onChange={event => { const file = event.target.files?.[0]; if (file) void update(file) }} />
-      <Button variant="outline" onClick={() => input.current?.click()} disabled={busy}>Upload logo</Button>
-      {logo && <Button variant="ghost" onClick={() => update()} disabled={busy}>Remove logo</Button>}
+      <Button size="md" variant="outline" onClick={() => input.current?.click()} disabled={!!busy} loading={busy === "upload"} loadingText="Uploading…">Upload logo</Button>
+      {logo && <Button size="md" variant="ghost" onClick={() => update()} disabled={!!busy} loading={busy === "remove"} loadingText="Removing…">Remove logo</Button>}
     </div>
     </div>
   </section>

@@ -20,7 +20,6 @@ const taskLabels: Record<InboxHelperTask, string> = {
 }
 
 const actionLabels = {
-  assign: "Assign conversation",
   follow_up: "Schedule follow-up",
   convert: "Mark as converted",
   template: "Choose an approved template",
@@ -146,7 +145,7 @@ function HelperContent({ panel, onInsertReply, actions, onApplied }: Pick<Helper
     <div className="space-y-4">
       <div className="grid gap-2 sm:grid-cols-2">
         {Object.entries(taskLabels).map(([key, label]) => (
-          <Button type="button" key={key} variant="outline" aria-pressed={task === key} disabled={busy}
+          <Button size="md" type="button" key={key} variant="outline" aria-pressed={task === key} disabled={busy} loading={busy && task === key} loadingText="Generating…"
             className="justify-start rounded-xl aria-pressed:border-primary/40 aria-pressed:bg-primary/5 aria-pressed:text-primary"
             onClick={() => void generate(key as InboxHelperTask)}>
             {label}
@@ -238,7 +237,7 @@ function LeadReview({ contact, proposed, canEdit, onApplied }: {
         </label>
       ))}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      {canEdit && <Button type="submit" className="w-fit" loading={busy}>Apply to contact</Button>}
+      {canEdit && <Button size="md" type="submit" className="w-fit" loading={busy} loadingText="Applying…">Apply to contact</Button>}
     </form>
   )
 }

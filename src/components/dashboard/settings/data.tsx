@@ -33,7 +33,7 @@ function WorkspaceData() {
     {isOwner && <section className={dangerPanel}>
       <PanelHeading title={<span className="text-destructive">Workspace deletion</span>}
         description={locked ? undefined : "Submit a request to support. Your workspace will become read-only while they review it."}
-        actions={!locked && <Button variant="destructive" onClick={() => setConfirm(true)}>Request workspace deletion</Button>} />
+        actions={!locked && <Button size="md" variant="destructive" onClick={() => setConfirm(true)}>Request workspace deletion</Button>} />
       {locked && <div className="grid gap-1.5 text-sm">
         <p>This workspace is read-only while support reviews its deletion request.</p>
         <p className="text-muted-foreground">{business.deletionNoticeStatus === "sent" ? "Support has been notified." :
@@ -43,7 +43,7 @@ function WorkspaceData() {
     </section>}
     <ConfirmDialog open={confirm} onOpenChange={setConfirm} title="Request workspace deletion?"
       consequence="This puts the workspace in read-only mode, pauses new sends, and emails a deletion request to support."
-      confirmation={confirmation} confirmLabel="Submit deletion request" destructive
+      confirmation={confirmation} confirmLabel="Submit deletion request" pendingLabel="Submitting…" destructive
       onConfirm={async () => { await request({ businessId, confirmation }) }} />
   </PageBody>
 }
@@ -58,8 +58,8 @@ function Imports({ locked }: { locked: boolean }) {
   const date = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: business.timezone })
   return <section className={panel}>
     <PanelHeading title="Contact import history"
-      actions={!locked && <Link href="/dashboard/contacts/import" className={buttonVariants({ variant: "outline" })}>Import contacts</Link>} />
-    {rows.status === "LoadingFirstPage" ? <ListSkeleton label="Loading imports…" /> : !rows.results.length ?
+      actions={!locked && <Link href="/dashboard/contacts/import" className={buttonVariants({ size: "md", variant: "outline" })}>Import contacts</Link>} />
+    {rows.status === "LoadingFirstPage" ? <ListSkeleton bare label="Loading imports…" /> : !rows.results.length ?
       <p className="rounded-xl border border-dashed border-edge px-4 py-6 text-center text-sm text-muted-foreground">No contact imports yet.</p> :
       <ul className="divide-y divide-edge rounded-xl border border-edge">
         {rows.results.map(job => <li key={job._id} className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-3 text-sm">
@@ -73,7 +73,7 @@ function Imports({ locked }: { locked: boolean }) {
           {(job.status === "completed" || job.status === "failed") && (job.counts.skipped > 0 || job.counts.invalid > 0) && !locked && (
             download?.id === job._id
               ? <a className="font-medium text-primary underline underline-offset-4" href={download.url} download="contact-import-errors.csv">Download errors CSV</a>
-              : <Button variant="outline" size="sm" disabled={!!busy} loading={busy === job._id} onClick={async () => {
+              : <Button variant="outline" size="sm" disabled={!!busy} loading={busy === job._id} loadingText="Preparing…" onClick={async () => {
                 setBusy(job._id)
                 try {
                   const result = await run(() => report({ businessId, importId: job._id }))
@@ -84,7 +84,7 @@ function Imports({ locked }: { locked: boolean }) {
         </li>)}
       </ul>}
     {(rows.status === "CanLoadMore" || rows.status === "LoadingMore") &&
-      <div><Button variant="outline" loading={rows.status === "LoadingMore"} onClick={() => rows.loadMore(15)}>Load more imports</Button></div>}
+      <div><Button size="md" variant="outline" loading={rows.status === "LoadingMore"} loadingText="Loading…" onClick={() => rows.loadMore(15)}>Load more imports</Button></div>}
   </section>
 }
 
@@ -102,14 +102,14 @@ function Exports({ locked, canExportContacts }: { locked: boolean; canExportCont
   return <section className={panel}>
     <PanelHeading title="CSV exports" description="Conversation exports contain one row per thread with contact, status, channel, and dates. Download links expire after five minutes." />
     {!locked && <div className="flex flex-wrap gap-2">
-      {canExportContacts && <Button variant="outline" disabled={!!busy} loading={busy === "contact"} onClick={async () => {
+      {canExportContacts && <Button size="md" variant="outline" disabled={!!busy} loading={busy === "contact"} loadingText="Exporting…" onClick={async () => {
         setBusy("contact")
         try {
           const result = await run(() => contactExport({ businessId, selection: { filters: {} } }))
           if (result?.url) setContacts({ url: result.url, count: result.count })
         } finally { setBusy(undefined) }
       }}>Export contacts</Button>}
-      <Button variant="outline" disabled={!!busy || status?.status === "pending"} loading={busy === "conversation"} onClick={async () => {
+      <Button size="md" variant="outline" disabled={!!busy || status?.status === "pending"} loading={busy === "conversation"} loadingText="Exporting…" onClick={async () => {
         setBusy("conversation")
         try {
           const result = await run(() => start({ businessId }))

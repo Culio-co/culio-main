@@ -56,9 +56,9 @@ export function ApiSettings() {
     return (
         <PageBody>
             <PageHeader title="API and webhooks" description="Connect Culio to your own systems: create contacts, send messages and receive events."
-                actions={<Button disabled={data.locked} onClick={() => setCreating(true)}><IconPlus aria-hidden />Create API key</Button>} />
+                actions={<Button size="md" disabled={data.locked} onClick={() => setCreating(true)}><IconPlus aria-hidden />Create API key</Button>} />
             {data.locked && <EmptyState title="The API is on the Pro plan" body="Upgrade to create API keys and webhooks. Existing keys stop working while the plan doesn't include the API."
-                actions={<Button onClick={() => upgrade({ message: "The API and webhooks require a different plan." })}>Upgrade</Button>} />}
+                actions={<Button size="md" onClick={() => upgrade({ message: "The API and webhooks require a different plan." })}>Upgrade</Button>} />}
             <section aria-labelledby="api-keys" className="grid gap-3">
                 <div>
                     <h2 id="api-keys" className="text-base font-medium tracking-tight">API keys</h2>
@@ -90,7 +90,7 @@ export function ApiSettings() {
             }} />
             <SecretDialog secret={secret} onClose={() => setSecret(null)} title="Your new API key" description="Use it as: Authorization: Bearer <key>" />
             <ConfirmDialog open={revoking !== null} onOpenChange={open => { if (!open) setRevoking(null) }} destructive title={`Revoke “${revoking?.name ?? ""}”?`}
-                consequence="Anything using this key stops working immediately. This can't be undone." confirmLabel="Revoke key"
+                consequence="Anything using this key stops working immediately. This can't be undone." confirmLabel="Revoke key" pendingLabel="Revoking…"
                 onConfirm={async () => { if (!revoking) return; const done = await run(() => revoke({ businessId, keyId: revoking._id })); if (done !== undefined) toast.success("Key revoked") }} />
         </PageBody>
     )
@@ -107,8 +107,8 @@ function CreateKeyDialog({ open, onOpenChange, scopes, onCreate }: { open: boole
               render={<form onSubmit={async event => { event.preventDefault(); setPending(true); await onCreate(name, chosen); setPending(false) }} />}
               footer={
                 <DialogFooter>
-                    <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
-                    <Button type="submit" loading={pending} disabled={!name.trim() || chosen.length === 0}>Create key</Button>
+                    <Button size="md" type="button" variant="ghost" onClick={() => onOpenChange(false)}>Cancel</Button>
+                    <Button size="md" type="submit" loading={pending} loadingText="Creating…" disabled={!name.trim() || chosen.length === 0}>Create key</Button>
                 </DialogFooter>
               }
             >

@@ -57,12 +57,12 @@ function WebsiteForm() {
     const [confirm, setConfirm] = useState<"rotate" | "disconnect" | null>(null)
     if (!data) return <Skeleton className="h-64" />
     if (data.locked && !data.connected) {
-        return <EmptyState title="The website form is on the Pro plan" body="Upgrade to turn website enquiries into leads in your Inbox." actions={<Button onClick={() => upgrade({ message: "The website form requires a different plan." })}>Upgrade</Button>} />
+        return <EmptyState title="The website form is on the Pro plan" body="Upgrade to turn website enquiries into leads in your Inbox." actions={<Button size="md" onClick={() => upgrade({ message: "The website form requires a different plan." })}>Upgrade</Button>} />
     }
     if (!data.connected) {
         return (
             <Panel title="Connect your website form" description="New submissions become leads in your Inbox within seconds, with the message, contact details and marketing consent.">
-                <div><Button onClick={() => run(() => connect({ businessId }))}>Create my form</Button></div>
+                <div><Button size="md" onClick={() => run(() => connect({ businessId }))}>Create my form</Button></div>
             </Panel>
         )
     }
@@ -85,14 +85,14 @@ function WebsiteForm() {
                 <p className="text-xs text-muted-foreground">Limits: 30 submissions a minute, 16 KB per request. Repeating the exact same submission within 10 minutes returns 409.</p>
             </Panel>
             <div className="flex flex-wrap items-center gap-2 rounded-xl border border-edge bg-card p-3">
-                <Button variant="outline" onClick={() => setConfirm("rotate")}>Issue a new form address</Button>
-                <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setConfirm("disconnect")}>Disconnect</Button>
+                <Button size="md" variant="outline" onClick={() => setConfirm("rotate")}>Issue a new form address</Button>
+                <Button size="md" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setConfirm("disconnect")}>Disconnect</Button>
             </div>
             <ConfirmDialog open={confirm === "rotate"} onOpenChange={open => { if (!open) setConfirm(null) }} title="Issue a new form address?"
-                consequence="The current snippet stops working straight away. Update your website with the new one." confirmLabel="Issue new address"
+                consequence="The current snippet stops working straight away. Update your website with the new one." confirmLabel="Issue new address" pendingLabel="Issuing…"
                 onConfirm={async () => { const key = await run(() => connect({ businessId, rotate: true })); if (key) toast.success("New address ready") }} />
             <ConfirmDialog open={confirm === "disconnect"} onOpenChange={open => { if (!open) setConfirm(null) }} destructive title="Disconnect the website form?"
-                consequence="Submissions from your website will be rejected until you create a new form." confirmLabel="Disconnect"
+                consequence="Submissions from your website will be rejected until you create a new form." confirmLabel="Disconnect" pendingLabel="Disconnecting…"
                 onConfirm={async () => { await run(() => disconnect({ businessId })) }} />
         </>
     )
@@ -104,7 +104,7 @@ function Webhooks() {
     if (!data) return <Skeleton className="h-64" />
     return (
         <>
-            {data.locked && <EmptyState title="Webhooks are on the Pro plan" body="Upgrade to send Culio events to Zapier and your other tools." actions={<Button onClick={() => upgrade({ message: "Webhooks require a different plan." })}>Upgrade</Button>} />}
+            {data.locked && <EmptyState title="Webhooks are on the Pro plan" body="Upgrade to send Culio events to Zapier and your other tools." actions={<Button size="md" onClick={() => upgrade({ message: "Webhooks require a different plan." })}>Upgrade</Button>} />}
             <WebhooksPanel endpoints={data.endpoints} events={data.events} locked={data.locked} />
             <Panel title="Sending leads into Culio" description="Use the website form address as the URL of a Zapier “Webhooks by Zapier → POST” step.">
                 <div><LinkButton variant="outline" href="/dashboard/integrations/website_form">Open the website form</LinkButton></div>
@@ -144,7 +144,7 @@ export function IntegrationDetail({ integrationKey }: { integrationKey: string }
     else if (card?.comingSoon) {
         body = (
             <EmptyState title="Coming soon" body="We're working on this integration. Tell us you want it and we'll let you know when it's ready."
-                actions={<Button variant="outline" onClick={() => run(() => notifyMe({ businessId, key: integrationKey, interested: !card.interested }))}>{card.interested ? "We'll let you know" : "Notify me"}</Button>} />
+                actions={<Button size="md" variant="outline" onClick={() => run(() => notifyMe({ businessId, key: integrationKey, interested: !card.interested }))}>{card.interested ? "We'll let you know" : "Notify me"}</Button>} />
         )
     } else if (integrationKey === "csv_import") {
         body = <Panel title="Import contacts"><div><LinkButton href={deepLinks.importContacts}>Open the import</LinkButton></div></Panel>

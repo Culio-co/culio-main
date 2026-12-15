@@ -11,7 +11,7 @@ import { findSendChannel } from "../channels/lib";
 import { optOutContact, requireContact, setTags } from "../core/contacts";
 import { getOrCreateConversation } from "../core/conversations";
 import { recordEvent } from "../core/events";
-import { audit, findActiveMember, requirePermission } from "../core/tenancy";
+import { audit, requirePermission } from "../core/tenancy";
 import { fail } from "../lib/errors";
 import { DAY } from "../lib/time";
 import { enqueueMessage, MAX_BODY_LENGTH } from "../messaging/lib";
@@ -22,7 +22,6 @@ import { notifyHotLead } from "../notifications/events";
 import { scheduleConversationFollowUp } from "../tasks/lib";
 import {
   appendInternal,
-  assignConversation,
   recordConversion,
   requireThread,
   setConversationStatus,
@@ -233,7 +232,6 @@ export const sendMessage = mutation({
         actorUserId: actor.userId,
         channel: queued.channelType,
         value: Math.max(0, at - conversation.firstInboundAt),
-        metadata: { assigneeUserId: conversation.assigneeUserId ?? undefined },
       });
     }
     await pauseRunsOnAgentReply(ctx, conversation._id);
@@ -353,20 +351,6 @@ export const simulateInbound = mutation({
   },
 });
 
-export const assign = mutation({
-  args: { ...thread, assigneeUserId: v.union(v.string(), v.null()) },
-  returns: v.null(),
-  handler: async (ctx, args) => {
-    const { actor } = await editableThread(ctx, args);
-    await assignConversation(ctx, {
-      conversationId: args.conversationId,
-      assigneeUserId: args.assigneeUserId,
-      actor,
-    });
-    return null;
-  },
-});
-
 export const setStatus = mutation({
   args: { ...thread, status },
   returns: v.null(),
@@ -400,12 +384,9 @@ type FollowUp = { title: string; dueAt: number; assigneeUserId?: string; note?: 
 async function addFollowUp(ctx: MutationCtx, conversation: Doc<"conversations">, userId: string, fields: FollowUp) {
   if (!Number.isFinite(fields.dueAt) || fields.dueAt <= Date.now())
     fail("VALIDATION", "Choose a follow-up time in the future.");
-  const assigned = !fields.assigneeUserId && conversation.assigneeUserId
-    ? await findActiveMember(ctx, conversation.businessId, conversation.assigneeUserId)
-    : null;
   return scheduleConversationFollowUp(ctx, {
     ...fields, businessId: conversation.businessId, conversationId: conversation._id,
-    assigneeUserId: fields.assigneeUserId ?? assigned?.userId ?? userId, createdBy: userId,
+    assigneeUserId: fields.assigneeUserId ?? userId, createdBy: userId,
   });
 }
 

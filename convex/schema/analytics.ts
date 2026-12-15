@@ -33,6 +33,7 @@ export const analyticsTables = {
     note: v.optional(v.string()), campaignId: v.optional(v.id("campaigns")), automationId: v.optional(v.id("automations")),
     source: v.optional(v.string()), reactivation: v.boolean(),
     branchId: v.optional(v.id("branches")), channel: v.optional(channelType),
-    markedBy: v.union(userId, v.literal("automation")), assigneeUserId: nullableUserId, at: v.number(),
+    markedBy: v.union(userId, v.literal("automation")), at: v.number(),
+    assigneeUserId: v.optional(nullableUserId), // Deprecated: cleared by migrations/removeChatAssignment; delete once it has run.
   }).index("by_business_time", ["businessId", "at"]).index("by_campaign", ["campaignId", "at"]).index("by_contact", ["contactId", "at"]),
 };

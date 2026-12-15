@@ -1,6 +1,5 @@
 "use client"
 
-import { IconUsersGroup } from "@tabler/icons-react"
 import { animate, motion, useMotionValue, useReducedMotion } from "motion/react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -17,11 +16,7 @@ const groups = [
   { label: "Other", items: ["Members", "Settings"] },
 ] as const
 
-const membersHref = "/dashboard/settings/team"
-const destinations = [
-  ...navigation,
-  { label: "Members", href: membersHref, permission: "team.manage", icon: IconUsersGroup },
-] as const
+const destinations = navigation
 
 type SidebarDestination = (typeof destinations)[number]
 
@@ -58,21 +53,13 @@ export const railText = (order = 0) =>
 const GLIDE = { type: "spring", visualDuration: 0.42, bounce: 0 } as const // the same spring the rail tooltip rides
 const SETTLE = { type: "spring", visualDuration: 0.45, bounce: 0.18 } as const
 const HOVER_GRACE = 90
-const highlightClassName = "pointer-events-none absolute inset-x-0 top-0 h-10 rounded-xl"
+export const highlightClassName = "pointer-events-none absolute inset-x-0 top-0 h-10 rounded-xl"
 const getRowTop = (row: HTMLElement, nav: HTMLElement) =>
   row.getBoundingClientRect().top - nav.getBoundingClientRect().top
 
-export function SidebarNavigation({
-  inboxLabel,
-  exclude,
-  onNavigate,
-}: {
-  inboxLabel?: string
-  exclude?: readonly string[]
-  onNavigate?: () => void
-}) {
-  const path = usePathname()
-  const { can } = useWorkspace()
+// One pill marks the current row and glides to the next; another follows the pointer between rows.
+// Rows are the nav's links: the current one carries aria-current="page", and the nav gets data-glide once the pill is placed.
+export function useRowGlide(activeKey: string | undefined, rowCount: number) {
   const reduced = useReducedMotion()
   const navRef = useRef<HTMLElement>(null)
   const hovered = useRef<HTMLElement | null>(null)
@@ -83,31 +70,12 @@ export function SidebarNavigation({
   const activeY = useMotionValue(0)
   const activeOpacity = useMotionValue(0)
 
-  const visibleGroups = groups
-    .map((group) => ({
-      label: group.label,
-      items: group.items.flatMap((label) => {
-        const item = destinations.find((destination) => destination.label === label)
-        if (!item || exclude?.includes(item.href) || (item.permission && !can(item.permission)))
-          return []
-        return [item]
-      }),
-    }))
-    .filter((group) => group.items.length > 0)
-  const rows = visibleGroups.flatMap((group) => group.items)
-  const isCurrent = (item: SidebarDestination) =>
-    isActive(path, item.href) && (item.label !== "Settings" || !isActive(path, membersHref))
-  const activeItem = rows.find(isCurrent)
-  const activeHref = activeItem?.href
-  const activeToolColor = sidebarToolColor(activeItem?.label)
-  const rowCount = rows.length
-
   // One pill marks the current page and glides to the next one. Until it is placed, the row paints its own.
   useLayoutEffect(() => {
     const nav = navRef.current
     if (!nav) return
     nav.dataset.glide = ""
-    const row = activeHref ? nav.querySelector<HTMLElement>('a[aria-current="page"]') : null
+    const row = activeKey ? nav.querySelector<HTMLElement>('a[aria-current="page"]') : null
     if (!row) {
       activePlaced.current = false
       activeOpacity.jump(0)
@@ -119,7 +87,7 @@ export function SidebarNavigation({
     activeOpacity.jump(1)
     activePlaced.current = true
     if (hovered.current === row) animate(hoverOpacity, 0, { duration: 0.15 })
-  }, [activeHref, rowCount, reduced, activeY, activeOpacity, hoverOpacity])
+  }, [activeKey, rowCount, reduced, activeY, activeOpacity, hoverOpacity])
 
   useEffect(
     () => () => {
@@ -157,6 +125,47 @@ export function SidebarNavigation({
     hoverTimer.current = setTimeout(() => animate(hoverOpacity, 0, { duration: 0.2 }), HOVER_GRACE)
   }
 
+  return {
+    navRef,
+    onPointerOver,
+    onPointerOut,
+    activeStyle: { y: activeY, opacity: activeOpacity },
+    hoverStyle: { y: hoverY, opacity: hoverOpacity },
+  }
+}
+
+export function SidebarNavigation({
+  inboxLabel,
+  exclude,
+  onNavigate,
+}: {
+  inboxLabel?: string
+  exclude?: readonly string[]
+  onNavigate?: () => void
+}) {
+  const path = usePathname()
+  const { can } = useWorkspace()
+  const visibleGroups = groups
+    .map((group) => ({
+      label: group.label,
+      items: group.items.flatMap((label) => {
+        const item = destinations.find((destination) => destination.label === label)
+        if (!item || exclude?.includes(item.href) || (item.permission && !can(item.permission)))
+          return []
+        return [item]
+      }),
+    }))
+    .filter((group) => group.items.length > 0)
+  const rows = visibleGroups.flatMap((group) => group.items)
+  const isCurrent = (item: SidebarDestination) =>
+    isActive(path, item.href)
+  const activeItem = rows.find(isCurrent)
+  const activeHref = activeItem?.href
+  const activeToolColor = sidebarToolColor(activeItem?.label)
+  const rowCount = rows.length
+
+  const { navRef, onPointerOver, onPointerOut, activeStyle, hoverStyle } = useRowGlide(activeHref, rowCount)
+
   return (
     <nav
       ref={navRef}
@@ -172,12 +181,12 @@ export function SidebarNavigation({
           activeToolColor,
           activeToolColor ? "bg-(--sidebar-tool-color)/15" : "bg-primary/10",
         )}
-        style={{ y: activeY, opacity: activeOpacity }}
+        style={activeStyle}
       />
       <motion.span
         aria-hidden="true"
         className={cn(highlightClassName, "bg-sidebar-accent")}
-        style={{ y: hoverY, opacity: hoverOpacity }}
+        style={hoverStyle}
       />
       {visibleGroups.map(({ label, items }, index) => {
         const first = rows.indexOf(items[0])
@@ -200,7 +209,7 @@ export function SidebarNavigation({
                 aria-hidden="true"
                 // Align with the left edge of the glyph icons.
                 className={cn(
-                  "mb-1 px-5.25 text-xs/5 font-medium whitespace-nowrap text-muted-foreground uppercase",
+                  "mb-1 px-4 text-xs/5 font-medium whitespace-nowrap text-muted-foreground uppercase",
                   railText(first + 1),
                 )}
               >
@@ -253,7 +262,6 @@ function SidebarNavigationItem({
         onClick={onNavigate}
         className={cn(
           "relative block h-10 overflow-hidden rounded-xl text-sm transition-colors duration-150",
-          "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-sidebar-ring",
           toolColor,
           active
             ? cn(

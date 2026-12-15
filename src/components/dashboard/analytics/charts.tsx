@@ -44,7 +44,7 @@ export function NoData({ children }: { children: ReactNode }) {
 /** "Daily values" disclosure under a chart, styled as a subtle muted toggle. */
 export function DailyValues({ children }: { children: ReactNode }) {
   return <details className="group text-sm">
-    <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+    <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-md text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
       <IconChevronDown aria-hidden className="size-4 transition-transform group-open:rotate-180" />Daily values
     </summary>
     <div className="mt-2 max-h-56 overflow-auto rounded-lg border border-edge">{children}</div>

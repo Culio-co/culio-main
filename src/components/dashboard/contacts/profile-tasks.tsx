@@ -16,6 +16,7 @@ import {
   useWorkspacePaginatedQuery,
 } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
+import { DatePicker } from "@/components/ui/date-picker"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import {
@@ -101,10 +102,10 @@ export function ScheduleFollowUp({
         render={<form onSubmit={save} />}
         footer={
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
+            <Button size="md" type="button" variant="outline" onClick={onClose} disabled={saving}>
               Cancel
             </Button>
-            <Button loading={saving} type="submit">
+            <Button size="md" loading={saving} loadingText="Scheduling…" type="submit">
               Schedule follow-up
             </Button>
           </DialogFooter>
@@ -129,7 +130,7 @@ export function ScheduleFollowUp({
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="grid gap-1.5 text-sm">
               Due date
-              <Input type="date" name="date" defaultValue={defaultDay} required />
+              <DatePicker name="date" defaultValue={defaultDay} required />
             </label>
             <label className="grid gap-1.5 text-sm">
               Due time
@@ -230,7 +231,7 @@ export function NotesAndTasks({
                 onChange={(event) => setNote(event.target.value)}
               />
             </label>
-            <Button type="submit" className="w-fit" loading={adding} disabled={!note.trim() || adding}>
+            <Button size="md" type="submit" className="w-fit" loading={adding} loadingText="Adding…" disabled={!note.trim() || adding}>
               Add note
             </Button>
           </form>
@@ -266,7 +267,7 @@ export function NotesAndTasks({
         title="Tasks"
         action={
           canEdit && (
-            <Button variant="outline" onClick={onSchedule}>
+            <Button size="md" variant="outline" onClick={onSchedule}>
               Schedule follow-up
             </Button>
           )
@@ -308,11 +309,11 @@ export function NotesAndTasks({
             ))}
           </ul>
         ) : (
-          status === "LoadingFirstPage" ? <ListSkeleton label="Loading tasks…" />
+          status === "LoadingFirstPage" ? <ListSkeleton bare label="Loading tasks…" />
             : <p role="status" className="text-sm text-muted-foreground">No tasks yet.</p>
         )}
         {(status === "CanLoadMore" || status === "LoadingMore") && (
-          <Button
+          <Button size="md"
             variant="outline"
             className="w-fit"
             disabled={status === "LoadingMore"}
@@ -330,7 +331,7 @@ export function NotesAndTasks({
           }}
           title="Delete this note?"
           consequence="The note will be removed from this contact."
-          confirmLabel="Delete note"
+          confirmLabel="Delete note" pendingLabel="Deleting…"
           destructive
           onConfirm={async () => {
             await remove({ businessId, contactId, noteId: deleting._id })
@@ -350,7 +351,7 @@ export function NotesAndTasks({
             render={<form onSubmit={saveAssignment} />}
             footer={
               <DialogFooter>
-                <Button
+                <Button size="md"
                   type="button"
                   variant="outline"
                   onClick={() => setEditingTask(undefined)}
@@ -358,7 +359,7 @@ export function NotesAndTasks({
                 >
                   Cancel
                 </Button>
-                <Button type="submit" loading={taskBusy}>
+                <Button size="md" type="submit" loading={taskBusy} loadingText="Reassigning…">
                   Reassign
                 </Button>
               </DialogFooter>

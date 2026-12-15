@@ -3,17 +3,9 @@ import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { contactDisplayName, requireContact } from "../core/contacts";
 import { appendMessage } from "../core/conversations";
 import { bumpEntityStat, recordEvent } from "../core/events";
-import {
-  audit,
-  auditActor,
-  can,
-  findActiveMember,
-  type Actor,
-} from "../core/tenancy";
+import { audit, auditActor, type Actor } from "../core/tenancy";
 import { fail } from "../lib/errors";
 import { DAY } from "../lib/time";
-import { notify } from "../notifications/lib";
-import { getSettings, listActiveMembers } from "../workspace/lib";
 
 export async function requireThread(
   ctx: QueryCtx,
@@ -62,112 +54,6 @@ export async function appendInternal(
     },
     { preservePreview: kind === "system" },
   );
-}
-
-async function selectAssignee(
-  ctx: MutationCtx,
-  conversation: Doc<"conversations">,
-  contactBranchId?: Id<"branches">,
-) {
-  const settings = await getSettings(ctx, conversation.businessId);
-  const policy = settings.messaging.autoAssign;
-  const branchId = conversation.branchId ?? contactBranchId;
-  if (
-    policy.mode === "none" ||
-    (policy.mode === "branch" && !branchId)
-  )
-    return null;
-  const members = (
-    await listActiveMembers(ctx, conversation.businessId)
-  ).filter((member) => can(member.role, "inbox.manage"));
-  const byId = new Map(members.map((member) => [member.userId, member]));
-  const pool =
-    policy.mode === "branch"
-      ? members.filter((member) =>
-          member.branchIds.some((branch) => branch === branchId),
-        )
-      : [...new Set(policy.memberUserIds)].flatMap((id) =>
-          byId.has(id) ? [byId.get(id)!] : [],
-        );
-  if (!pool.length) return null;
-  const cursor =
-    Number.isSafeInteger(policy.cursor) && policy.cursor >= 0
-      ? policy.cursor
-      : 0;
-  const member = pool[cursor % pool.length];
-  await ctx.db.patch(settings._id, {
-    messaging: {
-      ...settings.messaging,
-      autoAssign: { ...policy, cursor: (cursor % pool.length) + 1 },
-    },
-  });
-  return member;
-}
-
-export async function assignConversation(
-  ctx: MutationCtx,
-  args: {
-    conversationId: Id<"conversations">;
-    assigneeUserId: string | null | "auto";
-    actor: Actor;
-  },
-): Promise<void> {
-  const { conversation, contact } = await threadById(ctx, args.conversationId);
-  if (args.assigneeUserId === "auto" && conversation.assigneeUserId !== null)
-    return;
-  const member =
-    args.assigneeUserId === "auto"
-      ? await selectAssignee(ctx, conversation, contact.branchId)
-      : args.assigneeUserId
-        ? await findActiveMember(
-            ctx,
-            conversation.businessId,
-            args.assigneeUserId,
-          )
-        : null;
-  if (
-    args.assigneeUserId !== "auto" &&
-    args.assigneeUserId !== null &&
-    (!member || !can(member.role, "inbox.manage"))
-  )
-    fail("NOT_FOUND", "Choose an active team member with Inbox access.");
-  const target = member?.userId ?? null;
-  if (conversation.assigneeUserId === target) return;
-  const at = Date.now();
-  const summary = member
-    ? `Assigned to ${member.name}.`
-    : "Conversation unassigned.";
-  await ctx.db.patch(conversation._id, { assigneeUserId: target });
-  await appendInternal(ctx, conversation, summary, args.actor, "system");
-  await audit(ctx, {
-    businessId: conversation.businessId,
-    ...auditActor(args.actor),
-    action: "conversation.assigned",
-    entityType: "conversation",
-    entityId: conversation._id,
-    summary,
-    metadata: { assigneeUserId: target },
-  });
-  await recordEvent(ctx, {
-    businessId: conversation.businessId,
-    type: "conversation.assigned",
-    summary,
-    at,
-    showInFeed: true,
-    contactId: contact._id,
-    conversationId: conversation._id,
-    actorUserId: args.actor.userId,
-    metadata: { assigneeUserId: target ?? undefined },
-  });
-  if (member && member.userId !== args.actor.userId) {
-    await notify(ctx, {
-      businessId: conversation.businessId,
-      type: "conversation_assigned",
-      to: { userIds: [member.userId] },
-      title: `Conversation with ${contactDisplayName(contact)} assigned to you`,
-      href: "/dashboard/inbox/" + conversation._id,
-    });
-  }
 }
 
 const statusLabels: Record<Doc<"conversations">["status"], string> = {
@@ -223,7 +109,6 @@ export async function setConversationStatus(
         0,
         at - (conversation.firstInboundAt ?? conversation.createdAt),
       ),
-      metadata: { assigneeUserId: conversation.assigneeUserId ?? undefined },
     });
   }
 }
@@ -355,7 +240,6 @@ export async function recordConversion(
   const reactivation = message
     ? await wasDormant(ctx, contact, message)
     : false;
-  const assigneeUserId = conversation?.assigneeUserId ?? null;
   const source = contact.source;
   const id = await ctx.db.insert("conversions", {
     businessId,
@@ -373,7 +257,6 @@ export async function recordConversion(
     reactivation,
     source,
     markedBy: actor.userId ?? "automation",
-    assigneeUserId,
   });
   if (conversation && conversation.status !== "spam")
     await setConversationStatus(ctx, {
@@ -437,7 +320,6 @@ export async function recordConversion(
     showInFeed: true,
     summary,
     metadata: {
-      assigneeUserId: assigneeUserId ?? undefined,
       conversionType: args.type,
       currency: args.valueMinor === undefined ? undefined : business.currency,
       reactivation,

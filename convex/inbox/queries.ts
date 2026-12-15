@@ -29,7 +29,7 @@ const statusFilter = lit(
 );
 const filter = v.union(
   statusFilter,
-  lit("all", "unassigned", "unassigned_open", "mine", "follow_up_due", "sla_breached", "hot_waiting"),
+  lit("all", "follow_up_due", "sla_breached", "hot_waiting"),
 );
 const lead = lit(
   "new_lead",
@@ -65,7 +65,6 @@ const contactSummary = v.object({
 const row = v.object({
   conversation: conversationDoc,
   contact: contactSummary,
-  assignee: v.union(v.null(), v.object({ id: v.string(), name: v.string() })),
   tags: v.array(tagSummary),
   extraTags: v.number(),
 });
@@ -78,28 +77,10 @@ function findRows(
     businessId: Id<"businesses">;
     filter?: string;
     now: number;
-    userId: string;
   },
 ) {
-  const { businessId, filter, now, userId } = args;
+  const { businessId, filter, now } = args;
   const threads = ctx.db.query("conversations");
-  if (filter === "unassigned_open")
-    return threads.withIndex("by_business_assignee_status_unread", q =>
-      q.eq("businessId", businessId).eq("assigneeUserId", null).eq("status", "open"));
-  if (filter === "unassigned" || filter === "mine")
-    return threads
-      .withIndex("by_business_assignee_last", (q) =>
-        q
-          .eq("businessId", businessId)
-          .eq("assigneeUserId", filter === "mine" ? userId : null),
-      )
-      .filter((q) =>
-        q.and(
-          q.neq(q.field("status"), "closed"),
-          q.neq(q.field("status"), "spam"),
-        ),
-      )
-      .order("desc");
   if (filter === "sla_breached" || filter === "hot_waiting")
     return threads
       .withIndex("by_business_needs_reply", q => q.eq("businessId", businessId).eq("needsReply", true))
@@ -173,7 +154,7 @@ export const list = query({
   },
   returns: paginationResultValidator(row),
   handler: async (ctx, args) => {
-    const { user, business } = await requirePermission(
+    const { business } = await requirePermission(
       ctx,
       args.businessId,
       "inbox.manage",
@@ -188,11 +169,7 @@ export const list = query({
       args.search?.trim().slice(0, 120).toLowerCase() ?? "",
       business.country,
     );
-    const page = await findRows(ctx, {
-      ...args,
-      now,
-      userId: user._id,
-    }).paginate({
+    const page = await findRows(ctx, { ...args, now }).paginate({
       ...args.paginationOpts,
       numItems: Math.min(60, args.paginationOpts.numItems),
       maximumRowsRead: Math.min(
@@ -221,19 +198,9 @@ export const list = query({
             (conversation.leadTemperature ?? contact.leadTemperature)
         )
           return null;
-        const [assignment, tags] = await Promise.all([
-          conversation.assigneeUserId
-            ? ctx.db
-                .query("businessMembers")
-                .withIndex("by_business_user", (q) =>
-                  q
-                    .eq("businessId", args.businessId)
-                    .eq("userId", conversation.assigneeUserId!),
-                )
-                .first()
-            : null,
-          Promise.all(contact.tagIds.slice(0, 2).map((id) => ctx.db.get(id))),
-        ]);
+        const tags = await Promise.all(
+          contact.tagIds.slice(0, 2).map((id) => ctx.db.get(id)),
+        );
         return {
           conversation,
           contact: {
@@ -246,9 +213,6 @@ export const list = query({
             lifecycleStage: contact.lifecycleStage,
             isSample: contact.isSample,
           },
-          assignee: assignment
-            ? { id: assignment.userId, name: assignment.name }
-            : null,
           tags: tags.flatMap((tag) =>
             tag?.businessId === args.businessId
               ? [{ id: tag._id, name: tag.name, color: tag.color }]
@@ -279,37 +243,27 @@ async function badgeCount(ctx: QueryCtx, rows: Doc<"conversations">[]) {
 export const counts = query({
   args: { businessId, now: v.optional(v.number()) },
   returns: v.object({
-    unassigned: v.number(),
-    mineUnread: v.number(),
+    unread: v.number(),
     slaBreached: v.number(),
   }),
   handler: async (ctx, args) => {
-    const { user } = await requirePermission(
-      ctx,
-      args.businessId,
-      "inbox.manage",
-    );
+    await requirePermission(ctx, args.businessId, "inbox.manage");
     const now = Math.min(args.now ?? Date.now(), Date.now());
-    const byAssignee = (id: string | null, onlyUnread: boolean) =>
+    const [unread, overdue] = await Promise.all([
       Promise.all(
         activeStatuses.map((status) =>
           ctx.db
             .query("conversations")
-            .withIndex("by_business_assignee_status_unread", (q) => {
-              const range = q
+            .withIndex("by_business_status_unread", (q) =>
+              q
                 .eq("businessId", args.businessId)
-                .eq("assigneeUserId", id)
-                .eq("status", status);
-              return onlyUnread ? range.gt("unreadCount", 0) : range;
-            })
+                .eq("status", status)
+                .gt("unreadCount", 0),
+            )
             .order("desc")
             .take(badgeMax),
         ),
-      ).then((pages) => pages.flat());
-
-    const [unassigned, unread, overdue] = await Promise.all([
-      byAssignee(null, false),
-      byAssignee(user._id, true),
+      ).then((pages) => pages.flat()),
       Promise.all(
         activeStatuses.map((status) =>
           ctx.db
@@ -327,10 +281,10 @@ export const counts = query({
         ),
       ).then((pages) => pages.flat()),
     ]);
-    const [unassignedCount, mineUnread, slaBreached] = await Promise.all(
-      [unassigned, unread, overdue].map((rows) => badgeCount(ctx, rows)),
+    const [unreadCount, slaBreached] = await Promise.all(
+      [unread, overdue].map((rows) => badgeCount(ctx, rows)),
     );
-    return { unassigned: unassignedCount, mineUnread, slaBreached };
+    return { unread: unreadCount, slaBreached };
   },
 });
 
@@ -431,7 +385,6 @@ export const aiContext = query({
       conversation: {
         channel: conversation.lastChannel,
         status: conversation.status,
-        assigned: conversation.assigneeUserId !== null,
         followUpScheduled: conversation.followUpAt !== undefined,
       },
       contact: {

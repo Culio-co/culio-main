@@ -98,8 +98,8 @@ function EditorForm({ template, initial }: { template?: Doc<"templates">; initia
                 actions={template && can("templates.manage") && (
                     <div className="flex flex-wrap items-center gap-2">
                         <StatusBadge status={status === "submitted" ? "pending_approval" : status!} />
-                        {status !== "archived" && <Button variant="ghost" onClick={() => setArchiving(true)}>Archive</Button>}
-                        <Button variant="outline" onClick={async () => { const id = await run(() => duplicate({ businessId, templateId: template._id })); if (id) router.push(`/dashboard/templates/${id}`) }}>Duplicate</Button>
+                        {status !== "archived" && <Button size="md" variant="ghost" onClick={() => setArchiving(true)}>Archive</Button>}
+                        <Button size="md" variant="outline" onClick={async () => { const id = await run(() => duplicate({ businessId, templateId: template._id })); if (id) router.push(`/dashboard/templates/${id}`) }}>Duplicate</Button>
                     </div>
                 )} />
             {status === "rejected" && <SystemBanner severity="critical">Rejected: {template?.rejectionReason ?? "No reason given."} Edit the message and resubmit.</SystemBanner>}
@@ -183,12 +183,12 @@ function EditorForm({ template, initial }: { template?: Doc<"templates">; initia
                     {editable && (
                         <div className="flex flex-wrap items-center justify-end gap-2 rounded-xl border border-edge bg-card p-3">
                             {template && whatsapp && (status === "draft" || status === "rejected") && (
-                                <Button type="button" variant="outline" disabled={dirty || errors.length > 0} title={dirty ? "Save your changes first" : undefined}
+                                <Button size="md" type="button" variant="outline" disabled={dirty || errors.length > 0} title={dirty ? "Save your changes first" : undefined}
                                     onClick={async () => { const done = await run(() => submit({ businessId, templateId: template._id })); if (done !== undefined) toast.success("Submitted for approval") }}>
                                     Submit for approval
                                 </Button>
                             )}
-                            <Button type="submit" loading={saving} disabled={errors.length > 0 || (!!template && !dirty)}>{template ? "Save changes" : "Create template"}</Button>
+                            <Button size="md" type="submit" loading={saving} loadingText={template ? "Saving…" : "Creating…"} disabled={errors.length > 0 || (!!template && !dirty)}>{template ? "Save changes" : "Create template"}</Button>
                         </div>
                     )}
                 </form>
@@ -198,7 +198,7 @@ function EditorForm({ template, initial }: { template?: Doc<"templates">; initia
                     {form.channel !== "whatsapp" && <PhonePreview channel="sms" body={(form.channel === "both" && form.smsBody ? form.smsBody : form.body) + (form.footer ? `\n${form.footer}` : "")} senderName="Your business" />}
                 </Panel>
             </div>
-            {template && <ConfirmDialog open={archiving} onOpenChange={setArchiving} title="Archive this template?" destructive confirmLabel="Archive"
+            {template && <ConfirmDialog open={archiving} onOpenChange={setArchiving} title="Archive this template?" destructive confirmLabel="Archive" pendingLabel="Archiving…"
                 consequence="It disappears from pickers. Campaigns that already used it keep their history."
                 onConfirm={async () => { await run(() => archive({ businessId, templateId: template._id })); router.push("/dashboard/templates") }} />}
         </PageBody>

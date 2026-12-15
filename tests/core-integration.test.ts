@@ -295,7 +295,7 @@ describe("conversations", () => {
     const { contactId } = await t.run(ctx => upsertContactByPhone(ctx, { businessId, phone: "0241234567", source: "manual", actor: system }));
     const conversationId = await t.run(ctx => getOrCreateConversation(ctx, { businessId, contactId, channelType: "whatsapp" }));
     expect(await t.run(ctx => getOrCreateConversation(ctx, { businessId, contactId, channelType: "sms" }))).toBe(conversationId);
-    expect(await t.run(ctx => ctx.db.get(conversationId))).toMatchObject({ status: "open", assigneeUserId: null, unreadCount: 0, needsReply: false, lastChannel: "whatsapp" });
+    expect(await t.run(ctx => ctx.db.get(conversationId))).toMatchObject({ status: "open", unreadCount: 0, needsReply: false, lastChannel: "whatsapp" });
 
     await t.run(ctx => ctx.db.patch(conversationId, { status: "closed" }));
     const inboundId = await t.run(ctx => appendMessage(ctx, {
@@ -387,9 +387,9 @@ describe("events and rollups", () => {
     expect(rollupsFor({ businessId, type: "campaign.launched", summary: "", metadata: { strategy: "whatsapp_then_sms", goal: "winback" } }))
       .toEqual([{ metric: "campaigns_sent", dims: ["channel:whatsapp_then_sms", "goal:winback"], count: 1, sum: 0 }]);
     expect(rollupsFor({ businessId, type: "campaign.completed", summary: "" })).toEqual([]);
-    expect(rollupsFor({ businessId, type: "conversation.closed", summary: "", value: 5000, metadata: { assigneeUserId: "u1" } })).toEqual([
-      { metric: "conversations_closed", dims: ["assignee:u1"], count: 1, sum: 0 },
-      { metric: "resolution", dims: ["assignee:u1"], count: 1, sum: 5000 },
+    expect(rollupsFor({ businessId, type: "conversation.closed", summary: "", value: 5000, channel: "sms" })).toEqual([
+      { metric: "conversations_closed", dims: ["channel:sms"], count: 1, sum: 0 },
+      { metric: "resolution", dims: ["channel:sms"], count: 1, sum: 5000 },
     ]);
     expect(rollupsFor({ businessId, type: "capture.scanned", summary: "", captureLinkId: "l1" as Id<"captureLinks">, metadata: { kind: "qr" } }))
       .toEqual([{ metric: "capture_scans", dims: ["link:l1", "kind:qr"], count: 1, sum: 0 }]);
@@ -408,7 +408,7 @@ describe("events and rollups", () => {
     for (let index = 0; index < 6; index++) {
       await t.run(ctx => recordEvent(ctx, {
         businessId, type: "conversion.recorded", at: at + index, summary: "Booked", contactId, campaignId, source: "qr", value: 1000,
-        metadata: { conversionType: "booking", reactivation: index % 2 === 0, assigneeUserId: "u1", goal: "winback" },
+        metadata: { conversionType: "booking", reactivation: index % 2 === 0, goal: "winback" },
       }));
     }
     await t.run(ctx => recordEvent(ctx, { businessId, type: "conversion.recorded", at: Date.parse("2026-11-26T03:00:00Z"), summary: "Sale", contactId, value: 500, source: "manual" }));
@@ -419,7 +419,7 @@ describe("events and rollups", () => {
     expect(revenue).toEqual([{ day: "2026-11-25", count: 6, sum: 6000 }, { day: "2026-11-26", count: 0, sum: 0 }]);
     const reactivated = await t.run(ctx => readStats(ctx, { businessId, metric: "reactivated", dim: "all", fromDay: "2026-11-25", toDay: "2026-11-25" }));
     expect(reactivated[0].count).toBe(3);
-    for (const dim of ["source:qr", "assignee:u1", "type:booking", "goal:winback"]) {
+    for (const dim of ["source:qr", "type:booking", "goal:winback"]) {
       const [row] = await t.run(ctx => readStats(ctx, { businessId, metric: "conversions", dim, fromDay: "2026-11-25", toDay: "2026-11-25" }));
       expect(row.count, dim).toBe(6);
     }

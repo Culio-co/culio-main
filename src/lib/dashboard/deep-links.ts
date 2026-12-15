@@ -21,6 +21,7 @@ export const deepLinks = {
   addContact: link("contacts", { new: "1" }),
   importContacts: link("contacts/import"),
   importContactsDialog: link("contacts/import", { dialog: "1" }),
+  importContactsJson: link("contacts/import", { format: "json" }),
   contact: (id: string) => link("contacts/" + encodeURIComponent(id)),
   conversation: (id: string) => link("inbox/" + encodeURIComponent(id)),
   campaignDetail: (id: string) => link("campaigns/" + encodeURIComponent(id)),
@@ -28,6 +29,6 @@ export const deepLinks = {
   segmentDetail: (id: string) => link("segments/" + encodeURIComponent(id)),
   automationDetail: (id: string) => link("automations/" + encodeURIComponent(id)),
   message: (contactId: string) => link("inbox", { contactId }),
-  invite: link("settings/team", { invite: "1" }),
+  invite: link("members", { invite: "1" }),
   plans: (highlight?: string) => link("billing/plans", { highlight }),
 }

@@ -36,7 +36,7 @@ export function CreditDialog({ open, onOpenChange, packs, canGrant }: {
           <span className="text-xs text-muted-foreground">Contact for pricing</span>
         </label>)}
       </fieldset>
-      <a className={buttonVariants({ className: "w-full" })} href={email}>Contact us to add credits</a>
+      <a className={buttonVariants({ size: "md", className: "w-full" })} href={email}>Contact us to add credits</a>
       {canGrant && <form className="grid gap-2 rounded-xl border border-dashed border-edge bg-muted/30 p-3" method="post" onSubmit={async event => {
         event.preventDefault()
         if (busy) return
@@ -57,7 +57,7 @@ export function CreditDialog({ open, onOpenChange, packs, canGrant }: {
           <label className="grid min-w-0 flex-1 gap-1.5 text-sm font-medium">Sandbox credits
             <Input type="number" min={1} max={1000} step={1} required value={amount} onChange={event => setAmount(event.target.value)} className="bg-card font-normal" />
           </label>
-          <Button type="submit" variant="outline" loading={busy}>Grant test credits</Button>
+          <Button size="md" type="submit" variant="outline" loading={busy} loadingText="Granting…">Grant test credits</Button>
         </div>
       </form>}
     </DialogContent>

@@ -1,11 +1,3 @@
-body:has([data-dashboard-shell]) {
-  --destructive: #a5261d;
-}
-
-.dark body:has([data-dashboard-shell]) {
-  --destructive: #ff8074;
-}
-
 [data-dashboard-shell] {
   --dashboard-nav-height: 3.5rem;
 }

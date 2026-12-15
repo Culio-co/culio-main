@@ -168,7 +168,7 @@ function AddBusinessDialog({
           <p className="text-sm text-muted-foreground">
             Uses the location, time zone and currency of {business.name}.
           </p>
-          <Button type="submit" loading={saving} disabled={!name.trim()}>
+          <Button size="md" type="submit" loading={saving} loadingText="Creating…" disabled={!name.trim()}>
             Create business
           </Button>
         </form>

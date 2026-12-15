@@ -1,30 +1,31 @@
 "use client"
 
+import { SearchIcon } from "@/components/ui/search-icon"
 import { useState, type ReactNode } from "react"
 import type * as React from "react"
 import { usePathname, useSearchParams } from "next/navigation"
 import { api } from "../../../../convex/_generated/api"
 import { useWorkspacePaginatedQuery, useWorkspaceQuery } from "./workspace"
 import { Input } from "@/components/ui/input"
+import { DatePicker } from "@/components/ui/date-picker"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog"
 import { cn } from "@/lib/utils"
-import { IconSearch } from "@tabler/icons-react"
 
 /** A native select dressed like the dashboard's pill controls. */
 export const selectClassName = cn(
-  "h-8 max-w-full min-w-0 cursor-pointer appearance-none rounded-lg border border-edge bg-card bg-[length:1rem] bg-[right_0.5rem_center] bg-no-repeat py-1 pr-8 pl-2.5 text-sm shadow-xs",
+  "h-8 max-w-full min-w-0 cursor-pointer appearance-none rounded-lg border border-edge bg-card bg-[length:1rem] bg-[right_0.5rem_center] bg-no-repeat py-1 pr-8 pl-2.5 text-sm",
   "bg-[url(data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27%238a8a8a%27%20stroke-width%3D%272%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M8%209l4-4%204%204M16%2015l-4%204-4-4%27%2F%3E%3C%2Fsvg%3E)]",
-  "hover:bg-muted/40 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:outline-none",
+  "hover:bg-muted/40 focus-visible:border-primary",
   "disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive dark:bg-input/30",
 )
 
 /** A search box with a leading magnifier, sized for page toolbars. */
-export function SearchField({ className, label, ...props }: React.ComponentProps<"input"> & { label: string }) {
+export function SearchField({ className, inputClassName, label, pill, ...props }: React.ComponentProps<"input"> & { label: string; pill?: boolean; inputClassName?: string }) {
   return (
     <div className={cn("relative min-w-0 flex-1 basis-56 sm:max-w-xs", className)}>
-      <IconSearch aria-hidden className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-      <Input aria-label={label} type="search" {...props} className="h-8 rounded-lg border-edge bg-card pl-8 shadow-xs" />
+      <SearchIcon aria-hidden className={cn("pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground", pill && "left-3")} />
+      <Input aria-label={label} type="search" {...props} className={cn("h-8 rounded-lg border-edge bg-card pl-8", pill && "h-10 rounded-full pr-3 pl-9 focus-visible:ring-2 focus-visible:ring-primary/50", inputClassName)} />
     </div>
   )
 }
@@ -47,6 +48,7 @@ export function ConfirmDialog({
   consequence,
   count,
   confirmLabel,
+  pendingLabel,
   confirmation,
   destructive,
   onConfirm,
@@ -57,6 +59,8 @@ export function ConfirmDialog({
   consequence: string
   count?: number
   confirmLabel: string
+  /** Shown beside a spinner while onConfirm runs, e.g. "Deleting…". */
+  pendingLabel: string
   confirmation?: string
   destructive?: boolean
   onConfirm: () => Promise<void> | void
@@ -92,12 +96,12 @@ export function ConfirmDialog({
         className="max-md:h-dvh max-md:max-w-full max-md:content-start"
         footer={
           <DialogFooter>
-            <Button variant="outline" disabled={pending} onClick={() => { setTyped(""); setError(""); onOpenChange(false) }}>
+            <Button size="md" variant="outline" disabled={pending} onClick={() => { setTyped(""); setError(""); onOpenChange(false) }}>
               Cancel
             </Button>
-            <Button
+            <Button size="md"
               variant={destructive ? "destructive" : "default"}
-              loading={pending}
+              loading={pending} loadingText={pendingLabel}
               disabled={!!confirmation && typed !== confirmation}
               onClick={confirm}
             >
@@ -130,6 +134,7 @@ export function StepWizard({
   stepOffset = 0,
   totalSteps,
   finishLabel = "Finish",
+  finishPendingLabel = "Finishing…",
 }: {
   steps: { title: string; content: ReactNode; validate?: () => boolean | Promise<boolean> }[]
   onSave?: (step: number) => void | Promise<void>
@@ -138,14 +143,16 @@ export function StepWizard({
   stepOffset?: number
   totalSteps?: number
   finishLabel?: string
+  /** Shown beside a spinner while the last step finishes. */
+  finishPendingLabel?: string
 }) {
   const [index, setIndex] = useState(startIndex)
-  const [busy, setBusy] = useState(false)
+  const [busy, setBusy] = useState<"back" | "next">()
   const [error, setError] = useState("")
   const step = steps[index]
   if (!step) return null
   async function move(forward: boolean) {
-    setBusy(true)
+    setBusy(forward ? "next" : "back")
     setError("")
     try {
       if (forward && step.validate && !(await step.validate())) {
@@ -158,7 +165,7 @@ export function StepWizard({
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save this step.")
     } finally {
-      setBusy(false)
+      setBusy(undefined)
     }
   }
   return (
@@ -177,10 +184,11 @@ export function StepWizard({
       {step.content}
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
       <div className="flex justify-between gap-2 border-t pt-4">
-        <Button variant="outline" disabled={!index || busy} onClick={() => move(false)}>
+        <Button size="md" variant="outline" disabled={!index || !!busy} loading={busy === "back"} loadingText="Saving…" onClick={() => move(false)}>
           Back
         </Button>
-        <Button disabled={busy} onClick={() => move(true)}>
+        <Button size="md" disabled={!!busy} loading={busy === "next"}
+          loadingText={index === steps.length - 1 ? finishPendingLabel : onSave ? "Saving…" : "Next"} onClick={() => move(true)}>
           {index === steps.length - 1 ? finishLabel : "Next"}
         </Button>
       </div>
@@ -237,7 +245,7 @@ function WorkspaceContactPicker(props: Omit<PickerProps, "options">) {
         setChosen(options.find(option => option.value === value))
         props.onChange(value)
       }} />
-      {contacts.status === "CanLoadMore" && <Button type="button" variant="outline" onClick={() => contacts.loadMore(25)}>More contacts</Button>}
+      {contacts.status === "CanLoadMore" && <Button size="md" type="button" variant="outline" onClick={() => contacts.loadMore(25)}>More contacts</Button>}
     </div>
   )
 }
@@ -318,28 +326,13 @@ export function DateRangePicker() {
         </select>
       </label>
       {range === "custom" && (
-        <>
-          <label className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-            From
-            <input
-              className={cn(selectClassName, "bg-none pr-2.5")}
-              type="date"
-              max={search.get("to") || undefined}
-              value={search.get("from") ?? ""}
-              onChange={(e) => update({ from: e.target.value })}
-            />
-          </label>
-          <label className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
-            To
-            <input
-              className={cn(selectClassName, "bg-none pr-2.5")}
-              type="date"
-              min={search.get("from") || undefined}
-              value={search.get("to") ?? ""}
-              onChange={(e) => update({ to: e.target.value })}
-            />
-          </label>
-        </>
+        <DatePicker
+          mode="range"
+          aria-label="Custom dates"
+          className={cn(selectClassName, "w-auto bg-none pr-2.5")}
+          value={search.get("from") ? { from: search.get("from")!, to: search.get("to") || undefined } : null}
+          onValueChange={(next) => update({ from: next?.from ?? "", to: next?.to ?? "" })}
+        />
       )}
     </div>
   )

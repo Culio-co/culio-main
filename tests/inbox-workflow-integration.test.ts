@@ -100,33 +100,6 @@ test("saved replies are workspace scoped and shortcuts are normalized and unique
   expect(await agent.as.query(api.inbox.savedReplies.list, args)).toEqual([]);
 });
 
-test("assignment settings rotate eligible members and use the branch team", async () => {
-  const { t, owner, agent, analyst, businessId, conversationId, contact, branchId, agentMembership } = await setup();
-  const policy = { businessId, mode: "round_robin" as const, memberUserIds: [agent.id, owner.id] };
-  await expectAppError(agent.as.mutation(api.inbox.workflow.setAssignmentPolicy, policy), "FORBIDDEN");
-  await expectAppError(owner.as.mutation(api.inbox.workflow.setAssignmentPolicy, {
-    ...policy, memberUserIds: [analyst.id],
-  }), "VALIDATION");
-  await owner.as.mutation(api.inbox.workflow.setAssignmentPolicy, policy);
-  await owner.as.mutation(api.inbox.mutations.simulateInbound, { businessId, conversationId, body: "Hello" });
-  expect(await t.run(ctx => ctx.db.get(conversationId))).toMatchObject({ assigneeUserId: agent.id });
-  const next = await owner.as.mutation(api.channels.mutations.simulateInbound, {
-    businessId, channelType: "sms", phone: "+233241234568", body: "Another enquiry",
-  });
-  expect(await t.run(ctx => ctx.db.get(next.conversationId))).toMatchObject({ assigneeUserId: owner.id });
-  await owner.as.mutation(api.inbox.workflow.setAssignmentPolicy, { ...policy, mode: "branch" });
-  const branch = await t.run(async ctx => {
-    const id = await ctx.db.insert("branches", { businessId, name: "North", isDefault: false, createdAt: Date.now() });
-    await ctx.db.patch(contact, { branchId: id });
-    await ctx.db.patch(agentMembership, { branchIds: [id] });
-    return id;
-  });
-  expect(branch).not.toBe(branchId);
-  await owner.as.mutation(api.inbox.mutations.assign, { businessId, conversationId, assigneeUserId: null });
-  await owner.as.mutation(api.inbox.mutations.simulateInbound, { businessId, conversationId, body: "Branch enquiry" });
-  expect(await t.run(ctx => ctx.db.get(conversationId))).toMatchObject({ assigneeUserId: agent.id });
-});
-
 test("overdue replies and follow-ups notify once and a new breach can notify again", async () => {
   const { t, owner, agent, analyst, businessId, conversationId } = await setup();
   const args = { businessId, conversationId };
@@ -145,11 +118,10 @@ test("overdue replies and follow-ups notify once and a new breach can notify aga
   expect(first.some(row => row.userId === analyst.id)).toBe(false);
   expect((await t.run(ctx => ctx.db.get(taskId)))?.dueNotifiedAt).toBeTypeOf("number");
 
-  await owner.as.mutation(api.inbox.mutations.assign, { ...args, assigneeUserId: agent.id });
   await owner.as.mutation(api.inbox.mutations.simulateInbound, { ...args, body: "I'm still waiting." });
   await t.run(ctx => ctx.db.patch(conversationId, { slaDueAt: past }));
   await t.mutation(internal.inbox.internal.slaSweep, {});
   const after = (await notifications()).filter(row => row.type === "sla_breached");
-  expect(after).toHaveLength(3);
+  expect(after).toHaveLength(4);
   expect(after.filter(row => row.userId === agent.id)).toHaveLength(2);
 });

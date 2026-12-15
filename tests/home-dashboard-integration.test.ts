@@ -120,7 +120,6 @@ test("attention rules are tenant-scoped, deeply linked and permission filtered",
   const rows = await owner.as.query(api.home.queries.attention, { businessId, branchId, channel: "sms", now });
   expect(rows.slice(0, 2).map(row => row.kind)).toEqual(["hot", "sla"]);
   expect(rows).toEqual(expect.arrayContaining([
-    expect.objectContaining({ kind: "unassigned", count: 1, href: expect.stringContaining("unassigned_open") }),
     expect.objectContaining({ kind: "followups", count: 1 }),
     expect.objectContaining({ kind: "approval", count: 1 }),
   ]));

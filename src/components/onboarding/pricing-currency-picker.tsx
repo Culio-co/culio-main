@@ -115,7 +115,7 @@ export function PricingCurrencyPicker({
                 className={
                     "relative flex pl-1.75 pr-2 h-7.5 items-center justify-center gap-1 rounded-xl"
                     + " text-sm font-medium text-muted-foreground ring-1 ring-border"
-                    + " focus-visible:outline-2 focus-visible:outline-primary"
+                    + ""
                 }
             >
                 <CurrencyFlag currency={currency} />

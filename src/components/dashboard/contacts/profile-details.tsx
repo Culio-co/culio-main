@@ -20,6 +20,7 @@ import {
   useWorkspace,
 } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
+import { DatePicker } from "@/components/ui/date-picker"
 import { Input } from "@/components/ui/input"
 import { consentOptions, type ContactOptions } from "./filters"
 
@@ -124,7 +125,7 @@ export function ProfileDetails({ profile, options, settings }: OverviewProps) {
         action={
           canEdit &&
           !editing && (
-            <Button variant="outline" onClick={() => setEditing(true)}>
+            <Button size="md" variant="outline" onClick={() => setEditing(true)}>
               Edit details
             </Button>
           )
@@ -339,7 +340,7 @@ function DetailsForm({
           <Input name="preferredService" defaultValue={initial.preferredService} />
         </label>
         <label className="grid gap-1.5 text-sm">Requested date
-          <Input name="leadDate" type="date" defaultValue={initial.leadDate} />
+          <DatePicker name="leadDate" defaultValue={initial.leadDate || null} placeholder="No date" />
         </label>
         <label className="grid gap-1.5 text-sm">Budget
           <Input name="leadBudget" maxLength={100} defaultValue={initial.leadBudget} />
@@ -355,7 +356,7 @@ function DetailsForm({
         </label>
         <label className="grid gap-1.5 text-sm">
           Last visit
-          <Input name="lastVisitAt" type="date" defaultValue={visitDay} />
+          <DatePicker name="lastVisitAt" defaultValue={visitDay || null} placeholder="No date" />
         </label>
       </div>
       {!!customFields.length && (
@@ -396,10 +397,10 @@ function DetailsForm({
         </fieldset>
       )}
       <div className="flex gap-2">
-        <Button type="submit" loading={saving}>
+        <Button size="md" type="submit" loading={saving} loadingText="Saving…">
           Save details
         </Button>
-        <Button type="button" variant="outline" onClick={close} disabled={saving}>
+        <Button size="md" type="button" variant="outline" onClick={close} disabled={saving}>
           Cancel
         </Button>
       </div>
@@ -467,7 +468,7 @@ function ConsentDetails({ profile, sources }: { profile: Profile; sources: strin
       action={
         can("contacts.edit") &&
         !edit && (
-          <Button variant="outline" onClick={() => setEdit("consent")}>
+          <Button size="md" variant="outline" onClick={() => setEdit("consent")}>
             Change consent
           </Button>
         )
@@ -501,7 +502,7 @@ function ConsentDetails({ profile, sources }: { profile: Profile; sources: strin
         })}
       </dl>
       {can("contacts.edit") && !edit && (
-        <Button variant="outline" className="w-fit" onClick={() => setEdit("channels")}>
+        <Button size="md" variant="outline" className="w-fit" onClick={() => setEdit("channels")}>
           Edit channel availability
         </Button>
       )}
@@ -551,14 +552,14 @@ function ConsentDetails({ profile, sources }: { profile: Profile; sources: strin
             </p>
           ) : null}
           <div className="flex gap-2">
-            <Button type="submit" loading={saving}>
+            <Button size="md" type="submit" loading={saving} loadingText="Saving…">
               {edit === "consent"
                 ? "Save consent"
                 : edit === "channels"
                   ? "Save availability"
                   : "Confirm preference"}
             </Button>
-            <Button type="button" variant="outline" onClick={() => setEdit(undefined)} disabled={saving}>
+            <Button size="md" type="button" variant="outline" onClick={() => setEdit(undefined)} disabled={saving}>
               Cancel
             </Button>
           </div>

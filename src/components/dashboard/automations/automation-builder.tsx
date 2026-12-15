@@ -9,7 +9,7 @@ import type { Id } from "../../../../convex/_generated/dataModel"
 import { api } from "../../../../convex/_generated/api"
 import { BLOCK_LABELS, MAX_NODES, requiredBranches, validateGraph, type BlockType, type Graph, type GraphIssue, type GraphNode } from "../../../../convex/automations/graph"
 import { IconAlertCircle, IconAlertTriangle, IconCircleCheck, IconClock, IconMessage, IconTrophy, IconUsers } from "@tabler/icons-react"
-import { BackLink, ConfirmDialog, PageBody, PageHeader, StatCard, StatusBadge, SystemBanner, tabClassName, tabListClassName, useRunAction, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { BackLink, ConfirmDialog, PageBody, PageHeader, StatCard, StatusBadge, SystemBanner, tabClassName, TabIndicator, tabListClassName, useRunAction, useWorkspace, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -176,11 +176,11 @@ function Builder({ automationId, data }: { automationId: Id<"automations">; data
                         <span aria-hidden className={cn("size-1.5 rounded-full", saveState === "saved" ? "bg-green-500" : saveState === "error" ? "bg-destructive" : "bg-amber-500")} />
                         {saveLabel}
                     </span>}
-                    {manage && automation.status !== "archived" && <Button variant="ghost" onClick={() => setConfirm("archive")}>Archive</Button>}
-                    {manage && <Button variant="outline" onClick={async () => { await flush(); const id = await run(() => duplicate({ businessId, automationId })); if (id) router.push(`/dashboard/automations/${id}`) }}>Duplicate</Button>}
-                    {manage && isLive && <Button variant="outline" onClick={() => run(() => pause({ businessId, automationId }))}>Pause</Button>}
+                    {manage && automation.status !== "archived" && <Button size="md" variant="ghost" onClick={() => setConfirm("archive")}>Archive</Button>}
+                    {manage && <Button size="md" variant="outline" onClick={async () => { await flush(); const id = await run(() => duplicate({ businessId, automationId })); if (id) router.push(`/dashboard/automations/${id}`) }}>Duplicate</Button>}
+                    {manage && isLive && <Button size="md" variant="outline" onClick={() => run(() => pause({ businessId, automationId }))}>Pause</Button>}
                     {manage && automation.status !== "archived" && (
-                        <Button disabled={errors.length > 0 || saveState === "saving" || (isLive && !hasUnpublishedChanges && saveState === "saved")}
+                        <Button size="md" disabled={errors.length > 0 || saveState === "saving" || (isLive && !hasUnpublishedChanges && saveState === "saved")}
                             onClick={async () => { await flush(); setConfirm("activate") }}>
                             {isLive ? "Publish changes" : "Activate"}
                         </Button>
@@ -198,6 +198,7 @@ function Builder({ automationId, data }: { automationId: Id<"automations">; data
                 </div>
             </section>
             <div role="tablist" aria-label="Automation sections" className={tabListClassName}>
+              <TabIndicator />
                 {TABS.map(([key, label]) => (
                     <button key={key} role="tab" type="button" aria-selected={tab === key} onClick={() => setTab(key)} className={tabClassName}>{label}</button>
                 ))}
@@ -264,6 +265,7 @@ function Builder({ automationId, data }: { automationId: Id<"automations">; data
                     ...validation.warnings.map(warning => `Note: ${warning.message}`),
                 ].join(" ")}
                 confirmLabel={isLive ? "Publish" : "Activate"}
+                pendingLabel={isLive ? "Publishing…" : "Activating…"}
                 onConfirm={async () => {
                     const result = await run(() => activate({ businessId, automationId }))
                     if (result) toast.success(isLive ? "Changes published" : "Automation is live")
@@ -271,7 +273,7 @@ function Builder({ automationId, data }: { automationId: Id<"automations">; data
             <ConfirmDialog open={confirm === "archive"} onOpenChange={open => setConfirm(open ? "archive" : null)} destructive
                 title="Archive this automation?" count={activeRuns || undefined}
                 consequence={activeRuns ? `${activeRuns.toLocaleString()} runs in progress will stop. Archived automations can't be edited, but you can duplicate them.` : "Archived automations can't be edited, but you can duplicate them."}
-                confirmLabel="Archive"
+                confirmLabel="Archive" pendingLabel="Archiving…"
                 onConfirm={async () => { const result = await run(() => archive({ businessId, automationId })); if (result) toast.success("Archived") }} />
         </PageBody>
     )

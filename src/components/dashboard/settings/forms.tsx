@@ -17,7 +17,9 @@ export const rowList = "divide-y divide-edge rounded-xl border border-edge"
 export const field = (data: FormData, key: string) => String(data.get(key) ?? "")
 
 export function TextField({ label, ...props }: ComponentProps<"input"> & { label: string }) {
-  return <label className="grid min-w-0 content-start gap-1.5 text-sm font-medium">{label}<Input {...props} className="font-normal" /></label>
+  // Base UI's input is uncontrolled with `defaultValue` and warns if it changes after mount.
+  // Remount when the live (Convex) value changes so the field shows the new value cleanly.
+  return <label className="grid min-w-0 content-start gap-1.5 text-sm font-medium">{label}<Input key={String(props.defaultValue ?? "")} {...props} className="font-normal" /></label>
 }
 
 /** A checkbox setting laid out as a list row. Group several inside `rowList`. */
@@ -58,8 +60,8 @@ export function FormSection({ title, description, children, className }: {
   </div>
 }
 
-export function SaveForm({ children, save, label = "Save changes", success = "Settings saved.", title, description, actions }: {
-  children: ReactNode; save: (data: FormData) => Promise<unknown>; label?: string; success?: string
+export function SaveForm({ children, save, label = "Save changes", pendingLabel = "Saving…", success = "Settings saved.", title, description, actions }: {
+  children: ReactNode; save: (data: FormData) => Promise<unknown>; label?: string; pendingLabel?: string; success?: string
   title?: ReactNode; description?: ReactNode; actions?: ReactNode
 }) {
   const [busy, setBusy] = useState(false)
@@ -76,6 +78,6 @@ export function SaveForm({ children, save, label = "Save changes", success = "Se
   return <form className={panel} method="post" onSubmit={submit}>
     {(title || actions) && <PanelHeading title={title} description={description} actions={actions} />}
     <fieldset disabled={busy} className="contents">{children}</fieldset>
-    <div className="-mx-4 -mb-4 flex justify-end rounded-b-2xl border-t border-edge bg-muted/30 px-4 py-3 md:-mx-5 md:-mb-5 md:px-5"><Button type="submit" loading={busy}>{label}</Button></div>
+    <div className="-mx-4 -mb-4 flex justify-end rounded-b-2xl border-t border-edge bg-muted/30 px-4 py-3 md:-mx-5 md:-mb-5 md:px-5"><Button size="md" type="submit" loading={busy} loadingText={pendingLabel}>{label}</Button></div>
   </form>
 }

@@ -50,7 +50,7 @@ function GoalSuggestions() {
                         <span className="mt-auto flex items-center justify-between gap-2 pt-1 text-xs">
                             <span className="text-muted-foreground">{goal.metric}</span>
                             <Link href={`/dashboard/campaigns/new?goal=${goal.value}`} aria-label={`Use the ${goal.label} goal`}
-                                className="rounded-md font-medium text-primary hover:underline focus-visible:outline-2 focus-visible:outline-ring">Use →</Link>
+                                className="rounded-md font-medium text-primary hover:underline">Use →</Link>
                         </span>
                     </li>
                 ))}
@@ -118,6 +118,7 @@ function CampaignTable({ status, heading, hideWhenEmpty }: { status?: Status | "
                 title={pending?.kind === "cancel" ? `Cancel "${pending?.name}"?` : `Delete "${pending?.name}"?`}
                 consequence={pending?.kind === "cancel" ? "Messages not sent yet will be stopped. Messages already sent are unaffected." : "This draft will be deleted."}
                 confirmLabel={pending?.kind === "cancel" ? "Cancel campaign" : "Delete draft"}
+                pendingLabel={pending?.kind === "cancel" ? "Cancelling…" : "Deleting…"}
                 onConfirm={async () => { if (pending) await run(() => pending.kind === "cancel" ? cancel({ businessId, campaignId: pending.id }) : remove({ businessId, campaignId: pending.id })) }} />
         </section>
     )

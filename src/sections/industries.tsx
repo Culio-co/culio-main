@@ -48,7 +48,7 @@ const STORY_LABEL = "See use case";
 function IndustryCell({ industry, hidden }: { industry: Industry; hidden: boolean }) {
     const { label, Icon, href } = industry;
     const className =
-        "group/cell relative flex h-24 w-45 shrink-0 flex-col items-center justify-center gap-2 border-r border-dashed border-border bg-background focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:h-32 sm:gap-3 md:w-48";
+        "group/cell relative flex h-24 w-45 shrink-0 flex-col items-center justify-center gap-2 border-r border-dashed border-border bg-background focus-visible:z-10 sm:h-32 sm:gap-3 md:w-48";
 
     const content = (
         <>

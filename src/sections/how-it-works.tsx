@@ -197,7 +197,6 @@ export function HowItWorks() {
                                     onKeyDown={(event) => onKeyDown(event, index)}
                                     className={cn(
                                         "relative block w-full cursor-pointer rounded-xl py-5 pr-5 pl-6 text-left transition-colors duration-200",
-                                        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
                                         on ? "text-foreground" : "text-muted-foreground hover:text-foreground",
                                     )}
                                 >

@@ -96,19 +96,15 @@ test("G2: a Winback campaign connects its audience, Inbox replies, suppression a
   const thread = { businessId, conversationId };
   expect(await agent.as.query(api.inbox.queries.contactPanel, thread)).toMatchObject({
     campaign: { id: campaignId, name: "Win back inactive customers" },
-    conversation: { unreadCount: 1, assigneeUserId: null },
+    conversation: { unreadCount: 1 },
   });
   const messages = await agent.as.query(api.inbox.queries.messages, { ...thread, paginationOpts });
   expect(messages.page).toEqual(expect.arrayContaining([
     expect.objectContaining({ direction: "outbound", templateId, body: expect.stringContaining("Hi Ama,") }),
   ]));
-  const attention = () => owner.as.query(api.home.queries.attention, { businessId, now: Date.now() });
-  expect((await attention()).find(item => item.kind === "unassigned")?.count).toBe(2);
   const { page: replies } = await owner.as.query(api.campaigns.queries.replies, { ...campaign, paginationOpts });
   expect(replies).toMatchObject([{ contactId: ama, conversationId }]);
 
-  await agent.as.mutation(api.inbox.mutations.assign, { ...thread, assigneeUserId: agent.id });
-  expect((await attention()).find(item => item.kind === "unassigned")?.count).toBe(1);
   await agent.as.mutation(api.inbox.mutations.markConverted, { ...thread, type: "booking", valueMinor: 15_000 });
   await expectAppError(agent.as.query(api.workspace.settings.get, { businessId }), "FORBIDDEN");
   await expectAppError(agent.as.query(api.plans.queries.overview, { businessId }), "FORBIDDEN");
@@ -125,7 +121,7 @@ test("G2: a Winback campaign connects its audience, Inbox replies, suppression a
   const { page: completed } = await owner.as.query(api.campaigns.queries.list, { businessId, status: "completed", paginationOpts });
   expect(completed).toMatchObject([{ _id: campaignId, stats: { delivered: recipients.length, replies: 1, conversions: 1 } }]);
   const { page: conversions } = await owner.as.query(api.campaigns.queries.conversions, { ...campaign, paginationOpts });
-  expect(conversions).toMatchObject([{ contactId: ama, assigneeUserId: agent.id, valueMinor: 15_000 }]);
+  expect(conversions).toMatchObject([{ contactId: ama, valueMinor: 15_000 }]);
   const cards = await owner.as.query(api.home.queries.summary, { businessId, from: day, to: day });
   expect(cards).toEqual(expect.arrayContaining([
     expect.objectContaining({ metric: "campaigns_sent", current: 1 }),
@@ -168,8 +164,7 @@ test("G3: QR and website captures reach the Inbox, with automation branching, fo
   const graph = linearGraph([
     { id: "qr", type: "trigger", config: { type: "capture_link" } },
     { id: "service", type: "ask_question", config: { channel: "whatsapp", body: "What service are you interested in?", saveAs: "service", timeoutMinutes: 60 }, next: { reply: "type", timeout: "end" } },
-    { id: "type", type: "condition", config: { contextKey: "service", op: "contains", value: "waxing" }, next: { yes: "assign", no: "end" } },
-    { id: "assign", type: "assign_conversation", config: { userId: frontDesk.id } },
+    { id: "type", type: "condition", config: { contextKey: "service", op: "contains", value: "waxing" }, next: { yes: "date", no: "end" } },
     { id: "date", type: "ask_question", config: { channel: "whatsapp", body: "Which date works for you?", saveAs: "date", timeoutMinutes: 1440 }, next: { reply: "end", timeout: "follow-up" } },
     { id: "follow-up", type: "send_whatsapp", config: { templateId } },
     { id: "end", type: "stop" },
@@ -201,7 +196,6 @@ test("G3: QR and website captures reach the Inbox, with automation branching, fo
   await advance(t, 5_000);
   const routed = await frontDesk.as.query(api.inbox.queries.contactPanel, thread);
   expect(routed).toMatchObject({
-    conversation: { assigneeUserId: frontDesk.id },
     activeRun: { status: "waiting_reply", currentNodeId: "date", context: { service: "waxing" } },
   });
   const beforeTimeout = await frontDesk.as.query(api.inbox.queries.messages, { ...thread, paginationOpts });

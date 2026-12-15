@@ -16,7 +16,7 @@ import type { Id } from "../../../../convex/_generated/dataModel"
 import { can, PERMISSIONS, ROLE_LABELS, ROLES, type Role } from "../../../../convex/core/permissions"
 import {
   Avatar, ConfirmDialog, PageBody, PageHeader, Pill, RelativeTime, SearchField, StatusBadge, selectClassName, tabClassName,
-  tabListClassName, useRunAction, useWorkspace, useWorkspaceQuery,
+  TabIndicator, tabListClassName, useRunAction, useWorkspace, useWorkspaceQuery,
 } from "@/components/dashboard/kit"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog"
@@ -53,8 +53,8 @@ export function TeamSettings() {
   return <PageBody>
     <PageHeader title="Members" description="Invite your team and choose what each person can do."
       actions={<>
-        <Button variant="outline" aria-expanded={showRoles} onClick={() => setShowRoles(value => !value)}>Roles & Permissions</Button>
-        <Button onClick={() => setShowInvite(value => !value)} aria-expanded={showInvite} disabled={!ready}>
+        <Button size="md" variant="outline" aria-expanded={showRoles} onClick={() => setShowRoles(value => !value)}>Roles & Permissions</Button>
+        <Button size="md" onClick={() => setShowInvite(value => !value)} aria-expanded={showInvite} disabled={!ready}>
           <IconPlus aria-hidden /> Invite to workspace
         </Button>
       </>} />
@@ -109,8 +109,8 @@ function InviteDialog({ owner, branches, onClose }: { owner: boolean; branches: 
     <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg" showCloseButton={!busy}
       render={<form method="post" onSubmit={send} />}
       footer={<DialogFooter>
-        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
-        <Button type="submit" loading={busy}>Send invitation</Button>
+        <Button size="md" type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
+        <Button size="md" type="submit" loading={busy} loadingText="Sending…">Send invitation</Button>
       </DialogFooter>}>
       <DialogTitle>Invite to workspace</DialogTitle>
       <DialogDescription>Bring your team into {business.name}.</DialogDescription>
@@ -149,7 +149,6 @@ function Team({ owner, members, branches, invites, currentUserId, showInvite, se
   const remove = useMutation(api.workspace.team.remove)
   const transfer = useMutation(api.workspace.team.transferOwnership)
   const run = useRunAction()
-  const impact = useWorkspaceQuery(api.workspace.team.removalImpact, removing ? { memberId: removing } : "skip")
   const target = members.find(row => row._id === selected)
   const branchNames = (ids: Id<"branches">[]) => branches.filter(row => ids.includes(row._id)).map(row => row.name).join(", ") || "—"
   const query = search.trim().toLowerCase()
@@ -162,6 +161,7 @@ function Team({ owner, members, branches, invites, currentUserId, showInvite, se
 
   return <>
     <div role="tablist" aria-label="Team views" className={tabListClassName}>
+      <TabIndicator />
       <button type="button" role="tab" aria-selected={tab === "members"} className={tabClassName} onClick={() => setTab("members")}>Team members</button>
       <button type="button" role="tab" aria-selected={tab === "invites"} className={tabClassName} onClick={() => setTab("invites")}>
         Invitations
@@ -196,7 +196,7 @@ function Team({ owner, members, branches, invites, currentUserId, showInvite, se
               return <tr role="row" className={row} key={member._id}>
                 <th role="rowheader" scope="row" data-card-title className={cn(td, "font-normal")}>
                   <span className="flex min-w-0 items-center gap-2.5">
-                    <span className="hidden shrink-0 md:inline-flex"><Avatar name={member.name || member.email} /></span>
+                    <span className="hidden shrink-0 md:inline-flex"><Avatar name={member.name || member.email} className="size-8" /></span>
                     <span className="grid min-w-0 text-left">
                       <span className="truncate font-medium">{member.name}{member.userId === currentUserId && <span className="ml-1 font-normal text-muted-foreground">(You)</span>}</span>
                       <span className="truncate text-xs text-muted-foreground">{member.email}</span>
@@ -261,20 +261,19 @@ function Team({ owner, members, branches, invites, currentUserId, showInvite, se
           <RoleField owner={owner} role={target.role} className="sm:max-w-xs" /><BranchFields branches={branches} assigned={target.branchIds} />
         </SaveForm>
         <div className="flex flex-wrap gap-2">
-          <Button variant="outline" className="text-destructive hover:text-destructive" onClick={() => setRemoving(target._id)}>Remove member</Button>
-          {owner && <Button variant="outline" onClick={() => setTransferring(true)}>Transfer ownership</Button>}
+          <Button size="md" variant="outline" className="text-destructive hover:text-destructive" onClick={() => setRemoving(target._id)}>Remove member</Button>
+          {owner && <Button size="md" variant="outline" onClick={() => setTransferring(true)}>Transfer ownership</Button>}
         </div>
         <ConfirmDialog open={transferring} onOpenChange={setTransferring} title="Transfer workspace ownership?"
           consequence={`Transfer ownership to ${target.name}. You will become an admin. Billing entitlements follow the new owner’s account.`}
-          confirmLabel="Transfer ownership" destructive onConfirm={async () => {
+          confirmLabel="Transfer ownership" pendingLabel="Transferring…" destructive onConfirm={async () => {
             await transfer({ businessId, memberId: target._id })
             setSelected(undefined)
           }} />
-        {removing === target._id && !impact && <p role="status" className="text-sm text-muted-foreground">Counting assigned conversations…</p>}
-        {removing === target._id && impact && <ConfirmDialog open onOpenChange={open => { if (!open) setRemoving(undefined) }}
+        {removing === target._id && <ConfirmDialog open onOpenChange={open => { if (!open) setRemoving(undefined) }}
           title={`Remove ${target.name}?`}
-          consequence={`${impact.capped ? "More than " : ""}${impact.count} assigned conversations will become unassigned.`}
-          confirmLabel="Remove member" destructive onConfirm={async () => {
+          consequence={`${target.name} will lose access to this workspace.`}
+          confirmLabel="Remove member" pendingLabel="Removing…" destructive onConfirm={async () => {
             await remove({ businessId, memberId: target._id })
             setRemoving(undefined)
             setSelected(undefined)
@@ -312,7 +311,7 @@ function Team({ owner, members, branches, invites, currentUserId, showInvite, se
         <h2 className="text-sm font-medium">Give everyone the right access</h2>
         <p className="text-sm text-muted-foreground">Choose a role for each teammate. You can update their access at any time.</p>
       </div>
-      <Button variant="ghost" className="text-primary hover:text-primary" aria-expanded={showRoles}
+      <Button size="md" variant="ghost" className="text-primary hover:text-primary" aria-expanded={showRoles}
         onClick={() => {
           setShowRoles(true)
           requestAnimationFrame(() => document.getElementById("role-permissions")?.scrollIntoView({ behavior: "smooth", block: "start" }))

@@ -42,7 +42,7 @@ export function TopicHub({ icon, kind, title, accent, description, section }: { 
                             <li key={topic.slug} className="border-r border-b border-dashed border-border">
                                 <Link
                                     href={hrefOf(section, topic)}
-                                    className="group/card group/arrow relative flex h-full min-h-48 flex-col gap-6 px-5 py-6 transition-colors duration-200 hover:bg-muted/40 focus-visible:z-10 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary sm:min-h-56 md:px-7 md:py-8"
+                                    className="group/card group/arrow relative flex h-full min-h-48 flex-col gap-6 px-5 py-6 transition-colors duration-200 hover:bg-muted/40 focus-visible:z-10 sm:min-h-56 md:px-7 md:py-8"
                                 >
                                     <span className="flex items-start justify-between">
                                         <topic.icon aria-hidden="true" className="size-6 text-primary lg:size-8" />

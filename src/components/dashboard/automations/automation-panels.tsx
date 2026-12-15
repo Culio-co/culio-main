@@ -74,7 +74,7 @@ export function TestPanel({ automationId, graph, canManage, hasErrors }: { autom
                         if (id) { setTestRunId(id); toast.success("Test started") }
                     }}>
                         <FormField id="test-phone" label="Your phone number" className="min-w-56 flex-1"><Input id="test-phone" type="tel" value={phone} onChange={event => setPhone(event.target.value)} placeholder="+233 20 000 0000" /></FormField>
-                        <Button type="submit" disabled={!phone.trim() || hasErrors}>Send test</Button>
+                        <Button size="md" type="submit" disabled={!phone.trim() || hasErrors}>Send test</Button>
                     </form>
                 ) : <p className="text-sm text-muted-foreground">You need permission to manage automations to send tests.</p>}
                 {hasErrors && canManage && <p className="text-xs text-muted-foreground">Fix the checklist items first.</p>}

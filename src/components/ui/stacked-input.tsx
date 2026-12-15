@@ -6,14 +6,14 @@ import { cn } from "@/lib/utils"
 export const stackedFieldClassName =
     "group/stacked-field min-w-0 -space-y-1 rounded-xl border border-input px-3 py-1.75 " +
     "[--field-fill:color-mix(in_oklab,var(--card)_88%,var(--primary))] " +
-    "focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/50"
+    "focus-within:border-primary"
 
 export const stackedFieldLabelClassName =
     "block text-sm group-focus-within/stacked-field:text-muted-foreground group-data-popup-open/stacked-field:text-muted-foreground"
 
 /** A field whose control has aria-invalid set shows a red edge, focused or not. */
 export const stackedFieldInvalidClassName =
-    "has-[[aria-invalid=true]]:border-destructive has-[[aria-invalid=true]]:focus-within:border-destructive has-[[aria-invalid=true]]:focus-within:ring-destructive/30"
+    "has-[[aria-invalid=true]]:border-destructive has-[[aria-invalid=true]]:focus-within:border-destructive"
 
 export function StackedInput({
     id,
@@ -57,7 +57,7 @@ export function StackedInput({
                     placeholder={placeholder || " "}
                     className={cn(
                         "peer/stacked-input h-auto flex-1 border-0 bg-transparent p-0 text-sm select-text",
-                        "focus-visible:bg-transparent focus-visible:ring-0 aria-invalid:ring-0 dark:bg-transparent",
+                        "focus-visible:bg-transparent aria-invalid:ring-0 dark:bg-transparent",
                         "disabled:bg-transparent disabled:opacity-100 dark:disabled:bg-transparent",
                         "autofill:shadow-[inset_0_0_0_1000px_var(--field-fill)] autofill:[-webkit-text-fill-color:var(--card-foreground)]",
                         className,

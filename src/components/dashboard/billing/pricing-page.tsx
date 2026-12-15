@@ -1,38 +1,36 @@
 "use client"
 
-import { ListSkeleton } from "@/components/dashboard/kit/states"
-
+import { IconInfoCircle } from "@tabler/icons-react"
+import { motion, MotionConfig, useReducedMotion } from "motion/react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
-import { useState } from "react"
-import { api } from "../../../../convex/_generated/api"
-import { openCulioSetupBooking } from "@/components/common/cal-trigger"
-import { Button, buttonVariants } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { IconCheck, IconChevronDown } from "@tabler/icons-react"
-import { cn } from "@/lib/utils"
-import { PageBody, PageHeader, Panel, Pill } from "../kit/presentation"
-import { useRunAction, useWorkspace, useWorkspaceQuery } from "../kit/workspace"
-import { planBenefits, PlanCheckoutButton, planNames, priceLabel, type Frequency, type Pricing } from "./plan-checkout"
+import { useEffect, useState, type ReactNode } from "react"
 
-const th = "h-10 px-3 font-medium first:pl-4 last:pr-4"
-const td = "px-3 py-2.5 first:pl-4 last:pr-4 md:border-t md:border-edge"
-const periodClass = "inline-flex h-7 items-center rounded-md px-3 text-sm text-muted-foreground transition-colors hover:text-foreground aria-pressed:bg-primary/8 aria-pressed:font-medium aria-pressed:text-primary focus-visible:outline-2 focus-visible:outline-ring"
-const features = [
-  ["campaign_builder", "Campaign builder"], ["automations", "Automations"], ["live_channels", "Live messaging"],
-  ["saved_replies", "Saved replies"], ["segment_builder", "Segment builder"], ["qr_capture", "QR lead capture"],
-  ["review_referral_flows", "Review and referral flows"], ["standard_analytics", "Standard analytics"],
-  ["advanced_analytics", "Advanced analytics"], ["custom_fields", "Custom fields"], ["multi_branch", "Multiple branches"],
-  ["role_permissions", "Advanced role permissions"], ["integrations", "Integrations"], ["api_webhooks", "API and webhooks"],
-  ["sla_tools", "SLA tools"], ["advanced_automations", "Advanced automations"],
-] as const
-const limits = [["contacts", "Contacts"], ["seats", "Team seats"], ["activeAutomations", "Active automations"], ["branches", "Branches"], ["businesses", "Businesses"]] as const
-const faq = [
-  ["What can I do during the trial?", "The 14-day trial includes demo messaging while you explore the inbox and campaign tools."],
-  ["How does annual billing work?", "The listed annual price is the full amount charged for the year."],
-  ["Are SMS credits included?", "Live SMS uses credits. Contact Culio for current pack pricing."],
-  ["Will my data be kept if access expires?", "Your workspace data stays available. Live sending requires a paid plan with active access."],
-]
+import HalftoneBackground from "@/components/auth/halftone-background"
+import { openCulioSetupBooking } from "@/components/common/cal-trigger"
+import { comparisonGroups, type ComparisonValue } from "@/components/marketing/plan-comparison-data"
+import { ActivationPlanCard, MoneyTicker } from "@/components/onboarding/activation-plan-card"
+import { activationPlans, type ActivationPlan } from "@/components/onboarding/activation-plans"
+import { PricingBillingTabs } from "@/components/onboarding/pricing-billing-tabs"
+import { Button } from "@/components/ui/button"
+import { Spinner } from "@/components/ui/spinner"
+import { corePlanPrices, formatPrice } from "@/lib/activation-currency"
+import { cn } from "@/lib/utils"
+
+import { api } from "../../../../convex/_generated/api"
+import { TRIAL_DAYS, type PlanKey } from "../../../../convex/lib/plans"
+import { coreTermTotal } from "../../../../convex/lib/regionalPricing"
+import { PageBody } from "../kit/presentation"
+import { useRunAction, useWorkspace, useWorkspaceQuery } from "../kit/workspace"
+import { planBenefits, PlanCheckoutButton, planNames, type Frequency, type Offer, type Pricing } from "./plan-checkout"
+
+const enterEase = [0.22, 1, 0.36, 1] as const
+const periodLabels = { monthly: "month", annual: "year", "five-year": "5 years" } as const
+/** The catalog plan behind each public plan card. */
+const catalogKeys = { trial: "trial", core: "growth", enterprise: "business" } as const satisfies Record<ActivationPlan["id"], PlanKey>
+const actionClass = "h-9 w-full"
+/** The centred column with dashed side rules, as on the activation page. Rows outside it carry the full-width rules. */
+const column = "mx-auto w-full max-w-240 border-x border-dashed"
 
 export function PricingPage() {
   const { businessId } = useWorkspace()
@@ -41,107 +39,256 @@ export function PricingPage() {
 
 function WorkspacePricing() {
   const data = useWorkspaceQuery(api.plans.queries.catalog, {})
-  const [frequency, setFrequency] = useState<Frequency>("monthly")
-  const highlight = useSearchParams().get("highlight")
-  const { businessId } = useWorkspace()
-  const run = useRunAction()
-  return <PageBody>
-    <PageHeader title="Compare plans" description="Pick the plan that fits how your team works today."
-      actions={data?.canManage && data.portal && <PlanCheckoutButton businessId={businessId} plan={data.current} frequency={frequency} variant="outline" portal>Manage subscription</PlanCheckoutButton>} />
-    {!data ? <ListSkeleton label="Loading plans…" /> : <>
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="inline-flex gap-0.5 rounded-lg border border-edge bg-card p-0.5 shadow-xs" aria-label="Billing period" role="group">
-          <button type="button" className={periodClass} onClick={() => setFrequency("monthly")} aria-pressed={frequency === "monthly"}>Monthly</button>
-          <button type="button" className={periodClass} onClick={() => setFrequency("annual")} aria-pressed={frequency === "annual"}>Annual</button>
-        </div>
-      </div>
-      {data.pricingIssue && <p className="text-sm text-muted-foreground">{data.pricingIssue}</p>}
-      {data.canManage && data.paidTest && <Link href="/activate" className="w-fit underline underline-offset-4">Open the existing test checkout</Link>}
-      {!data.canManage && <p className="text-sm text-muted-foreground">The workspace owner can make billing changes.</p>}
-      <section aria-label="Plans" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {data.plans.map(offer => {
-          const current = offer.key === data.current
-          const price = frequency === "annual" ? offer.annual : offer.monthly
-          const available = frequency === "annual" ? offer.canStartAnnual : offer.canStartMonthly
-          const recommended = offer.key === "growth"
-          return <article key={offer.key} id={offer.key} className={cn("flex min-w-0 flex-col gap-3 rounded-2xl border border-edge bg-card p-5",
-            recommended && "border-primary ring-1 ring-primary/30", current && !recommended && "bg-primary/5", highlight === offer.key && "ring-2 ring-primary")}>
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <h2 className="text-base font-medium tracking-tight">{planNames[offer.key]}</h2>
-              {current ? <Pill tone="green">Current plan</Pill> : recommended && <Pill tone="orange">Recommended</Pill>}
-            </div>
-            <p className="text-2xl font-semibold tracking-tight">{offer.key === "trial" ? "Free for 14 days" : price === null ? "Talk to us" :
-              <>{priceLabel(price, data.currency)}<span className="text-sm font-normal text-muted-foreground">{frequency === "annual" ? " / year" : " / month"}</span></>}</p>
-            <p className="text-sm text-muted-foreground">{planBenefits[offer.key]}</p>
-            <div className="mt-auto pt-2">
-            {offer.key === "business" ? <Button variant="outline" className="w-full" onClick={() => run(openCulioSetupBooking)}>Contact sales</Button> :
-              offer.key !== "trial" && price === null ? <a href="mailto:contact@culio.co" className="text-sm font-medium text-primary underline-offset-4 hover:underline">Contact Culio</a> :
-                available && !data.portal && (!current || offer.key === "growth") && <PlanCheckoutButton businessId={businessId} plan={offer.key} frequency={frequency}
-                  className="w-full" variant={recommended ? "default" : "outline"}>
-                  {current ? "Renew Growth" : "Choose " + planNames[offer.key]}
-                </PlanCheckoutButton>}
-            </div>
-          </article>
-        })}
-      </section>
-      <Panel title="Plan features and limits" bodyClassName="overflow-hidden p-3 sm:p-3 md:p-0">
-        <div className="min-w-0 overflow-x-auto">
-          <table role="table" data-responsive-table className="w-full text-sm whitespace-nowrap">
-            <thead role="rowgroup"><tr role="row" className="text-xs text-muted-foreground md:bg-muted/45"><th role="columnheader" className={cn(th, "text-left")} scope="col">Included</th>
-              {data.plans.map(offer => <th role="columnheader" className={cn(th, "text-center", offer.key === "growth" && "text-primary")} scope="col" key={offer.key}>{planNames[offer.key]}</th>)}</tr></thead>
-            <tbody role="rowgroup">
-              {limits.map(([key, label]) => <tr role="row" className="bg-card md:hover:bg-muted/35" key={key}><th role="rowheader" data-card-title className={cn(td, "text-left font-medium")} scope="row">{label}</th>
-                {data.plans.map(offer => <td role="cell" data-label={planNames[offer.key]} className={cn(td, "text-center tabular-nums")} key={offer.key}>{offer.limits[key]?.toLocaleString() ?? "Unlimited"}</td>)}</tr>)}
-              {features.map(([key, label]) => <tr role="row" className="bg-card md:hover:bg-muted/35" key={key}><th role="rowheader" data-card-title className={cn(td, "text-left font-medium")} scope="row">{label}</th>
-                {data.plans.map(offer => <td role="cell" data-label={planNames[offer.key]} className={cn(td, "text-center")} key={offer.key}>{offer.features[key]
-                  ? <><IconCheck aria-hidden className="inline size-4 text-primary" /><span className="sr-only">Yes</span></>
-                  : <span className="text-muted-foreground">—</span>}</td>)}</tr>)}
-            </tbody>
-          </table>
-        </div>
-      </Panel>
-      <div className="grid gap-3 md:grid-cols-2">
-        <Calculator data={data} />
-        <Panel title="Add-ons" description="Contact Culio for pricing on SMS credits, seats, contacts, or branches.">
-          <div className="flex flex-wrap items-center gap-3">
-            {data.canManage && <Link className={buttonVariants({ variant: "outline" })} href="/dashboard/billing?credits=1">SMS credit packs</Link>}
-            <a href="mailto:contact@culio.co" className="text-sm font-medium text-primary underline-offset-4 hover:underline">Talk to us about add-ons</a>
-          </div>
-        </Panel>
-      </div>
-      <Panel title="Frequently asked questions" bodyClassName="gap-0 py-1 sm:py-1">
-        <div className="divide-y divide-edge">
-        {faq.map(([question, answer]) => <details className="group py-3" key={question}>
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
-            {question}<IconChevronDown aria-hidden className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
-          </summary>
-          <p className="mt-2 text-sm text-muted-foreground">{answer}</p>
-        </details>)}
-        </div>
-      </Panel>
-    </>}
-  </PageBody>
+  // No title strip: the plans header is the page heading, and the Core card manages an existing subscription.
+  return <MotionConfig reducedMotion="user">
+    <PageBody className="grid-rows-[minmax(0,1fr)] content-stretch pb-0 md:pb-0">
+      {data ? <Plans data={data} /> : <div className="grid place-items-center"><Spinner className="size-6 text-muted-foreground" /></div>}
+    </PageBody>
+  </MotionConfig>
 }
 
-function Calculator({ data }: { data: Pricing }) {
-  const { usage } = useWorkspace()
-  const [contacts, setContacts] = useState(String(usage.contactCount))
-  const [sms, setSms] = useState("0")
-  const [seats, setSeats] = useState("1")
-  const valid = [contacts, sms, seats].every(value => /^\d{1,9}$/.test(value)) && Number(seats) > 0
-  const matching = valid ? data.plans.filter(offer => offer.key !== "trial" &&
-    Number(contacts) <= (offer.limits.contacts ?? Infinity) && Number(seats) <= (offer.limits.seats ?? Infinity) &&
-    (!Number(sms) || offer.features.live_channels)) : []
-  const suggested = matching.find(offer => offer.monthly !== null || offer.annual !== null) ?? matching[0]
-  return <Panel title="Usage calculator" description="Estimate the plan you need from your numbers.">
-    <div className="grid gap-3 sm:grid-cols-3">
-      <label className="grid gap-1.5 text-sm font-medium">Contacts<Input className="font-normal" type="number" min={0} step={1} value={contacts} onChange={event => setContacts(event.target.value)} /></label>
-      <label className="grid gap-1.5 text-sm font-medium">Monthly SMS<Input className="font-normal" type="number" min={0} step={1} value={sms} onChange={event => setSms(event.target.value)} /></label>
-      <label className="grid gap-1.5 text-sm font-medium">Seats<Input className="font-normal" type="number" min={1} step={1} value={seats} onChange={event => setSeats(event.target.value)} /></label>
+/** The button label rolls up on hover, as on the pricing and activation pages. */
+function SlideLabel({ children }: { children: string }) {
+  const roll = "motion-safe:transition-transform motion-safe:duration-300 motion-safe:ease-out"
+  return <span className="relative block overflow-hidden">
+    <span className={cn("block", roll, "motion-safe:group-hover/button:-translate-y-full motion-safe:group-focus-visible/button:-translate-y-full")}>{children}</span>
+    <span aria-hidden="true" className={cn("absolute inset-0 translate-y-full", roll, "motion-safe:group-hover/button:translate-y-0 motion-safe:group-focus-visible/button:translate-y-0")}>{children}</span>
+  </span>
+}
+
+function CurrentBadge() {
+  return <span className="inline-flex h-5 items-center rounded-md bg-primary/15 px-1.5 text-xs font-medium text-primary">Current plan</span>
+}
+
+function Note({ children }: { children: ReactNode }) {
+  return <p className="mx-auto mt-4 flex max-w-md items-start justify-center gap-2 text-sm text-pretty text-muted-foreground">
+    <IconInfoCircle aria-hidden className="mt-0.5 size-4 shrink-0" />
+    <span>{children}</span>
+  </p>
+}
+
+function Plans({ data }: { data: Pricing }) {
+  const reduced = useReducedMotion()
+  const { businessId, entitlements } = useWorkspace()
+  const run = useRunAction()
+  const highlight = useSearchParams().get("highlight")
+  const [period, setPeriod] = useState<Frequency>("annual")
+
+  const { currency, current } = data
+  const prices = corePlanPrices[currency]
+  const annualSavings = prices.monthlyPrice * 12 - prices.annualTotal
+  const fiveYearSavings = prices.monthlyPrice * 60 - coreTermTotal(prices, "five-year")
+  const core = data.plans.find(plan => plan.key === "growth")
+  const coreOpen = period === "monthly" ? core?.canStartMonthly : period === "annual" ? core?.canStartAnnual : core?.canStartFiveYear
+  // Starter and Pro are no longer on the public pages; they show here only while on sale or in use.
+  const otherPlans = data.plans.filter(plan => (plan.key === "starter" || plan.key === "pro") &&
+    (plan.key === current || plan.monthly !== null || plan.annual !== null))
+
+  useEffect(() => {
+    if (highlight) document.getElementById("plan-" + highlight)?.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" })
+  }, [highlight, reduced])
+
+  const coreNote = data.paidTest ? "Test pricing is active on this account"
+    : period === "five-year" ? "Paid once for five years"
+      : currency === "GHS" ? "One-time MoMo payment"
+        : period === "annual" ? `${formatPrice(prices.annualMonthlyPrice, currency)}/month, billed yearly` : "Billed monthly"
+  const coreBlocked = !data.portal && !coreOpen && current !== "growth" && data.canManage && !data.paidTest
+  const coreDetails = coreBlocked ? data.pricingIssue ?? "Checkout is unavailable right now. Please try again shortly." : undefined
+
+  const unavailable = (label: string, variant: "default" | "secondary" = "secondary") =>
+    <Button size="md" variant={variant} disabled className={actionClass}>{label}</Button>
+
+  const cards: Record<ActivationPlan["id"], { price: ReactNode; suffix?: string; promo?: { label: string; note: string }; details?: string; action: ReactNode }> = {
+    trial: {
+      price: <MoneyTicker amount={0} currency={currency} />,
+      suffix: `/ ${TRIAL_DAYS} days`,
+      promo: current === "trial" && entitlements.status === "trialing"
+        ? { label: `${TRIAL_DAYS} days to explore Culio`, note: "No card required" } : undefined,
+      details: current === "trial" && entitlements.status === "trial_expired" ? "Your workspace has used its free trial." : undefined,
+      action: unavailable(current !== "trial" ? "Trial complete" : entitlements.status === "trial_expired" ? "Trial ended" : "Current plan"),
+    },
+    core: {
+      price: <MoneyTicker amount={coreTermTotal(prices, period)} currency={currency} />,
+      suffix: `/${periodLabels[period]}`,
+      promo: {
+        label: period === "five-year"
+          ? `Save ${formatPrice(fiveYearSavings, currency)} over five years`
+          : `Save ${formatPrice(annualSavings, currency)} with yearly billing`,
+        note: coreNote,
+      },
+      details: coreDetails,
+      action: data.canManage && data.portal
+        ? <PlanCheckoutButton businessId={businessId} plan="growth" frequency={period} portal className={actionClass}
+          variant={current === "growth" ? "secondary" : "default"}>
+          <SlideLabel>{current === "growth" ? "Manage subscription" : "Switch to Core"}</SlideLabel>
+        </PlanCheckoutButton>
+        : coreOpen
+          ? <PlanCheckoutButton businessId={businessId} plan="growth" frequency={period} className={actionClass}>
+            <SlideLabel>{current === "growth" ? "Renew Core" : currency === "GHS" ? "Pay with MoMo" : "Upgrade to Core"}</SlideLabel>
+          </PlanCheckoutButton>
+          : unavailable(current === "growth" ? "Current plan" : "Upgrade to Core", "default"),
+    },
+    enterprise: {
+      price: "Custom",
+      action: <Button size="md" variant="secondary" onClick={() => run(openCulioSetupBooking)}
+        className={cn(actionClass, "hover:bg-secondary dark:bg-white dark:text-black dark:hover:bg-white/90")}>
+        <SlideLabel>Contact sales</SlideLabel>
+      </Button>,
+    },
+  }
+
+  return <>
+    {/* Edge to edge under the page header and down to the bottom, framed like the activation page. */}
+    <div className="relative isolate -mx-4 -mt-4 flex flex-col bg-background md:-mx-6 md:-mt-6">
+    <section aria-labelledby="plans-title">
+      {/* The dither stays inside the column, clipped to its dashed rules. */}
+      <header className={cn(column, "relative isolate overflow-hidden px-6 pt-14 pb-8 text-center")}>
+        <HalftoneBackground subtle />
+        <div className="relative isolate mx-auto w-fit max-w-full before:pointer-events-none before:absolute before:-inset-3 before:-z-10 before:rounded-2xl before:bg-background before:shadow-[0_0_1rem_1rem_var(--background)]">
+          <motion.h1 id="plans-title"
+            initial={reduced ? false : { opacity: 0, y: 12, filter: "blur(8px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            transition={{ duration: 0.8, ease: enterEase }}
+            className="text-3xl font-medium tracking-tight text-balance md:text-4xl">
+            {current === "trial" ? "Choose your plan" : "Your plan, your pace"}
+          </motion.h1>
+          <motion.p
+            initial={reduced ? false : { opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, ease: enterEase, delay: 0.1 }}
+            className="mx-auto mt-2 max-w-sm text-sm text-pretty text-muted-foreground md:text-base">
+            {current === "trial"
+              ? "Go live with Core when your agent is ready."
+              : <>You’re on <span className="font-medium text-foreground">{planNames[current]}</span>. Compare plans or change how you pay.</>}
+          </motion.p>
+          <PricingBillingTabs period={period} disabled={false}
+            yearlyDiscount={Math.round(annualSavings / (12 * prices.monthlyPrice) * 100)}
+            fiveYearDiscount={Math.round(fiveYearSavings / (60 * prices.monthlyPrice) * 100)}
+            onChange={setPeriod} />
+        </div>
+        {!data.canManage && <Note>Only the workspace owner can change plans or billing.</Note>}
+        {data.canManage && data.paidTest && <Note>
+          Test pricing is active for this account. <Link href="/activate" className="font-medium text-foreground underline underline-offset-4">Open the test checkout</Link>
+        </Note>}
+      </header>
+      <div className="border-y border-dashed">
+      <div className={cn(column, "@container")}>
+        <div className="grid grid-cols-1 @3xl:grid-cols-3">
+          {activationPlans.map((plan, index) => {
+            const key = catalogKeys[plan.id]
+            return <ActivationPlanCard key={plan.id} id={"plan-" + key} plan={plan} index={index} layout="container"
+              badge={current === key && <CurrentBadge />}
+              className={cn(highlight === key && "ring-2 ring-primary ring-inset")}
+              {...cards[plan.id]} />
+          })}
+        </div>
+      </div>
+      </div>
+      {otherPlans.length > 0 && <div className="border-b border-dashed">
+        <div className={column}><OtherPlans data={data} plans={otherPlans} period={period} highlight={highlight} /></div>
+      </div>}
+    </section>
+    <div aria-hidden="true" className={cn(column, "h-12")} />
+
+    <Comparison columns={activationPlans.map(plan => ({
+      id: plan.id, name: plan.name, price: cards[plan.id].price, suffix: cards[plan.id].suffix,
+      featured: plan.id === "core", current: catalogKeys[plan.id] === current,
+    }))} />
+    <div aria-hidden="true" className={cn(column, "grow basis-12")} />
     </div>
-    <p aria-live="polite" className="rounded-lg bg-muted/60 px-3 py-2.5 text-sm">
-      {suggested ? <>Plan that fits <strong>{planNames[suggested.key]}</strong>. Estimated SMS usage <strong>{Number(sms).toLocaleString()} credits</strong> per month for local messages of one segment each.</>
-        : "Enter whole numbers and at least one seat to see a suggested plan."}
-    </p>
-  </Panel>
+  </>
+}
+
+/** Starter and Pro, in a strip under the main cards. They have no five-year term, so that period shows yearly prices. */
+function OtherPlans({ data, plans, period, highlight }: { data: Pricing; plans: Offer[]; period: Frequency; highlight: string | null }) {
+  const { businessId } = useWorkspace()
+  const frequency = period === "monthly" ? "monthly" : "annual"
+  return <div>
+    <h3 className="px-5 pt-5 text-sm text-muted-foreground">Other plans</h3>
+    <ul className="divide-y divide-dashed">
+      {plans.map(offer => {
+        const current = offer.key === data.current
+        const price = frequency === "annual" ? offer.annual : offer.monthly
+        const open = frequency === "annual" ? offer.canStartAnnual : offer.canStartMonthly
+        return <li key={offer.key} id={"plan-" + offer.key}
+          className={cn("flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-4", highlight === offer.key && "ring-2 ring-primary ring-inset")}>
+          <div className="min-w-0 flex-1 basis-56">
+            <p className="flex items-center gap-2 font-medium">{planNames[offer.key]}{current && <CurrentBadge />}</p>
+            <p className="text-sm text-muted-foreground">{planBenefits[offer.key]}</p>
+          </div>
+          <p className="text-xl font-medium tracking-tight tabular-nums">
+            {price === null ? "Talk to us" : formatPrice(price, data.currency)}
+            {price !== null && <span className="text-sm font-normal text-muted-foreground">/{periodLabels[frequency]}</span>}
+          </p>
+          {!current && open && !data.portal && <PlanCheckoutButton businessId={businessId} plan={offer.key} frequency={frequency} variant="outline" className="h-9">
+            {"Choose " + planNames[offer.key]}
+          </PlanCheckoutButton>}
+        </li>
+      })}
+    </ul>
+  </div>
+}
+
+function ComparisonMark({ value, featured }: { value: ComparisonValue; featured?: boolean }) {
+  if (value === true) return <>
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className={cn("size-5", featured ? "text-primary" : "text-foreground")}>
+      <circle cx="12" cy="12" r="10" fill="currentColor" />
+      <path d="m8 12.25 2.75 2.75 5.25-6" stroke="white" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round"
+        className={featured ? undefined : "dark:stroke-black"} />
+    </svg>
+    <span className="sr-only">Included</span>
+  </>
+  if (value === false) return <>
+    <span aria-hidden="true" className="block h-px w-2.5 bg-muted-foreground/60" />
+    <span className="sr-only">Not included</span>
+  </>
+  return <span className="tabular-nums">{value}</span>
+}
+
+function Comparison({ columns }: {
+  columns: { id: string; name: string; price: ReactNode; suffix?: string; featured: boolean; current: boolean }[]
+}) {
+  const shade = (featured: boolean) => featured && "bg-muted/50"
+  return <section aria-labelledby="compare-title" className="border-y border-dashed">
+    <div className={cn(column, "@container")}>
+    <div className="border-b border-dashed px-5 pt-10 pb-6">
+      <h2 id="compare-title" className="text-2xl font-medium tracking-tight text-balance md:text-3xl">Compare plans</h2>
+      <p className="mt-1.5 text-sm text-muted-foreground md:text-base">Every feature, side by side.</p>
+    </div>
+    {/* A scroll box would stop the header sticking, so it only scrolls sideways when the column is too narrow for the table. */}
+    <div className="@max-2xl:overflow-x-auto">
+      {/* Separate borders, so each sticky header cell keeps its own rule. */}
+      <table className="w-full table-fixed border-separate border-spacing-0 text-sm @max-2xl:min-w-[40rem]">
+        <colgroup><col className="w-[34%]" />{columns.map(column => <col key={column.id} />)}</colgroup>
+        <thead className="sticky top-0 z-10">
+          <tr>
+            <th scope="col" className="border-b border-dashed bg-background px-5 py-4 text-left align-bottom font-normal text-muted-foreground">Features</th>
+            {columns.map(column => <th key={column.id} scope="col"
+              className={cn("border-b border-l border-dashed bg-background px-4 py-4 text-left align-bottom font-normal",
+                column.featured && "bg-linear-to-b from-muted/50 to-muted/50")}>
+              <span className="flex flex-wrap items-center gap-2 text-base font-medium">{column.name}{column.current && <CurrentBadge />}</span>
+              <span className="mt-1 flex items-baseline gap-1">
+                <span className="text-2xl font-medium tracking-tighter tabular-nums">{column.price}</span>
+                {column.suffix && <span className="text-xs text-muted-foreground">{column.suffix}</span>}
+              </span>
+            </th>)}
+          </tr>
+        </thead>
+        {comparisonGroups.map((group, groupIndex) => <tbody key={group.title}>
+          <tr>
+            <th scope="colgroup" colSpan={columns.length + 1}
+              className={cn("bg-muted/40 px-5 py-2.5 text-left font-medium", groupIndex > 0 && "border-t border-dashed")}>{group.title}</th>
+          </tr>
+          {group.rows.map(row => <tr key={row.label} className="group/row">
+            <th scope="row" className="border-t border-dashed px-5 py-3 text-left font-normal transition-colors group-hover/row:bg-primary/5">{row.label}</th>
+            {columns.map((column, index) => <td key={column.id}
+              className={cn("border-t border-l border-dashed px-4 py-3 text-muted-foreground transition-colors group-hover/row:bg-primary/5 group-hover/row:text-foreground", shade(column.featured))}>
+              <ComparisonMark value={row.values[index] ?? false} featured={column.featured} />
+            </td>)}
+          </tr>)}
+        </tbody>)}
+      </table>
+    </div>
+    </div>
+  </section>
 }

@@ -39,7 +39,7 @@ function BranchEditor({ data }: { data: BranchData }) {
           <option value="new">Add a branch</option>
         </select>
       </label>
-      {selection !== "new" && <Button variant="outline" onClick={() => setSelection("new")}>Add branch</Button>}
+      {selection !== "new" && <Button size="md" variant="outline" onClick={() => setSelection("new")}>Add branch</Button>}
     </div>
     <BranchForm key={selected?._id ?? "new"} data={data} branch={selected} onSaved={setSelection} onArchived={() => setSelection(undefined)} />
   </>
@@ -56,7 +56,7 @@ function BranchForm({ data, branch, onSaved, onArchived }: {
     return data.channels.filter(row => row.type === type && (!row.branchId || row.branchId === branch?._id))
   }
   return <>
-    <SaveForm label={branch ? "Save branch" : "Create branch"} success={branch ? "Branch saved." : "Branch created."}
+    <SaveForm label={branch ? "Save branch" : "Create branch"} pendingLabel={branch ? "Saving…" : "Creating…"} success={branch ? "Branch saved." : "Branch created."}
       title={branch ? branch.name : "New branch"} description={branch?.isDefault ? "Main branch" : undefined}
       save={async form => onSaved(await save({
         businessId, branchId: branch?._id, name: field(form, "name"), address: field(form, "address"), phone: field(form, "phone"),
@@ -110,11 +110,11 @@ function BranchForm({ data, branch, onSaved, onArchived }: {
     {branch && !branch.isDefault && <>
       <section className={dangerPanel}>
         <PanelHeading title="Archive branch" description="Remove this branch from active settings. Its past activity stays available."
-          actions={<Button variant="outline" className="text-destructive hover:text-destructive" onClick={() => setConfirmArchive(true)}>Archive branch</Button>} />
+          actions={<Button size="md" variant="outline" className="text-destructive hover:text-destructive" onClick={() => setConfirmArchive(true)}>Archive branch</Button>} />
       </section>
       <ConfirmDialog open={confirmArchive} onOpenChange={setConfirmArchive} title="Archive this branch?"
         consequence="The branch will be removed from active settings. Its past activity will remain available."
-        confirmLabel="Archive branch" destructive onConfirm={async () => {
+        confirmLabel="Archive branch" pendingLabel="Archiving…" destructive onConfirm={async () => {
           await archive({ businessId, branchId: branch._id })
           onArchived()
         }} />

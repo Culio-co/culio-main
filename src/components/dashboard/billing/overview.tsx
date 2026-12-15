@@ -16,9 +16,9 @@ import { LocalBillingSwitch, useBillingSummary } from "@/components/onboarding/b
 import type { BillingSummary } from "../../../../convex/lib/billing"
 import { Panel, PageBody, PageHeader, Pill, StatCard, StatGrid, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "../kit"
 import { CreditDialog } from "./credit-dialog"
+import { planNames } from "./plan-checkout"
 
 type Overview = FunctionReturnType<typeof api.plans.queries.overview>
-const planNames = { trial: "Free Trial", starter: "Starter", growth: "Growth", pro: "Pro", business: "Business" }
 const statusNames = { trialing: "Trial active", trial_expired: "Trial ended", active: "Active", past_due: "Payment overdue" }
 const reasons = { purchase: "Purchase", grant: "Grant", send: "Message charge", reserve: "Campaign reservation",
   release: "Reservation release", refund: "Refund", adjustment: "Adjustment" }
@@ -34,7 +34,7 @@ function PortalButton({ children }: { children: string }) {
   const open = useAction(api.bachs.openPortal)
   const run = useRunAction()
   const [busy, setBusy] = useState(false)
-  return <Button variant="outline" loading={busy} onClick={async () => {
+  return <Button size="md" variant="outline" loading={busy} loadingText="Opening billing…" onClick={async () => {
     if (busy) return
     setBusy(true)
     try {
@@ -119,7 +119,7 @@ function History({ date, canManage, hasPortal }: { date: (value: number) => stri
       : "Prepaid payments appear here once confirmed."}
     actions={canManage && hasPortal && <PortalButton>Open Bachs portal</PortalButton>}
     bodyClassName="overflow-hidden p-3 sm:p-3 md:p-0">
-    {payments.status === "LoadingFirstPage" ? <ListSkeleton label="Loading invoices…" className="p-4" />
+    {payments.status === "LoadingFirstPage" ? <ListSkeleton bare label="Loading invoices…" className="p-4" />
       : !payments.results.length ? <p className="px-4 py-8 text-center text-sm text-muted-foreground">No prepaid payments.</p> : <div className="min-w-0 overflow-x-auto">
         <table role="table" data-responsive-table className="w-full text-sm whitespace-nowrap">
           <thead role="rowgroup"><tr role="row" className={headRow}>
@@ -140,7 +140,7 @@ function History({ date, canManage, hasPortal }: { date: (value: number) => stri
 function CreditLedger({ date }: { date: (value: number) => string }) {
   const ledger = useWorkspacePaginatedQuery(api.plans.queries.creditLedger, {}, 15)
   return <Panel title="SMS credit activity" bodyClassName="overflow-hidden p-3 sm:p-3 md:p-0">
-    {ledger.status === "LoadingFirstPage" ? <ListSkeleton label="Loading activity…" className="p-4" />
+    {ledger.status === "LoadingFirstPage" ? <ListSkeleton bare label="Loading activity…" className="p-4" />
       : !ledger.results.length ? <p className="px-4 py-8 text-center text-sm text-muted-foreground">No credit activity yet.</p> : <div className="min-w-0 overflow-x-auto">
         <table role="table" data-responsive-table className="w-full text-sm whitespace-nowrap">
           <thead role="rowgroup"><tr role="row" className={headRow}>
@@ -154,7 +154,7 @@ function CreditLedger({ date }: { date: (value: number) => string }) {
         </table>
       </div>}
     {(ledger.status === "CanLoadMore" || ledger.status === "LoadingMore") &&
-      <div className="border-t border-edge px-4 py-3"><Button variant="outline" size="sm" loading={ledger.status === "LoadingMore"} onClick={() => ledger.loadMore(15)}>More credit activity</Button></div>}
+      <div className="border-t border-edge px-4 py-3"><Button variant="outline" size="sm" loading={ledger.status === "LoadingMore"} loadingText="Loading…" onClick={() => ledger.loadMore(15)}>More credit activity</Button></div>}
   </Panel>
 }
 
@@ -190,7 +190,7 @@ function WorkspaceBilling() {
       <section className="grid min-w-0 content-start gap-4 rounded-2xl border border-edge bg-card p-4 sm:p-5" aria-label="SMS credit balance">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-medium tracking-tight">SMS credits</h2>
-          {data.canManage && <Button onClick={() => dialogChange(true)}>Add SMS credits</Button>}
+          {data.canManage && <Button size="md" onClick={() => dialogChange(true)}>Add SMS credits</Button>}
         </div>
         <dl className="grid grid-cols-2 gap-4 lg:grid-cols-3">
           <Stat label="Available" value={data.credits.available} /><Stat label="Reserved for campaigns" value={data.credits.reserved} />

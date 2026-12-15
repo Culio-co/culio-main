@@ -113,7 +113,7 @@ function ReviewRow({ reviews, reverse = false }: { reviews: Testimonial[]; rever
             role="region"
             aria-label={reverse ? "More customer reviews" : "Customer reviews"}
             tabIndex={0}
-            className="group/row flex snap-x snap-mandatory overflow-x-auto -outline-offset-2 focus-visible:outline-2 focus-visible:outline-primary motion-safe:snap-none motion-safe:overflow-clip motion-safe:focus-visible:overflow-x-auto"
+            className="group/row flex snap-x snap-mandatory overflow-x-auto motion-safe:snap-none motion-safe:overflow-clip motion-safe:focus-visible:overflow-x-auto"
         >
             {/* Two copies of the row side by side: each slides one copy's width, so the loop is seamless. */}
             {(moves ? [0, 1] : [0]).map((copy) => (

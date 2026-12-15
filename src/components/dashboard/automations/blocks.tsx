@@ -1,12 +1,12 @@
 "use client"
 
 import { Checkbox } from "@/components/ui/checkbox"
-import { IconBell, IconBolt, IconBrandWhatsapp, IconChecklist, IconClock, IconGitBranch, IconMessage, IconMessageQuestion, IconPlayerStop, IconTag, IconTrophy, IconUserEdit, IconUserShare } from "@tabler/icons-react"
+import { IconBell, IconBolt, IconBrandWhatsapp, IconChecklist, IconClock, IconGitBranch, IconMessage, IconMessageQuestion, IconPlayerStop, IconTag, IconTrophy, IconUserEdit } from "@tabler/icons-react"
 import type { ComponentType } from "react"
 import type { FunctionReturnType } from "convex/server"
 import type { Id } from "../../../../convex/_generated/dataModel"
 import type { api } from "../../../../convex/_generated/api"
-import { BLOCK_LABELS, CONDITION_OPS, TRIGGER_LABELS, TRIGGER_TYPES, UPDATABLE_FIELDS, type BlockType, type GraphNode } from "../../../../convex/automations/graph"
+import { BLOCK_LABELS, CONDITION_OPS, OWNER_ASSIGNEE, TRIGGER_LABELS, TRIGGER_TYPES, UPDATABLE_FIELDS, type BlockType, type GraphNode } from "../../../../convex/automations/graph"
 import { smsSegments } from "../../../../convex/lib/sms"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
@@ -20,7 +20,7 @@ type Config = Record<string, unknown>
 export const PALETTE: Array<{ group: string; blocks: BlockType[] }> = [
     { group: "Messages", blocks: ["send_whatsapp", "send_sms", "ask_question"] },
     { group: "Logic", blocks: ["wait", "condition", "stop"] },
-    { group: "Actions", blocks: ["tag_contact", "update_contact", "assign_conversation", "create_task", "notify_team", "mark_converted"] },
+    { group: "Actions", blocks: ["tag_contact", "update_contact", "create_task", "notify_team", "mark_converted"] },
 ]
 
 /** Icon and chip colour per block kind, shared by the canvas, the palette and step lists. */
@@ -33,7 +33,6 @@ const BLOCK_STYLE: Record<BlockType, { icon: ComponentType<{ className?: string 
     ask_question: { icon: IconMessageQuestion, tint: "bg-sky-600" },
     tag_contact: { icon: IconTag, tint: "bg-amber-500" },
     update_contact: { icon: IconUserEdit, tint: "bg-amber-600" },
-    assign_conversation: { icon: IconUserShare, tint: "bg-violet-500" },
     create_task: { icon: IconChecklist, tint: "bg-violet-600" },
     notify_team: { icon: IconBell, tint: "bg-pink-500" },
     mark_converted: { icon: IconTrophy, tint: "bg-green-700" },
@@ -56,7 +55,7 @@ export const BLOCK_DEFAULTS: Record<BlockType, Config> = {
     send_whatsapp: { body: "" }, send_sms: { body: "" },
     ask_question: { channel: "whatsapp", body: "", saveAs: "answer", expects: "text", timeoutMinutes: 1440 },
     tag_contact: { add: [], remove: [] }, update_contact: { field: "preferredService", fromContext: "answer" },
-    assign_conversation: { userId: "auto" }, create_task: { title: "Follow up with {{first_name}}", dueInMinutes: 60, assignee: "conversation_assignee" },
+    create_task: { title: "Follow up with {{first_name}}", dueInMinutes: 60, assignee: OWNER_ASSIGNEE },
     notify_team: { to: { permission: "inbox.manage" }, message: "" }, mark_converted: { type: "booking" }, stop: {},
 }
 
@@ -92,7 +91,6 @@ export function describeBlock(node: GraphNode): string {
         case "ask_question": return clip(c.body) || "Write a question"
         case "tag_contact": return `Add ${(c.add as unknown[] | undefined)?.length ?? 0}, remove ${(c.remove as unknown[] | undefined)?.length ?? 0} tags`
         case "update_contact": return `Set ${FIELD_LABELS[String(c.field)] ?? String(c.field ?? "").replace("custom.", "")}`
-        case "assign_conversation": return c.userId === "auto" ? "Assign automatically" : "Assign to a team member"
         case "create_task": return clip(c.title)
         case "notify_team": return clip(c.message) || "Write the notification"
         case "mark_converted": return `Mark as ${c.type}`
@@ -246,8 +244,7 @@ export function BlockSettings({ node, options, disabled, onChange }: { node: Gra
                 </div>
             )
         }
-        case "assign_conversation": return select("userId", "Assign to", [["auto", "Automatically (your auto-assign settings)"], ...members])
-        case "create_task": return <div className="grid gap-3">{text("title", "Task")}{number("dueInMinutes", "Due in (minutes)")}{select("assignee", "Assign to", [["conversation_assignee", "The conversation's assignee"], ...members])}</div>
+        case "create_task": return <div className="grid gap-3">{text("title", "Task")}{number("dueInMinutes", "Due in (minutes)")}{select("assignee", "Assign to", [[OWNER_ASSIGNEE, "The workspace owner"], ...members])}</div>
         case "notify_team": {
             const to = (c.to ?? {}) as { userIds?: string[]; permission?: string }
             const value = to.userIds?.[0] ?? ""

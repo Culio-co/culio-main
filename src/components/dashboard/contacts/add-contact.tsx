@@ -81,10 +81,10 @@ export function AddContact({ onClose }: { onClose: () => void }) {
         render={<form onSubmit={save} />}
         footer={
           <DialogFooter>
-            <Button type="button" variant="outline" disabled={saving} onClick={onClose}>
+            <Button size="md" type="button" variant="outline" disabled={saving} onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" loading={saving}>
+            <Button size="md" type="submit" loading={saving} loadingText="Adding…">
               Add contact
             </Button>
           </DialogFooter>

@@ -91,7 +91,7 @@ export function ConsentControls() {
               "border-dashed [--dialog-border-width:1px]",
               "[--dialog-stroke-color:var(--edge)] [--dialog-stroke-color-dark:var(--edge)]",
               "[--dialog-branding-icon-height:1.125rem] [--dialog-branding-font-size:0.875rem]",
-              "[--dialog-branding-focus-color:color-mix(in_oklab,var(--ring)_50%,transparent)]",
+              "[--dialog-branding-focus-color:transparent]",
               "[--dialog-branding-focus-color-dark:var(--dialog-branding-focus-color)]",
               "[--dialog-foreground-color:var(--muted-foreground)] [--dialog-foreground-color-dark:var(--muted-foreground)]"
             ),
@@ -108,7 +108,7 @@ export function ConsentControls() {
             noStyle: true,
             className: cn(
               "flex flex-1 items-center rounded-xl px-4 py-3 text-sm font-normal text-foreground **:[svg]:hidden",
-              "outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+              "outline-none focus-visible:border-ring"
             ),
           },
           "widget.accordion.content": {
@@ -125,7 +125,7 @@ export function ConsentControls() {
             className: cn(
               "inline-flex h-4.5 w-8 shrink-0 items-center rounded-full transition-all",
               "border border-transparent",
-              "outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50",
+              "outline-none focus-visible:border-ring",
               "disabled:cursor-not-allowed disabled:opacity-50",
               "data-[state=checked]:bg-primary data-[state=unchecked]:bg-input dark:data-[state=unchecked]:bg-input/80"
             ),

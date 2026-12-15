@@ -39,6 +39,9 @@ export const tenancyTables = {
   }).index("by_user", ["userId", "status"]).index("by_business", ["businessId", "status"])
     .index("by_business_user", ["businessId", "userId"]),
 
+  // The uploaded file behind a person's profile photo, so it can be deleted when replaced.
+  profilePhotos: defineTable({ userId, storageId: v.id("_storage"), updatedAt: v.number() }).index("by_user", ["userId"]),
+
   invites: defineTable({
     businessId: v.id("businesses"), email: v.string(), role, tokenHash: v.string(), invitedBy: userId,
     status: lit("pending", "accepted", "revoked", "expired"), expiresAt: v.number(),
@@ -64,7 +67,8 @@ export const tenancyTables = {
       sendWindowStart: v.string(), sendWindowEnd: v.string(), // "08:00" – "20:00", business tz
       quietHoursEnabled: v.boolean(), timezoneMode: lit("business", "contact"),
       defaultOptOutText: v.string(), language: v.string(), followUpSlaMinutes: v.number(),
-      autoAssign: v.object({ mode: lit("none", "round_robin", "branch"), memberUserIds: v.array(userId), cursor: v.number() }),
+      // Deprecated: chat assignment was removed. Cleared by migrations/removeChatAssignment; delete once it has run.
+      autoAssign: v.optional(v.object({ mode: lit("none", "round_robin", "branch"), memberUserIds: v.array(userId), cursor: v.number() })),
       requireCampaignApproval: v.boolean(), pauseAutomationOnAgentReply: v.boolean(),
     }),
     consent: v.object({

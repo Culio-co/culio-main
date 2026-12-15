@@ -32,8 +32,8 @@ function Editor() {
   return <div className="grid gap-5">
     <section className={panel}>
       <PanelHeading title="Contact fields" description="Fields appear on every contact profile and in imports."
-        actions={!locked && <Button onClick={() => setEditing("new")}>Create custom field</Button>} />
-      {!rows ? <ListSkeleton label="Loading custom fields…" /> : !rows.length ? <p className="rounded-xl border border-dashed border-edge px-4 py-6 text-center text-sm text-muted-foreground">No custom fields yet.</p> : (
+        actions={!locked && <Button size="md" onClick={() => setEditing("new")}>Create custom field</Button>} />
+      {!rows ? <ListSkeleton bare label="Loading custom fields…" /> : !rows.length ? <p className="rounded-xl border border-dashed border-edge px-4 py-6 text-center text-sm text-muted-foreground">No custom fields yet.</p> : (
         <ul className="divide-y divide-edge rounded-xl border border-edge">
           {rows.map(row => <li key={row._id} className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-3">
             <div className="grid min-w-0 gap-0.5">
@@ -52,7 +52,7 @@ function Editor() {
     {remove && <ConfirmDialog open onOpenChange={open => { if (!open) setRemove(undefined) }}
       title={"Archive " + remove.label + "?"}
       consequence="This hides the field from new edits and mappings. Existing contact values are retained."
-      confirmLabel="Archive field" destructive onConfirm={async () => {
+      confirmLabel="Archive field" pendingLabel="Archiving…" destructive onConfirm={async () => {
         await archive({ businessId, fieldId: remove._id })
         if (editing === remove._id) setEditing(undefined)
       }} />}
@@ -64,7 +64,7 @@ function FieldForm({ current, close }: { current?: Field; close: () => void }) {
   const create = useMutation(api.workspace.customFields.create)
   const update = useMutation(api.workspace.customFields.update)
   const [type, setType] = useState<Field["type"]>(current?.type ?? "text")
-  return <SaveForm label={current ? "Save field" : "Create field"} success={current ? "Field updated." : "Field created."} save={async data => {
+  return <SaveForm label={current ? "Save field" : "Create field"} pendingLabel={current ? "Saving…" : "Creating…"} success={current ? "Field updated." : "Field created."} save={async data => {
     const label = field(data, "label")
     const options = type === "select" ? field(data, "options").split(/\r?\n/) : undefined
     if (current) await update({ businessId, fieldId: current._id, label, options })

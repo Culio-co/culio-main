@@ -104,11 +104,10 @@ function WorkspaceShell({
     can("inbox.manage") ? { now } : "skip",
   )
   const inbox = result instanceof Error ? undefined : result
-  const inboxTotal = (inbox?.unassigned ?? 0) + (inbox?.mineUnread ?? 0)
-  const formatInboxCount = (count: number) => (count > 99 ? "99+" : count)
+  const inboxTotal = inbox?.unread ?? 0
   const inboxLabel =
-    inbox && inboxTotal > 0
-      ? `Inbox, ${formatInboxCount(inbox.mineUnread)} unread assigned to you, ${formatInboxCount(inbox.unassigned)} unassigned`
+    inboxTotal > 0
+      ? `Inbox, ${inboxTotal > 99 ? "99+" : inboxTotal} unread conversations`
       : undefined
 
   const section = navigation.find(({ href }) => isActive(pathname, href))
@@ -126,7 +125,7 @@ function WorkspaceShell({
         title={`You don’t have access to ${section?.label ?? "this page"}`}
         body={`Roles with access include ${rolesWithAccess.join(", ")}. Ask the workspace owner or an admin for access.`}
         actions={
-          <Link href="/dashboard" className={buttonVariants({ variant: "outline" })}>
+          <Link href="/dashboard" className={buttonVariants({ size: "md", variant: "outline" })}>
             Dashboard home
           </Link>
         }
@@ -146,7 +145,7 @@ function WorkspaceShell({
         className={cn(
           "relative min-h-0 flex-1 overflow-hidden rounded-2xl border bg-card md:rounded-3xl",
           "[--sidebar-row-width:calc(var(--sidebar-width)-1.5rem-1px)]",
-          "[--sidebar-width:17rem]! [--sidebar-width-icon:calc(5.25rem+1px)]!",
+          "[--sidebar-width:18rem]! [--sidebar-width-icon:calc(5.25rem+1px)]!",
         )}
       >
         <WorkspaceSidebar inboxLabel={inboxLabel} />
@@ -158,16 +157,11 @@ function WorkspaceShell({
             tabIndex={0}
             className={cn(
               "relative min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain",
-              "focus-visible:-outline-offset-2 focus-visible:outline-2 focus-visible:outline-ring",
               pathname === "/dashboard" && "bg-background",
               showSetup && "[--home-bottom-padding:6rem]",
               inboxPage && "flex flex-col *:shrink-0",
             )}
           >
-            <WorkspaceNotices
-              channels={channels}
-              billingNoticesAvailable={billingNoticesAvailable}
-            />
             {inboxPage ? <div className="flex min-h-80 flex-1 flex-col">{page}</div> : page}
             <div ref={mainEndRef} aria-hidden="true" className="-mt-px h-px" />
           </main>
@@ -184,6 +178,8 @@ function WorkspaceShell({
       </SidebarProvider>
 
       <Toaster />
+      {/* After the Toaster: it only receives toasts once it has mounted. */}
+      <WorkspaceNotices channels={channels} billingNoticesAvailable={billingNoticesAvailable} />
 
       <DashboardMobileNavigation
         businesses={businesses}

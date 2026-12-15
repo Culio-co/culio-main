@@ -14,6 +14,7 @@ import {
   PageHeader,
   Pill,
   tabClassName,
+  TabIndicator,
   tabListClassName,
   useWorkspace,
   useWorkspaceQuery,
@@ -76,13 +77,13 @@ function WorkspaceContact({ contactId }: { contactId: Id<"contacts"> }) {
             {can("campaigns.manage") && (
               <Link
                 href={deepLinks.campaign({ contactIds: [contactId] })}
-                className={buttonVariants({ variant: "outline" })}
+                className={buttonVariants({ size: "md", variant: "outline" })}
               >
                 <IconSpeakerphone className="size-4" aria-hidden /> Add to campaign
               </Link>
             )}
             {can("contacts.edit") && (
-              <Button variant="outline" onClick={() => setScheduling(true)}>
+              <Button size="md" variant="outline" onClick={() => setScheduling(true)}>
                 <IconCalendarPlus aria-hidden /> Schedule follow-up
               </Button>
             )}
@@ -93,7 +94,7 @@ function WorkspaceContact({ contactId }: { contactId: Id<"contacts"> }) {
                     ? deepLinks.conversation(profile.conversationId)
                     : deepLinks.message(contactId)
                 }
-                className={buttonVariants()}
+                className={buttonVariants({ size: "md" })}
               >
                 <IconMessage className="size-4" aria-hidden /> Message contact
               </Link>
@@ -128,6 +129,7 @@ function WorkspaceContact({ contactId }: { contactId: Id<"contacts"> }) {
 
       <div className="grid min-w-0 gap-4">
         <div role="tablist" aria-label="Contact profile" className={tabListClassName}>
+          <TabIndicator />
           {tabs.map((item) => (
             <button key={item.id} type="button" role="tab" id={`contact-tab-${item.id}`} aria-controls={`contact-panel-${item.id}`}
               aria-selected={tab === item.id} tabIndex={tab === item.id ? 0 : -1} className={tabClassName}

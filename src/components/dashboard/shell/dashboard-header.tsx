@@ -1,19 +1,17 @@
 "use client"
 
+import { IconBolt } from "@tabler/icons-react"
 import Image from "next/image"
 import Link from "next/link"
-import { usePathname, useRouter } from "next/navigation"
-import { useRef, useState } from "react"
+import { useRef } from "react"
 
 import { openCulioSetupBooking } from "@/components/common/cal-trigger"
-import { ProfileAvatar } from "@/components/ui/avatar"
-import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { authClient } from "@/lib/auth-client"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
-import { useRunAction, useWorkspace } from "../kit/workspace"
+import { api } from "../../../../convex/_generated/api"
+import { useRunAction, useWorkspace, useWorkspaceQuery } from "../kit/workspace"
+import { AccountMenu } from "./account-menu"
 import { DashboardSearch } from "./dashboard-search"
 import { NotificationBell } from "./notification-bell"
 import { SidebarCreateMenu } from "./sidebar-actions"
@@ -34,14 +32,21 @@ export function DashboardHeader({ profileImage }: { profileImage?: string | null
         <Link
           href="/dashboard"
           aria-label="Dashboard home"
-          className="shrink-0 rounded-lg focus-visible:outline-2 focus-visible:outline-ring"
+          className="shrink-0 rounded-lg"
         >
           <Image
             src="/assets/culio-wordmark.svg"
             alt=""
             width={90}
             height={32}
-            className="h-8 w-auto"
+            className="h-8 w-auto dark:hidden"
+          />
+          <Image
+            src="/assets/culio-wordmark-dark.svg"
+            alt=""
+            width={90}
+            height={32}
+            className="hidden h-8 w-auto dark:block"
           />
         </Link>
       </div>
@@ -51,101 +56,42 @@ export function DashboardHeader({ profileImage }: { profileImage?: string | null
       <div className="flex items-center justify-self-end gap-1 sm:gap-2">
         <SidebarCreateMenu mobile />
         <NotificationBell anchor={headerRef} />
-        <HelpMenu />
+        <HelpButton />
+        <UpgradeButton />
         <Separator orientation="vertical" className="my-2.5 ml-0.5 mr-1" />
-        <AccountMenu profileImage={profileImage} />
+        <AccountMenu anchor={headerRef} profileImage={profileImage} />
       </div>
     </header>
   )
 }
 
-function HelpMenu() {
+/** Shown only until the workspace finishes or dismisses setup. */
+function HelpButton() {
+  const { business } = useWorkspace()
   const run = useRunAction()
-  const pathname = usePathname()
-  const [open, setOpen] = useState(false)
+  const setup = useWorkspaceQuery(api.home.queries.setup, business.setupDismissedAt ? "skip" : {})
+
+  if (!setup || Object.values(setup).every(Boolean)) return null
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
-        aria-label="Help"
-        render={
-          <Button
-            variant="secondary"
-          />
-        }
-      >
-        <svg viewBox="0 0 24 24" className="size-5.5" aria-hidden="true">
-          <use href="/assets/icons/top-bar/help.svg#icon" />
-        </svg>
-        <span className="hidden lg:inline">Help</span>
-      </PopoverTrigger>
-
-      <PopoverContent>
-        {pathname === "/dashboard"
-          ? <a href="#setup" onClick={() => setOpen(false)}>Setup guide</a>
-          : <Link href="/dashboard#setup" onNavigate={() => setOpen(false)}>Setup guide</Link>}
-        <Link href="/contact">Contact support</Link>
-        <button className="text-left" onClick={() => run(openCulioSetupBooking)}>
-          Book setup call
-        </button>
-      </PopoverContent>
-    </Popover>
+    <Button variant="secondary" size="md" aria-label="Help" onClick={() => run(openCulioSetupBooking)}>
+      <svg viewBox="0 0 24 24" className="size-5.5" aria-hidden="true">
+        <use href="/assets/icons/top-bar/help.svg#icon" />
+      </svg>
+      <span className="hidden lg:inline">Help</span>
+    </Button>
   )
 }
 
-function AccountMenu({ profileImage }: { profileImage?: string | null }) {
-  const { member, business } = useWorkspace()
-  const router = useRouter()
-  const run = useRunAction()
-  const [profileOpen, setProfileOpen] = useState(false)
-
-  function signOut() {
-    return run(async () => {
-      const result = await authClient.signOut()
-      if (result.error) throw Error()
-
-      router.replace("/sign-in")
-      router.refresh()
-    })
-  }
+/** Trial is the free plan, so it covers both free and trialing workspaces, expired trials included. */
+function UpgradeButton() {
+  const { can, entitlements } = useWorkspace()
+  if (entitlements.plan !== "trial" || !can("billing.view")) return null
 
   return (
-    <>
-      <Popover>
-        <PopoverTrigger
-          aria-label="User menu"
-          className={cn(
-            "size-9 shrink-0 rounded-lg ring-1 ring-primary ring-offset-2 ring-offset-background",
-            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-          )}
-        >
-          <ProfileAvatar
-            seed={member.userId}
-            src={profileImage}
-            className="size-full rounded-lg after:hidden"
-            aria-hidden="true"
-          />
-        </PopoverTrigger>
-
-        <PopoverContent>
-          <button className="text-left" onClick={() => setProfileOpen(true)}>
-            Profile
-          </button>
-          <button className="text-left" onClick={signOut}>
-            Sign out
-          </button>
-        </PopoverContent>
-      </Popover>
-
-      <Dialog open={profileOpen} onOpenChange={setProfileOpen}>
-        <DialogContent>
-          <DialogTitle>{member.name}</DialogTitle>
-          <p>{member.email}</p>
-          <p>
-            {member.role} at {business.name}
-          </p>
-        </DialogContent>
-      </Dialog>
-    </>
+    <Link href="/dashboard/billing/plans" aria-label="Upgrade" className={buttonVariants({ className: "gap-2 max-lg:px-2.5", size: "md" })}>
+      <IconBolt className="size-5" aria-hidden="true" />
+      <span className="hidden lg:inline">Upgrade</span>
+    </Link>
   )
 }

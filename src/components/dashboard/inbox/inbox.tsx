@@ -8,13 +8,15 @@ import { useMutation } from "convex/react"
 import { useVirtualizer } from "@tanstack/react-virtual"
 import { api } from "../../../../convex/_generated/api"
 import type { Id } from "../../../../convex/_generated/dataModel"
-import { DashboardQueryBoundary, ListSkeleton, Pill, RelativeTime, StatusBadge, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
+import { DashboardQueryBoundary, Pill, RelativeTime, StatusBadge, useRunAction, useWorkspace, useWorkspacePaginatedQuery, useWorkspaceQuery } from "@/components/dashboard/kit"
 import { ChannelGlyph } from "@/components/dashboard/messaging/channel-icon"
 import { MessageBubble } from "@/components/dashboard/messaging/message-bubble"
 import { ProfileAvatar } from "@/components/ui/avatar"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
+import { Skeleton } from "@/components/ui/skeleton"
+import { useSidebar } from "@/components/ui/sidebar"
 import { useMediaQuery } from "@/components/dashboard/kit/use-media-query"
 import { deepLinks } from "@/lib/dashboard/deep-links"
 import { cn } from "@/lib/utils"
@@ -37,14 +39,18 @@ export function Inbox({ conversationId }: { conversationId?: Id<"conversations">
 function WorkspaceInbox({ conversationId }: { conversationId?: Id<"conversations"> }) {
   const params = useSearchParams()
   const contactId = params.get("contactId") as Id<"contacts"> | null
-  const showListPane = useMediaQuery(tablet)
+  const tabletOrLarger = useMediaQuery(tablet)
   const showContextPane = useMediaQuery(desktop)
+  // On larger screens the workspace sidebar shows the conversation list, unless it is collapsed to its rail.
+  const sidebar = useSidebar()
+  const listInSidebar = !sidebar.isMobile && sidebar.open
+  const showListPane = tabletOrLarger && !listInSidebar
   const list = <ConversationList selected={conversationId} />
   const mainMinSize = showContextPane && conversationId ? "32rem" : showListPane ? "17.5rem" : "0%"
   const main = conversationId ? (
     <DashboardQueryBoundary key={conversationId} title="Conversation couldn’t load" unavailable="Conversation unavailable"
       back={{ href: inboxUrl("/dashboard/inbox", new URLSearchParams(params)), label: "Back to Inbox" }} className="m-3">
-      <Thread conversationId={conversationId} tabletOrLarger={showListPane} desktopContext={showContextPane} />
+      <Thread conversationId={conversationId} tabletOrLarger={tabletOrLarger} desktopContext={showContextPane} />
     </DashboardQueryBoundary>
   ) : (
     <section className="grid h-full flex-1 place-content-center bg-card p-6 text-center">
@@ -66,7 +72,7 @@ function WorkspaceInbox({ conversationId }: { conversationId?: Id<"conversations
         )}
         {showListPane && <ResizableHandle className="bg-edge" />}
         <ResizablePanel id="conversation-main" minSize={mainMinSize}>
-          {showListPane || conversationId || contactId ? main : list}
+          {tabletOrLarger || conversationId || contactId ? main : list}
         </ResizablePanel>
       </ResizablePanelGroup>
     </div>
@@ -86,7 +92,7 @@ function StartConversation({ contactId }: { contactId: Id<"contacts"> }) {
         <IconMessagePlus className="size-5" />
       </span>
       <p className="text-sm font-medium">Open a new thread for this contact.</p>
-      <Button loading={busy} onClick={async () => {
+      <Button size="md" loading={busy} loadingText="Starting…" onClick={async () => {
         setBusy(true)
         try {
           const id = await run(() => start({ businessId, contactId }))
@@ -173,7 +179,8 @@ function Thread({ conversationId, tabletOrLarger, desktopContext }: {
   const date = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeZone: business.timezone })
   const thread = (
     <section aria-label="Conversation" className="flex h-full min-w-0 flex-col bg-card">
-      <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-edge px-3 py-2.5 md:px-4">
+      {/* Header heights match the sidebar's Dashboard/Inbox switch (padding + switch + gap = 4.125rem, plus this 1px border) so the column borders form one line. */}
+      <header className="flex min-h-[calc(4.125rem+1px)] shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-edge px-3 py-2.5 md:px-4">
         <Link href={inboxUrl("/dashboard/inbox", new URLSearchParams(params))} aria-label="Back to Inbox"
           className="-mr-1 grid size-9 shrink-0 place-items-center rounded-lg hover:bg-muted md:hidden">
           <IconArrowLeft className="size-4.75" aria-hidden />
@@ -197,17 +204,24 @@ function Thread({ conversationId, tabletOrLarger, desktopContext }: {
           ) : (
             <SheetTrigger render={<Button variant="outline" size="sm" />}><IconLayoutSidebarRight aria-hidden /> Contact details</SheetTrigger>
           ))}
-          {panel && <ThreadActions panel={panel} members={members} onOpen={setAction} />}
+          {panel && <ThreadActions panel={panel} onOpen={setAction} />}
         </div>
       </header>
       {panel && failures.length > 0 && <FailedDeliveries failures={failures} contactId={panel.contact._id} />}
       {canPage && (
         <div className="flex justify-center border-b border-edge px-3 py-1">
-          <Button variant="ghost" size="xs" loading={status === "LoadingMore"} onClick={() => loadMore(40)}>Load older messages</Button>
+          <Button variant="ghost" size="xs" loading={status === "LoadingMore"} loadingText="Loading…" onClick={() => loadMore(40)}>Load older messages</Button>
         </div>
       )}
       <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 [overflow-anchor:none] [overflow-wrap:anywhere] md:px-5" aria-label="Messages">
-        {status === "LoadingFirstPage" && <ListSkeleton label="Loading messages…" className="py-3" />}
+        {status === "LoadingFirstPage" && (
+          <div role="status" className="grid gap-3 py-4">
+            <span className="sr-only">Loading messages…</span>
+            {["w-1/2", "ml-auto w-2/5", "w-3/5", "ml-auto w-1/3"].map(width => (
+              <Skeleton key={width} aria-hidden="true" className={cn("h-10 rounded-2xl", width)} />
+            ))}
+          </div>
+        )}
         {status === "Exhausted" && !results.length && <p role="status" className="py-6 text-center text-sm text-muted-foreground">No messages yet. Use the composer to start the conversation.</p>}
         <div className="relative" style={{ height: virtual.getTotalSize() }}>
           {rows.map(row => {
@@ -250,7 +264,7 @@ function Thread({ conversationId, tabletOrLarger, desktopContext }: {
         {panel && desktopContext && contextOpen && (
           <ResizablePanel id="contact-context" defaultSize="44%" minSize="14.375rem" maxSize="28.75rem">
             <aside aria-label="Contact context" className="h-full overflow-y-auto overscroll-contain bg-card [overflow-wrap:anywhere]">
-              <h2 className="sticky top-0 z-10 border-b border-edge bg-card px-4 py-3 text-sm font-medium">Contact details</h2>
+              <h2 className="sticky top-0 z-10 flex h-[calc(4.125rem+1px)] items-center border-b border-edge bg-card px-4 text-sm font-medium">Contact details</h2>
               <ContextDetails className="p-4" panel={panel} members={members} onOpen={setAction} />
             </aside>
           </ResizablePanel>

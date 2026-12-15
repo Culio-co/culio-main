@@ -1,8 +1,9 @@
 "use client";
 
+import { SearchIcon } from "@/components/ui/search-icon";
 import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { IconSearch, IconRefresh, IconTrash, IconX } from "@tabler/icons-react";
+import { IconRefresh, IconTrash, IconX } from "@tabler/icons-react";
 import { Spinner } from "@/components/ui/spinner";
 import type { CustomerPage, CustomerRecord } from "../../../convex/lib/customerAdmin";
 import styles from "./customers.module.css";
@@ -105,7 +106,7 @@ export function Customers() {
       <div className={styles.directoryHeader}>
       <div className={styles.totalRow}><p><strong>{total === null ? "—" : total.toLocaleString()}</strong> {total === 1 ? "customer" : "customers"}</p><span>Newest first</span></div>
       <div className={styles.toolbar}>
-        <label className={styles.search}><IconSearch className="size-4.5" aria-hidden="true" /><input aria-label="Search loaded customers" placeholder="Search loaded customers…" value={search} onChange={event => setSearch(event.target.value)} /></label>
+        <label className={styles.search}><SearchIcon className="size-4.5" aria-hidden="true" /><input aria-label="Search loaded customers" placeholder="Search loaded customers…" value={search} onChange={event => setSearch(event.target.value)} /></label>
         <select className={styles.planFilter} aria-label="Filter by plan" value={plan} onChange={event => setPlan(event.target.value)}><option value="all">All plans</option><option value="No Plan">No Plan</option><option value="Paid">Paid</option><option value="unset">Not set</option></select>
         <button className={styles.quietButton} onClick={refresh} disabled={loading} aria-label="Refresh customers"><IconRefresh className="size-4.25" aria-hidden="true" />Refresh</button>
       </div>

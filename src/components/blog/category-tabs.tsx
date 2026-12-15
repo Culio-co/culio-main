@@ -31,10 +31,10 @@ export function CategoryTabs({ tabs, active, className }: { tabs: Tab[]; active:
           scroll={false}
           onClick={() => setSelected(tab.key)}
           aria-current={isSelected ? "page" : undefined}
-          className="group flex h-16 items-center justify-center px-3 focus-visible:outline-none"
+          className="group flex h-16 items-center justify-center px-3"
         >
           <span className={cn(
-            "relative isolate rounded-xl px-5 py-2.5 text-sm font-medium whitespace-nowrap transition-colors group-focus-visible:outline-2 group-focus-visible:outline-primary",
+            "relative isolate rounded-xl px-5 py-2.5 text-sm font-medium whitespace-nowrap transition-colors",
             isSelected ? "text-foreground" : "text-muted-foreground hover:text-foreground",
           )}>
             {isSelected && <motion.span

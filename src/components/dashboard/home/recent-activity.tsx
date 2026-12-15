@@ -17,7 +17,7 @@ type ActivityEntry = Activity[number]
 
 const previewSize = 6
 export const activityFooterThreshold = 12
-const activityLinkStyle = "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+const activityLinkStyle = "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md text-sm text-muted-foreground outline-none hover:text-foreground"
 
 const activityStyles = {
   qr: { Icon: IconQrcode, tone: "bg-sky-500/12 text-sky-700 dark:text-sky-300", label: "QR code" },
@@ -79,7 +79,7 @@ export function RecentActivity({ workspaceName, entries, pending, more, loadMore
               </ul>
               {entries.length > activityFooterThreshold && <div className="mt-auto flex justify-center pt-2">{viewActivity}</div>}
             </>
-          ) : pending ? <ListSkeleton label="Loading activity…" /> : (
+          ) : pending ? <ListSkeleton bare label="Loading activity…" /> : (
             <div className="space-y-2">
               <p role="status" className="text-sm text-muted-foreground">No activity for this selection.</p>
               {clearFilters && <Button size="sm" variant="outline" onClick={clearFilters}>Clear activity filters</Button>}
@@ -95,7 +95,7 @@ export function RecentActivity({ workspaceName, entries, pending, more, loadMore
             {entries.map(entry => <ActivityRow key={entry.id} entry={entry} />)}
           </ul>
         ) : <p role="status" className="text-sm text-muted-foreground">No activity for this selection.</p>}
-        {more && <Button className="justify-self-center" size="sm" variant="outline" loading={pending} onClick={loadMore}>Load more activity</Button>}
+        {more && <Button className="justify-self-center" size="sm" variant="outline" loading={pending} loadingText="Loading…" onClick={loadMore}>Load more activity</Button>}
       </DialogContent>
     </Dialog>
   )
@@ -117,7 +117,7 @@ function ActivityRow({ entry, preview = false, faded = false }: { entry: Activit
       </span>
       <div className="min-w-0 flex-1 space-y-1">
         {entry.href && !faded ? (
-          <Link href={entry.href} className={cn("rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring", summaryClass)}>
+          <Link href={entry.href} className={cn("rounded-sm underline-offset-4 outline-none hover:underline", summaryClass)}>
             {entry.summary}
           </Link>
         ) : <p className={summaryClass}>{entry.summary}</p>}

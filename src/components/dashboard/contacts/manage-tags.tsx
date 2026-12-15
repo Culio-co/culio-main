@@ -67,11 +67,11 @@ export function ManageTags({ onClose, tags }: { onClose: () => void; tags: Doc<"
               </label>
             </div>
             <div className="flex gap-2">
-              <Button type="submit" loading={saving}>
+              <Button size="md" type="submit" loading={saving} loadingText={editing ? "Saving…" : "Creating…"}>
                 {editing ? "Save tag" : "Create tag"}
               </Button>
               {editing && (
-                <Button
+                <Button size="md"
                   type="button"
                   variant="outline"
                   disabled={saving}
@@ -125,7 +125,7 @@ export function ManageTags({ onClose, tags }: { onClose: () => void; tags: Doc<"
           title={`Delete ${deleting.name}?`}
           consequence="Removes this tag and its assignments to contacts."
           count={deleting.contactCount}
-          confirmLabel="Delete tag"
+          confirmLabel="Delete tag" pendingLabel="Deleting…"
           destructive
           onConfirm={async () => {
             await remove({ businessId, tagId: deleting._id })

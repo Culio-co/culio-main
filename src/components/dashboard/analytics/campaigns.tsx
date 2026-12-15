@@ -133,8 +133,8 @@ export function CampaignPerformance() {
     {trend ? <Trend title="Campaign performance over time" current={trend.current} previous={trend.previous} />
       : <ListSkeleton label="Loading campaign trends…" />}
     <Panel title="Campaigns" bodyClassName="gap-0 overflow-hidden p-0 sm:p-0"
-      actions={entitlements.features.advanced_analytics && <Button size="sm" variant="outline" loading={exporting} onClick={exportCsv}><IconDownload aria-hidden />Export CSV</Button>}>
-      {report.status === "LoadingFirstPage" ? <div className="p-4"><ListSkeleton label="Loading campaigns…" /></div>
+      actions={entitlements.features.advanced_analytics && <Button size="sm" variant="outline" loading={exporting} loadingText="Exporting…" onClick={exportCsv}><IconDownload aria-hidden />Export CSV</Button>}>
+      {report.status === "LoadingFirstPage" ? <div className="p-4"><ListSkeleton bare label="Loading campaigns…" /></div>
         : !sorted.length ? <div className="p-4"><NoData>{more ? "No matching campaigns on this page." : "No matching campaign activity in this range."}</NoData></div>
         : <div className="min-w-0 overflow-x-auto">
           <div className="flex flex-wrap items-center gap-2 p-3 text-sm md:hidden">
@@ -151,7 +151,7 @@ export function CampaignPerformance() {
               className="h-10 px-3 font-medium first:pl-4 last:pr-4"
               aria-sort={sort.column === index ? sort.ascending ? "ascending" : "descending" : undefined}>
               <span className="md:hidden">{column.label}</span>
-              <button type="button" className="hidden items-center gap-1 rounded-md text-left font-medium hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring md:inline-flex"
+              <button type="button" className="hidden items-center gap-1 rounded-md text-left font-medium hover:text-foreground md:inline-flex"
                 onClick={() => sortBy(index)}>
                 {column.label}{sort.column === index && <span aria-hidden className="text-foreground"> {sort.ascending ? "↑" : "↓"}</span>}
               </button>
@@ -168,7 +168,7 @@ export function CampaignPerformance() {
         </div>}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-edge bg-muted/25 px-4 py-3">
         <p className="text-xs text-muted-foreground">Cost shows recorded WhatsApp cost estimates in USD. Audience is the full campaign audience.</p>
-        {more && <Button size="sm" variant="outline" loading={report.status === "LoadingMore"} onClick={() => report.loadMore(8)}>Load more campaigns</Button>}
+        {more && <Button size="sm" variant="outline" loading={report.status === "LoadingMore"} loadingText="Loading…" onClick={() => report.loadMore(8)}>Load more campaigns</Button>}
       </div>
     </Panel>
     {report.status !== "LoadingFirstPage" && <Breakdowns rows={sorted} more={more} />}
