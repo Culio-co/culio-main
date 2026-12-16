@@ -652,7 +652,7 @@ export default function Navigation() {
     const [bookingError, setBookingError] = useState(false);
     const [heights, setHeights] = useState({ products: 0, resources: 0, mobile: 0, viewport: 0 });
     const [signedIn, setSignedIn] = useState(false);
-    const accountLabel = signedIn ? "Dashboard" : "Sign in";
+    const accountLabel = signedIn ? "Open Dashboard" : "Sign in";
     const open = desktopMenu !== null || mobileOpen;
 
     useEffect(() => {
