@@ -427,6 +427,7 @@ function MobileMenu({
     onNavigate,
     onBook,
     bookingDemo,
+    accountLabel,
     menuId,
 }: {
     links: NavigationLink[];
@@ -439,6 +440,7 @@ function MobileMenu({
     onNavigate: () => void;
     onBook: () => void;
     bookingDemo: boolean;
+    accountLabel: string;
     menuId: string;
 }) {
     const resourceItems = zipColumnItems(resourceColumns);
@@ -557,7 +559,7 @@ function MobileMenu({
                     onClick={onNavigate}
                     className={buttonVariants({ variant: "secondary", className: "h-11 rounded-xl text-base" })}
                 >
-                    Sign in
+                    {accountLabel}
                 </Link>
                 <Button type="button" aria-haspopup="dialog" onClick={onBook} loading={bookingDemo} className="h-11 rounded-xl text-base">
                     Book Demo
@@ -649,7 +651,39 @@ export default function Navigation() {
     const [bookingDemo, setBookingDemo] = useState(false);
     const [bookingError, setBookingError] = useState(false);
     const [heights, setHeights] = useState({ products: 0, resources: 0, mobile: 0, viewport: 0 });
+    const [signedIn, setSignedIn] = useState(false);
+    const accountLabel = signedIn ? "Dashboard" : "Sign in";
     const open = desktopMenu !== null || mobileOpen;
+
+    useEffect(() => {
+        let request: AbortController | undefined;
+
+        const refreshSession = async () => {
+            request?.abort();
+            const controller = new AbortController();
+            request = controller;
+
+            try {
+                const response = await fetch(appHref("/api/marketing-session"), {
+                    credentials: "include",
+                    signal: controller.signal,
+                });
+                const session = response.ok ? await response.json() : null;
+                if (!controller.signal.aborted) setSignedIn(session?.signedIn === true);
+            } catch {
+                if (!controller.signal.aborted) setSignedIn(false);
+            }
+        };
+
+        void refreshSession();
+        window.addEventListener("focus", refreshSession);
+        window.addEventListener("pageshow", refreshSession);
+        return () => {
+            request?.abort();
+            window.removeEventListener("focus", refreshSession);
+            window.removeEventListener("pageshow", refreshSession);
+        };
+    }, []);
 
     const measurePanels = useCallback(() => {
         const next = {
@@ -888,7 +922,7 @@ export default function Navigation() {
                             onMouseEnter={close}
                             className={buttonVariants({ variant: "ghost", className: "hidden h-8 rounded-lg px-3 lg:inline-flex" })}
                         >
-                            Sign in
+                            {accountLabel}
                         </Link>
                         <Button
                             type="button"
@@ -1015,6 +1049,7 @@ export default function Navigation() {
                                 onNavigate={close}
                                 onBook={bookDemo}
                                 bookingDemo={bookingDemo}
+                                accountLabel={accountLabel}
                             />
                         </nav>
                     </div>
