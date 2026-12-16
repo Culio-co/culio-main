@@ -41,7 +41,8 @@ type NavigationLink = (typeof links)[number];
 type NavigationFeatured = typeof featured;
 type NavigationResourceFeature = typeof resourceFeature;
 
-const signInHref = appHref("/sign-in");
+// Let the app host check the session and route signed-out users to sign-in.
+const signInHref = appHref("/dashboard");
 const frame = "mx-auto w-full max-w-[calc(100%-2rem)] md:max-w-[calc(100%-8rem)] xl:max-w-240 2xl:max-w-292 3xl:max-w-312";
 const panelScroll = "h-full overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 // The open mobile menu stops this far above the bottom of the screen, so the page stays visible under it.
@@ -552,6 +553,7 @@ function MobileMenu({
             <div className="mb-2 grid gap-2 px-4 py-4">
                 <Link
                     href={signInHref}
+                    prefetch={false}
                     onClick={onNavigate}
                     className={buttonVariants({ variant: "secondary", className: "h-11 rounded-xl text-base" })}
                 >
@@ -881,6 +883,7 @@ export default function Navigation() {
                     <div className="flex items-center justify-end gap-1.5">
                         <Link
                             href={signInHref}
+                            prefetch={false}
                             onClick={close}
                             onMouseEnter={close}
                             className={buttonVariants({ variant: "ghost", className: "hidden h-8 rounded-lg px-3 lg:inline-flex" })}
