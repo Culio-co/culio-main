@@ -6,6 +6,18 @@ import { hasPaidAccess } from "./lib/billing";
 import { isAdminEmail } from "../src/lib/admin-access";
 const args = { alertId: v.id("signupAlerts") };
 
+export async function queueBillingAlert(ctx: MutationCtx, userId: string, message: string) {
+    if (!signupAlertsEnabled()) return;
+    const user: { email: string } | null = await ctx.runQuery(components.betterAuth.adapter.findOne, {
+        model: "user", where: [{ field: "_id", value: userId }], select: ["email"],
+    });
+    if (!user || isAdminEmail(user.email, process.env.CULIO_ADMIN_EMAILS)) return;
+    const alertId = await ctx.db.insert("signupAlerts", {
+        userId, email: user.email, message, status: "pending", attempts: 0, createdAt: Date.now(),
+    });
+    await ctx.scheduler.runAfter(0, internal.signupAlerts.send, { alertId });
+}
+
 export async function syncSignupCounter(ctx: MutationCtx, updatePlans = false): Promise<number> {
     const now = Date.now();
     const paidUserIds = updatePlans
@@ -73,14 +85,14 @@ export const send = internalAction({
                 try {
                     const response = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
                         method: "POST", headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ chat_id: chatId, text: `1 new user ("${alert.email}") created an account on Culio, this is user number ${alert.number}` }),
+                        body: JSON.stringify({ chat_id: chatId, text: alert.message ? `Culio: ${alert.message}\nAccount: ${alert.email}` : `1 new user ("${alert.email}") created an account on Culio, this is user number ${alert.number}` }),
                         signal: AbortSignal.timeout(10000),
                     });
                     const result = await response.json();
                     if (response.ok && result.ok === true) deliveredChats.push(chatId);
-                } catch { console.error("Telegram signup notification could not be delivered."); }
+                } catch { console.error("Telegram notification could not be delivered."); }
             }
-        } else console.error("Telegram signup credentials are not configured.");
+        } else console.error("Telegram credentials are not configured.");
         const sent = chatIds.length > 0 && chatIds.every(id => deliveredChats.includes(id));
         await ctx.runMutation(internal.signupAlerts.finish, { alertId, sent, deliveredChats });
     },

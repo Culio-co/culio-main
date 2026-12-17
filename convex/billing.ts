@@ -2,7 +2,8 @@ import { ConvexError, v } from "convex/values";
 import { internalMutation, internalQuery, mutation, query, type QueryCtx } from "./_generated/server";
 import { notify } from "./notifications/lib";
 import { authComponent } from "./auth";
-import { coreBillingPeriod, effectivePaidAccess, shouldApplySubscription, type BillingSummary } from "./lib/billing";
+import { queueBillingAlert } from "./signupAlerts";
+import { coreBillingPeriod, effectivePaidAccess, hasPaidAccess, shouldApplySubscription, type BillingSummary } from "./lib/billing";
 import { developmentBillingEnabled } from "./lib/developmentBilling";
 import { offeredTier, type TierProduct } from "./lib/tierPricing";
 import { corePrices, coreTermTotal, regionalPricing } from "./lib/regionalPricing";
@@ -177,6 +178,9 @@ export const applyPrepaidPayment = internalMutation({
                 ? { paidTestUntil: Math.max(account.paidTestUntil ?? 0, accessUntil), updatedAt: Date.now() }
                 : { plan: "culio", prepaidUntil: accessUntil, frequency, updatedAt: Date.now() });
             await ctx.db.patch(attempt._id, { state: "completed", checkoutId: args.checkoutId });
+            if (!paidTest && !hasPaidAccess(account, args.paidAt)) {
+                await queueBillingAlert(ctx, userId, `Paid plan started (prepaid, ${frequency}, ${currency}).`);
+            }
         }
         await ctx.db.insert("billingEvents", { eventId: args.eventId, type: "collection.succeeded", createdAt: args.eventCreatedAt, processedAt: Date.now() });
     },
@@ -214,7 +218,7 @@ export const tierSnapshot = internalQuery({
 
 export const applySubscription = internalMutation({
     args: {
-        eventId: v.string(), eventType: v.string(), eventCreatedAt: v.number(),
+        eventId: v.string(), eventType: v.string(), eventCreatedAt: v.number(), confirmedInvoicePayment: v.optional(v.literal(true)),
         subscriptionId: v.string(), customerId: v.string(), frequency: v.union(v.literal("monthly"), v.literal("annual")),
         status: v.string(), currentPeriodEnd: v.number(), subscriptionCreatedAt: v.number(), cancelAtPeriodEnd: v.boolean(),
         userId: v.optional(v.string()), attemptId: v.optional(v.string()),
@@ -235,15 +239,31 @@ export const applySubscription = internalMutation({
         const current = await ctx.db.query("billing").withIndex("by_user", q => q.eq("userId", userId)).unique();
         if (!current) throw new Error("Billing account is missing");
         const sameSubscription = current.subscriptionId === args.subscriptionId;
-        if (shouldApplySubscription(current, args)) {
+        const applySnapshot = shouldApplySubscription(current, args);
+        const firstPaymentPending = sameSubscription
+            ? current.firstPaymentPending ?? current.status === "trialing"
+            : true;
+        const firstPayment = firstPaymentPending && args.eventType === "invoice.paid" && args.confirmedInvoicePayment &&
+            args.status === "active" && (applySnapshot || (sameSubscription && current.status === "active"));
+
+        if (applySnapshot) {
             if (sameSubscription && current.customerId !== args.customerId) throw new Error("Subscription customer mismatch");
             await ctx.db.patch(current._id, {
                 plan: args.tier ?? "culio", tierProductId: args.productId, tierAmount: args.amount,
                 status: args.status, customerId: args.customerId, subscriptionId: args.subscriptionId,
                 frequency: args.frequency, currentPeriodEnd: args.currentPeriodEnd, cancelAtPeriodEnd: args.cancelAtPeriodEnd,
+                firstPaymentPending: firstPayment ? false : firstPaymentPending,
                 subscriptionCreatedAt: args.subscriptionCreatedAt, eventCreatedAt: args.eventCreatedAt, updatedAt: Date.now(),
             });
             if (matchesAttempt) await ctx.db.patch(attempt._id, { state: "completed" });
+            const wasPaid = sameSubscription && !firstPaymentPending &&
+                ["active", "past_due", "unpaid"].includes(current.status);
+            if (wasPaid && !current.cancelAtPeriodEnd && (args.cancelAtPeriodEnd || args.status === "canceled")) {
+                const accessEnds = args.status !== "canceled" && args.currentPeriodEnd > Date.now()
+                    ? ` Access ends ${new Date(args.currentPeriodEnd).toISOString().slice(0, 10)} UTC.`
+                    : "";
+                await queueBillingAlert(ctx, userId, `Paid plan canceled.${accessEnds}`);
+            }
             const paymentIssue = (status: string) => status === "past_due" || status === "unpaid";
             if (paymentIssue(args.status) && (!sameSubscription || !paymentIssue(current.status)) &&
                 (current.prepaidUntil ?? 0) <= Date.now()) {
@@ -254,6 +274,10 @@ export const applySubscription = internalMutation({
                     href: "/dashboard/billing", severity: "critical",
                 });
             }
+        }
+        if (firstPayment) {
+            if (!applySnapshot) await ctx.db.patch(current._id, { firstPaymentPending: false });
+            await queueBillingAlert(ctx, userId, `Paid plan started (${args.tier ?? "Culio"}, ${args.frequency}, USD).`);
         }
         await ctx.db.insert("billingEvents", { eventId: args.eventId, type: args.eventType, createdAt: args.eventCreatedAt, processedAt: Date.now() });
     },

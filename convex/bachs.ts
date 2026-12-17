@@ -210,7 +210,7 @@ export const processWebhook = internalAction({
         }
         let sub: unknown = data;
         if (invoiceEvent) {
-            const id = data.subscription_id;
+            const id = data.subscription_id ?? record(data.subscription).subscription_id;
             if (typeof id !== "string") return { status: 200 }; // Non-subscription invoices do not grant access.
             sub = await client.subscriptions.get(id);
         }
@@ -226,8 +226,11 @@ export const processWebhook = internalAction({
         const tiers = tierProducts(process.env);
         const snapshot = subscriptionSnapshot(sub, { monthly: process.env.BACHS_CULIO_MONTHLY, annual: process.env.BACHS_CULIO_ANNUAL },
             saved ? [saved, ...tiers.filter(product => product.productId !== saved.productId)] : tiers);
+        const amountPaid = Number(data.amount_paid);
         await ctx.runMutation(internal.billing.applySubscription, {
             ...snapshot, eventId: event.id, eventType: event.type, eventCreatedAt: timestamp(event.created_at),
+            confirmedInvoicePayment: event.type === "invoice.paid" && Number.isFinite(amountPaid) && amountPaid > 0
+                ? true : undefined,
         });
         return { status: 200 };
     },

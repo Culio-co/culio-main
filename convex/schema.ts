@@ -27,6 +27,7 @@ export default defineSchema({
         prepaidUntil: v.optional(v.number()),
         paidTestUntil: v.optional(v.number()),
         cancelAtPeriodEnd: v.boolean(),
+        firstPaymentPending: v.optional(v.boolean()),
         subscriptionCreatedAt: v.optional(v.number()),
         eventCreatedAt: v.number(),
         updatedAt: v.number(),
@@ -93,7 +94,7 @@ export default defineSchema({
     }).index("by_user", ["userId"]),
     signupCounter: defineTable({ count: v.number() }),
     signupAlerts: defineTable({
-        userId: v.string(), email: v.string(), number: v.number(),
+        userId: v.string(), email: v.string(), number: v.optional(v.number()), message: v.optional(v.string()),
         status: v.union(v.literal("pending"), v.literal("sent"), v.literal("failed")),
         attempts: v.number(), createdAt: v.number(), deliveredChats: v.optional(v.array(v.string())),
     }).index("by_user", ["userId"]),

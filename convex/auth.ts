@@ -40,7 +40,8 @@ export const authComponent = createClient<DataModel>(components.betterAuth, {
                 if (isAdminEmail(user.email, process.env.CULIO_ADMIN_EMAILS)) return;
                 const number = await syncSignupCounter(ctx);
                 if (!signupAlertsEnabled()) return;
-                const existing = await ctx.db.query("signupAlerts").withIndex("by_user", q => q.eq("userId", user._id)).unique();
+                const existing = await ctx.db.query("signupAlerts").withIndex("by_user", q => q.eq("userId", user._id))
+                    .filter(q => q.eq(q.field("message"), undefined)).unique();
                 if (existing) return;
                 const alertId = await ctx.db.insert("signupAlerts", { userId: user._id, email: user.email, number, status: "pending", attempts: 0, createdAt: Date.now() });
                 await ctx.scheduler.runAfter(0, internal.signupAlerts.send, { alertId });

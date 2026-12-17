@@ -8,6 +8,9 @@ import { activateMember } from "./members";
 import { getUsage } from "../core/usage";
 import { requireWithinLimit } from "../plans/lib";
 import { fail } from "../lib/errors";
+import { billingSummaryForUser } from "../billing";
+import { queueBillingAlert } from "../signupAlerts";
+import { signupAlertsEnabled } from "../lib/signupAlertsEnabled";
 import { TRIAL_DAYS } from "../lib/plans";
 import { getSettings, userWorkspaces } from "./lib";
 
@@ -43,7 +46,10 @@ export const bootstrap = mutation({
       .withIndex("by_user", (q) => q.eq("userId", user._id))
       .unique();
     if (!profile) return null;
-    return createWorkspace(ctx, user, {
+    const priorWorkspace = signupAlertsEnabled()
+      ? await ctx.db.query("businesses").withIndex("by_owner", (q) => q.eq("ownerUserId", user._id)).first()
+      : null;
+    const businessId = await createWorkspace(ctx, user, {
       name: profile.businessName,
       phone: profile.phone,
       city: profile.city,
@@ -56,6 +62,13 @@ export const bootstrap = mutation({
       socials: profile.socials,
       mainGoal: profile.mainGoal,
     });
+    if (signupAlertsEnabled() && !priorWorkspace) {
+      const billing = await billingSummaryForUser(ctx, user._id, user.email);
+      if (!billing.hasAccess && billing.status !== "past_due") {
+        await queueBillingAlert(ctx, user._id, `Free trial started for ${profile.businessName} (${TRIAL_DAYS} days).`);
+      }
+    }
+    return businessId;
   },
 });
 
